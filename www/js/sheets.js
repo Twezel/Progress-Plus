@@ -3,6 +3,21 @@
 
   const App = global.WebetuApp;
 
+  const SUPPORT_EMAIL = 'bamyn.187@gmail.com';
+  const CLASS_REMIND_OPTIONS = [
+    { val: 5, label: '5 د' },
+    { val: 10, label: '10 د' },
+    { val: 15, label: '15 د' },
+    { val: 30, label: '30 د' },
+    { val: 60, label: 'ساعة' }
+  ];
+
+  const SHEET_ICONS = {
+    mail: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
+    copy: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    logout: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>'
+  };
+
   async function refreshNotifDiagUI() {
     const diag = await App.collectNotifDiagnostics();
     const box = App.$('notifDiagBox');
@@ -12,33 +27,28 @@
     const exactKnown = diag.exactAlarm !== 'unknown';
     const exactOk = diag.exactAlarm === 'granted';
     box.innerHTML = `
-      <div class="notif-diag-line">
-        <span class="muted">إذن الإشعارات</span>
+      <div class="settings-row">
+        <span class="xs muted">إذن الإشعارات</span>
         <span class="tag ${permCls}">${permTxt}</span>
       </div>
-      ${exactKnown ? `
-        <div class="notif-diag-line">
-          <span class="muted">المنبهات الدقيقة (Android 14)</span>
-          ${exactOk
-            ? `<span class="tag tag-ok">مفعّل</span>`
-            : `<button type="button" class="btn btn-danger-soft btn-xs" data-action="open-exact-alarm">تفعيل الآن</button>`}
+      ${exactKnown && !exactOk ? `
+        <div class="settings-divider"></div>
+        <div class="settings-row">
+          <span class="xs muted">المنبهات الدقيقة (Android 14)</span>
+          <button type="button" class="btn btn-danger-soft btn-xs" data-action="open-exact-alarm">تفعيل الآن</button>
         </div>
       ` : ''}
-      <div class="notif-diag-line">
-        <span class="muted">المصادر الجاهزة</span>
-        <span class="xs">${diag.classTotal} حصة • ${diag.favBusTotal} حافلة • ${diag.examTotal} امتحان</span>
-      </div>
-      <div class="notif-diag-line">
-        <span class="muted">التذكيرات المجدولة بالنظام</span>
-        <span class="tag ${diag.pendingCount > 0 ? 'tag-ok' : 'tag-warn'}">${diag.pendingCount}</span>
-      </div>
-      ${App.ui.lastNotifError ? `<div class="notif-diag-err">${App.escapeHtml(App.ui.lastNotifError)}</div>` : ''}
     `;
   }
 
   function openAccountSheet() {
-    const { escapeHtml, ICONS, state, openSheet } = App;
+    const { escapeHtml, isSafeImg, ICONS, state, openSheet } = App;
     const info = App.getStudentDisplay();
+    const photo = state.profile && state.profile.photoBase64;
+    const avatarHtml = isSafeImg(photo)
+      ? `<img src="${photo}" alt="" />`
+      : `<span>${escapeHtml(info.initial)}</span>`;
+
     const accents = [
       { id: 'emerald', hex: '#10B981' },
       { id: 'sky', hex: '#0EA5E9' },
@@ -46,56 +56,101 @@
       { id: 'amber', hex: '#F59E0B' },
       { id: 'rose', hex: '#F43F5E' }
     ];
+    const remindMin = Number(state.classRemindBeforeMin || 15);
+    const notifOn = Boolean(state.localNotifEnabled);
+
     openSheet(`
-      <div class="sheet-title">${escapeHtml(info.fullAr)}</div>
-      <div class="stack" style="margin-bottom:16px">
-        <div class="row-item"><span class="muted sm">المؤسسة</span><span class="sm bold">${escapeHtml(info.etabAr)}</span></div>
-        <div class="row-item"><span class="muted sm">رقم التسجيل</span><span class="sm bold ltr">${escapeHtml(info.matricule)}</span></div>
-        <div class="row-item">
-          <span class="sm bold">المظهر</span>
-          <div class="seg seg-subtle" style="width:140px">
-            <button type="button" class="seg-btn ${state.theme === 'dark' ? 'active' : ''}" data-action="set-theme" data-val="dark">داكن</button>
-            <button type="button" class="seg-btn ${state.theme === 'light' ? 'active' : ''}" data-action="set-theme" data-val="light">فاتح</button>
-          </div>
+      <div class="settings-profile">
+        <div class="settings-avatar">${avatarHtml}</div>
+        <div class="settings-profile-info">
+          <div class="settings-name">${escapeHtml(info.fullAr)}</div>
+          <div class="settings-etab">${escapeHtml(info.etabAr)}</div>
+          ${info.matricule ? `<span class="settings-matricule ltr">${escapeHtml(info.matricule)}</span>` : ''}
         </div>
-        <div class="row-item">
-          <span class="sm bold">اللون</span>
-          <div class="swatches">
-            ${accents.map(a => `<button type="button" class="swatch ${state.accent === a.id ? 'active' : ''}" style="background:${a.hex}" data-action="set-accent" data-val="${a.id}" aria-label="${a.id}"></button>`).join('')}
-          </div>
-        </div>
-        <div class="row-item">
-          <div>
-            <div class="sm bold">تنبيهات الهاتف المحلية</div>
-            <div class="xs muted">حصص (-15 د)، حافلات (-10 د)، امتحانات، نقاط وكشوف</div>
-          </div>
-          <label class="switch">
-            <input id="localNotifToggle" type="checkbox" ${state.localNotifEnabled ? 'checked' : ''} />
-            <span class="switch-track"></span>
-          </label>
-        </div>
-        <div id="notifDiagBox" class="notif-diag-box">
-          <div class="notif-diag-line"><span class="muted">حالة الإذن</span><span class="tag">جاري الفحص...</span></div>
-        </div>
-        <div class="notif-btn-grid">
-          <button type="button" class="btn btn-accent-soft btn-xs" style="height:34px" data-action="test-local-notif">اختبار فوري</button>
-          <button type="button" class="btn btn-soft btn-xs" style="height:34px" data-action="test-delayed-notif">اختبار بعد 10 ثوانٍ</button>
-        </div>
-        <button type="button" class="btn btn-soft btn-xs" style="width:100%;height:32px" data-action="reschedule-notifs">إعادة جدولة التذكيرات الآن</button>
       </div>
-      <div class="stack" style="margin-bottom:12px">
-        <button type="button" class="row-item row-item-btn" data-action="open-policy">
-          <span style="display:inline-flex;align-items:center;gap:8px;color:var(--amber)">
-            ${ICONS.shield}
-            <span class="sm bold" style="color:var(--text)">سياسة التطبيق وإخلاء المسؤولية</span>
-          </span>
-          <span style="display:inline-flex;align-items:center;gap:6px">
-            <span class="tag tag-warn">طرف ثالث</span>
+
+      <div class="settings-section">
+        <div class="settings-sec-title">المظهر</div>
+        <div class="settings-group">
+          <div class="settings-row">
+            <span class="sm bold">الوضع</span>
+            <div class="seg seg-subtle" style="width:142px">
+              <button type="button" class="seg-btn ${state.theme === 'dark' ? 'active' : ''}" data-action="set-theme" data-val="dark">داكن</button>
+              <button type="button" class="seg-btn ${state.theme === 'light' ? 'active' : ''}" data-action="set-theme" data-val="light">فاتح</button>
+            </div>
+          </div>
+          <div class="settings-divider"></div>
+          <div class="settings-row">
+            <span class="sm bold">اللون الرئيسي</span>
+            <div class="swatches">
+              ${accents.map(a => `<button type="button" class="swatch ${state.accent === a.id ? 'active' : ''}" style="background:${a.hex}" data-action="set-accent" data-val="${a.id}" aria-label="${a.id}"></button>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-sec-title">الإشعارات</div>
+        <div class="settings-group">
+          <div class="settings-row">
+            <div>
+              <div class="sm bold">تنبيهات الهاتف</div>
+              <div class="xs muted">الحصص، الحافلات، الامتحانات والنتائج</div>
+            </div>
+            <label class="switch">
+              <input id="localNotifToggle" type="checkbox" ${notifOn ? 'checked' : ''} />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+          <div class="settings-divider"></div>
+          <div id="classRemindRow" class="settings-col ${notifOn ? '' : 'is-dimmed'}">
+            <div class="settings-row-tight">
+              <span class="sm bold">تذكير قبل بداية الحصة</span>
+              <span class="xs muted">${remindMin === 60 ? 'قبل ساعة' : `قبل ${remindMin} دقيقة`}</span>
+            </div>
+            <div class="remind-pills">
+              ${CLASS_REMIND_OPTIONS.map(o => `
+                <button type="button" class="remind-pill ${remindMin === o.val ? 'active' : ''}" data-action="set-class-remind" data-val="${o.val}" ${notifOn ? '' : 'disabled'}>${o.label}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="settings-divider"></div>
+          <div id="notifDiagBox">
+            <div class="settings-row"><span class="xs muted">إذن الإشعارات</span><span class="tag">جاري الفحص...</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-sec-title">الدعم والمعلومات</div>
+        <div class="settings-group">
+          <div class="settings-action-wrap">
+            <button type="button" class="settings-row settings-row-btn" data-action="contact-support">
+              <span class="settings-ico-wrap settings-ico-accent">${SHEET_ICONS.mail}</span>
+              <span class="settings-row-copy">
+                <span class="sm bold">التبليغ عن مشكلة أو اقتراح</span>
+                <span class="xs muted ltr">${SUPPORT_EMAIL}</span>
+              </span>
+              <span class="muted">${ICONS.chevronLeft}</span>
+            </button>
+            <button type="button" class="settings-copy-btn" data-action="copy-support-email" aria-label="نسخ البريد الإلكتروني" title="نسخ البريد">${SHEET_ICONS.copy}</button>
+          </div>
+          <div class="settings-divider"></div>
+          <button type="button" class="settings-row settings-row-btn" data-action="open-policy">
+            <span class="settings-ico-wrap settings-ico-amber">${ICONS.shield}</span>
+            <span class="settings-row-copy">
+              <span class="sm bold">سياسة التطبيق وإخلاء المسؤولية</span>
+              <span class="xs muted">تطبيق مستقل (طرف ثالث)</span>
+            </span>
             <span class="muted">${ICONS.chevronLeft}</span>
-          </span>
-        </button>
+          </button>
+        </div>
       </div>
-      <button type="button" class="btn btn-danger-soft" style="width:100%" data-action="logout">تسجيل الخروج</button>
+
+      <button type="button" class="btn btn-danger-soft settings-logout-btn" data-action="logout">
+        ${SHEET_ICONS.logout}<span>تسجيل الخروج</span>
+      </button>
+      <div class="settings-version ltr">Progress Plus v3.3.0</div>
     `);
     refreshNotifDiagUI();
   }

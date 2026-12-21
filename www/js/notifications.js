@@ -233,6 +233,9 @@
       const examItems = [];
       let nid = 40001;
 
+      const classLeadMin = Math.max(5, Math.min(120, Number(App.state.classRemindBeforeMin || 15)));
+      const leadLabel = classLeadMin === 60 ? 'ساعة' : `${classLeadMin} دقيقة`;
+
       for (let off = 0; off < 7 && classItems.length < 24; off++) {
         const d = new Date(now.getTime());
         d.setDate(d.getDate() + off);
@@ -242,11 +245,11 @@
           const mins = App.parseMinutes(c.start);
           if (mins === null) continue;
           const fireAt = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(mins / 60), mins % 60, 0);
-          fireAt.setMinutes(fireAt.getMinutes() - 15);
+          fireAt.setMinutes(fireAt.getMinutes() - classLeadMin);
           if (fireAt.getTime() > nowMs + 30000) {
             classItems.push({
               id: nid++,
-              title: `حصة بعد 15 دقيقة: ${c.title}`,
+              title: `حصة بعد ${leadLabel}: ${c.title}`,
               body: `${c.start}${c.room ? ' • ' + c.room : ''}`,
               channelId: NOTIF_CHANNEL_ID,
               smallIcon: 'ic_stat_webetu',

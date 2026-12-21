@@ -14,8 +14,7 @@
     calc: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/></svg>',
     grades: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
     book: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
-    bus: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M16 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>',
-    check: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+    bus: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M16 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>'
   };
 
   function getGreeting(hour) {
@@ -64,19 +63,27 @@
   }
 
   function renderHome() {
-    const { $, escapeHtml, MEALS, DAYS_AR, getAlgeriaToday, formatDateISO, addDays } = App;
+    const { $, escapeHtml, isSafeImg, DAYS_AR, getAlgeriaToday, formatDateISO } = App;
     const now = getAlgeriaToday();
     const info = App.getStudentDisplay();
+    const photo = App.state.profile && App.state.profile.photoBase64;
     const dateReadable = `${DAYS_AR[now.getDay()]} ${now.getDate()} ${MONTHS_AR[now.getMonth()]}`;
 
-    // 1. Airy Borderless Greeting Header + Clean Quick Pills
+    // 1. Airy Borderless Greeting Header with Student Photo + Quick Pills
     const heroEl = $('homeHero');
     if (heroEl) {
+      const avatarInner = isSafeImg(photo)
+        ? `<img src="${photo}" alt="" />`
+        : `<span>${escapeHtml(info.initial)}</span>`;
+
       heroEl.innerHTML = `
         <div class="home-header-row">
-          <div class="home-header-copy">
-            <div class="home-header-sub">${escapeHtml(getGreeting(now.getHours()))} • ${escapeHtml(dateReadable)}</div>
-            <h1 class="home-header-name">${escapeHtml(info.first)}</h1>
+          <div class="home-identity">
+            <button type="button" class="home-avatar" data-action="open-account" aria-label="حساب الطالب">${avatarInner}</button>
+            <div class="home-header-copy">
+              <div class="home-header-sub">${escapeHtml(getGreeting(now.getHours()))} • ${escapeHtml(dateReadable)}</div>
+              <h1 class="home-header-name">${escapeHtml(info.first)}</h1>
+            </div>
           </div>
           <span class="home-year-chip ltr">${escapeHtml(info.year)}</span>
         </div>
@@ -205,24 +212,6 @@
         </div>
       </div>
     `;
-
-    // 4. Clean Slim Tomorrow Meals Strip
-    const tomorrow = addDays(now, 1);
-    const tomorrowISO = formatDateISO(tomorrow);
-    $('homeTomorrowDate').textContent = `${DAYS_AR[tomorrow.getDay()]} • ${tomorrowISO}`;
-    const tomList = (App.state.reservations || []).filter(r => String(r.date_reserve || '').slice(0, 10) === tomorrowISO);
-
-    $('homeTomorrowMeals').innerHTML = MEALS.map(m => {
-      const found = tomList.find(r => App.getReservationMealId(r) === m.id);
-      const depot = found ? App.getReservationDepotName(found) : 'غير محجوز';
-      return `<div class="meal-chip meal-chip-slim ${found ? 'booked' : ''}" data-nav="meals">
-        <div class="meal-slim-top">
-          <span class="m-name">${m.short}</span>
-          <span class="meal-dot ${found ? 'on' : ''}">${found ? HOME_ICONS.check : ''}</span>
-        </div>
-        <div class="m-st">${escapeHtml(depot)}</div>
-      </div>`;
-    }).join('');
 
     animateSvgRings($('view-home'));
   }

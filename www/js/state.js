@@ -103,6 +103,7 @@
       changeFingerprints: {},
       personalAbsences: {},
       localNotifEnabled: true,
+      classRemindBeforeMin: 15,
       policyAcceptedVersion: '',
       autoMeals: {
         enabled: false,

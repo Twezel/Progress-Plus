@@ -356,39 +356,35 @@
 
     if (action === 'refresh-meals') { await App.syncMealsData({ silent: false }); return; }
 
-    if (action === 'test-local-notif') {
-      try {
-        await App.fireInstantLocalNotif(
-          'تنبيه تجريبي — Progress Plus',
-          'إشعارات النقاط والكشوف والامتحانات تعمل بنجاح',
-          { throwOnError: true }
-        );
-        const count = await App.scheduleLocalReminders();
-        await App.refreshNotifDiagUI();
-        showToast(`تم الإرسال (${count} تذكير مجدول بالنظام)`, 'ok');
-      } catch (err) {
-        await App.refreshNotifDiagUI();
-        showToast(err.message || 'يرجى السماح بالإشعارات من إعدادات الهاتف', 'danger');
-      }
+    if (action === 'open-account') { App.openAccountSheet(); return; }
+
+    if (action === 'set-class-remind') {
+      const mins = Math.max(5, Math.min(120, Number(actEl.dataset.val) || 15));
+      state.classRemindBeforeMin = mins;
+      App.saveState();
+      App.openAccountSheet();
+      await App.scheduleLocalReminders();
+      showToast(mins === 60 ? 'سيصلك التذكير قبل ساعة من الحصة' : `سيصلك التذكير قبل ${mins} دقيقة من الحصة`, 'ok');
       return;
     }
 
-    if (action === 'test-delayed-notif') {
-      try {
-        await App.fireDelayedTestNotif(10);
-        await App.refreshNotifDiagUI();
-        showToast('تم ضبط منبه بعد 10 ثوانٍ — اقفل الشاشة الآن للتجربة', 'ok');
-      } catch (err) {
-        await App.refreshNotifDiagUI();
-        showToast(err.message || 'تعذّر جدولة المنبه التجريبي', 'danger');
-      }
+    if (action === 'contact-support') {
+      const subject = encodeURIComponent('Progress Plus — تبليغ عن مشكلة أو اقتراح');
+      const body = encodeURIComponent('مرحباً،\n\nأود مشاركة الملاحظة أو الاقتراح التالي حول تطبيق Progress Plus:\n');
+      window.location.href = `mailto:bamyn.187@gmail.com?subject=${subject}&body=${body}`;
       return;
     }
 
-    if (action === 'reschedule-notifs') {
-      const count = await App.scheduleLocalReminders();
-      await App.refreshNotifDiagUI();
-      showToast(count > 0 ? `تمت جدولة ${count} تذكير في النظام` : (ui.lastNotifError || 'لا توجد حصص أو حافلات مفضلة أو امتحانات قادمة'), count > 0 ? 'ok' : '');
+    if (action === 'copy-support-email') {
+      const email = 'bamyn.187@gmail.com';
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(email);
+          showToast('تم نسخ البريد: bamyn.187@gmail.com', 'ok');
+          return;
+        }
+      } catch (_) {}
+      showToast(`البريد: ${email}`, '');
       return;
     }
 
@@ -614,6 +610,11 @@
     if (t.id === 'localNotifToggle') {
       state.localNotifEnabled = t.checked;
       App.saveState();
+      const remindRow = App.$('classRemindRow');
+      if (remindRow) {
+        remindRow.classList.toggle('is-dimmed', !t.checked);
+        remindRow.querySelectorAll('.remind-pill').forEach(b => { b.disabled = !t.checked; });
+      }
       if (t.checked) {
         App.ensureNotifPermission().then(ok => {
           App.scheduleLocalReminders().then(App.refreshNotifDiagUI);
