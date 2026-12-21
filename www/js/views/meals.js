@@ -291,6 +291,7 @@
       );
       state.reservations = resList;
       App.saveState();
+      if (typeof App.syncNativeBackgroundConfig === 'function') App.syncNativeBackgroundConfig();
       App.renderActiveView();
       if (bookedCount > 0) {
         App.pushNotif('حجز الوجبات التلقائي', `تم حجز ${bookedCount} وجبة بنجاح`);

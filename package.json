@@ -1,11 +1,12 @@
 {
   "name": "progress-plus",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "Progress Plus — PROGRES & ONOU",
   "private": true,
   "scripts": {
     "cap:sync": "npx cap sync android",
-    "icons:setup": "node scripts/setup-android-icons.mjs"
+    "icons:setup": "node scripts/setup-android-icons.mjs",
+    "bg:setup": "node scripts/setup-android-background.mjs"
   },
   "dependencies": {
     "@capacitor/android": "6.1.2",

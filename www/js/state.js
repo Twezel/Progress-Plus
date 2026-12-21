@@ -17,6 +17,7 @@
     chevronLeft: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>'
   };
 
+  const APP_VERSION = '3.4.0';
   const POLICY_VERSION = '2.6';
   const DAYS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const DAYS_SHORT = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
@@ -105,6 +106,8 @@
       localNotifEnabled: true,
       classRemindBeforeMin: 15,
       policyAcceptedVersion: '',
+      forcedUpdate: null,
+      dismissedUpdateVersion: '',
       autoMeals: {
         enabled: false,
         batchDays: 3,
@@ -144,6 +147,8 @@
     lastSyncAt: 0,
     pendingConfirm: null,
     sheetLocked: false,
+    forceUpdateActive: false,
+    updateDownloadUrl: '',
     appealTarget: null,
     gpaRows: [],
     lastExportDataUrl: '',
@@ -370,6 +375,7 @@
   }
 
   Object.assign(App, {
+    APP_VERSION,
     ICONS,
     POLICY_VERSION,
     DAYS_AR,

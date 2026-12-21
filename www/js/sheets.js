@@ -15,6 +15,7 @@
   const SHEET_ICONS = {
     mail: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
     copy: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    update: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
     logout: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>'
   };
 
@@ -95,7 +96,7 @@
           <div class="settings-row">
             <div>
               <div class="sm bold">تنبيهات الهاتف</div>
-              <div class="xs muted">الحصص، الحافلات، الامتحانات والنتائج</div>
+              <div class="xs muted">تعمل في الخلفية للنقاط، الامتحانات، الحصص والإطعام</div>
             </div>
             <label class="switch">
               <input id="localNotifToggle" type="checkbox" ${notifOn ? 'checked' : ''} />
@@ -124,6 +125,15 @@
       <div class="settings-section">
         <div class="settings-sec-title">الدعم والمعلومات</div>
         <div class="settings-group">
+          <button type="button" class="settings-row settings-row-btn" data-action="check-app-update">
+            <span class="settings-ico-wrap settings-ico-blue">${SHEET_ICONS.update}</span>
+            <span class="settings-row-copy">
+              <span class="sm bold">التحقق من التحديثات</span>
+              <span class="xs muted ltr">الإصدار الحالي v${escapeHtml(App.APP_VERSION)}</span>
+            </span>
+            <span class="muted">${ICONS.chevronLeft}</span>
+          </button>
+          <div class="settings-divider"></div>
           <div class="settings-action-wrap">
             <button type="button" class="settings-row settings-row-btn" data-action="contact-support">
               <span class="settings-ico-wrap settings-ico-accent">${SHEET_ICONS.mail}</span>
@@ -150,7 +160,7 @@
       <button type="button" class="btn btn-danger-soft settings-logout-btn" data-action="logout">
         ${SHEET_ICONS.logout}<span>تسجيل الخروج</span>
       </button>
-      <div class="settings-version ltr">Progress Plus v3.3.0</div>
+      <div class="settings-version ltr">Progress Plus v${escapeHtml(App.APP_VERSION)}</div>
     `);
     refreshNotifDiagUI();
   }

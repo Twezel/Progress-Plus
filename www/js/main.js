@@ -44,6 +44,100 @@
     }
   }
 
+  function getBackgroundSyncPlugin() {
+    return (global.Capacitor && global.Capacitor.Plugins && global.Capacitor.Plugins.BackgroundSync) || null;
+  }
+
+  async function syncNativeBackgroundConfig() {
+    const plug = getBackgroundSyncPlugin();
+    if (!plug || typeof plug.configure !== 'function') return;
+    const { state, api } = App;
+    if (!state.session || !state.session.token) {
+      try { await plug.clear(); } catch (_) {}
+      return;
+    }
+    const prof = state.profile || {};
+    const dia = prof.dia || {};
+    const autoMealsPayload = {
+      batchDays: Math.min(3, Math.max(1, Number((state.autoMeals && state.autoMeals.batchDays) || 3))),
+      renewThreshold: Math.min(2, Math.max(0, Number((state.autoMeals && state.autoMeals.renewThreshold) ?? 1))),
+      lastAutoDate: (state.autoMeals && state.autoMeals.lastAutoDate) || '',
+      defaultDepotId: App.getDefaultDepotId(),
+      plan: (state.autoMeals && state.autoMeals.plan) || {}
+    };
+    try {
+      await plug.configure({
+        token: String(state.session.token || ''),
+        uuid: String(state.session.uuid || ''),
+        diaId: dia.id != null ? String(dia.id) : '',
+        ofId: (dia.ouvertureOffreFormationId || dia.offreFormationId) != null ? String(dia.ouvertureOffreFormationId || dia.offreFormationId) : '',
+        nivId: dia.niveauId != null ? String(dia.niveauId) : '',
+        wilaya: prof.wilaya != null ? String(prof.wilaya) : '',
+        residence: prof.residence != null ? String(prof.residence) : '',
+        onouToken: String(state.session.onouToken || ''),
+        onouBase: String(api.onouBase || 'https://gs-api.onou.dz/api'),
+        localNotifEnabled: Boolean(state.localNotifEnabled),
+        autoMealsEnabled: Boolean(state.autoMeals && state.autoMeals.enabled),
+        autoMealsJson: JSON.stringify(autoMealsPayload),
+        gradeFingerprintsJson: JSON.stringify(state.gradeFingerprints || {}),
+        appealFingerprintsJson: JSON.stringify(state.appealFingerprints || {}),
+        changeFingerprintsJson: JSON.stringify(state.changeFingerprints || {})
+      });
+    } catch (_) {}
+  }
+
+  async function consumeNativeBackgroundUpdates() {
+    const plug = getBackgroundSyncPlugin();
+    if (!plug || typeof plug.consumePendingState !== 'function') return;
+    try {
+      const res = await plug.consumePendingState();
+      if (!res) return;
+      let changed = false;
+
+      if (res.pendingNotifsJson) {
+        const list = JSON.parse(res.pendingNotifsJson);
+        if (Array.isArray(list) && list.length) {
+          App.state.notifs = [...list.reverse(), ...(App.state.notifs || [])].slice(0, 40);
+          App.updateNotifDot();
+          changed = true;
+        }
+      }
+      if (res.autoMealsJson) {
+        const bgAuto = JSON.parse(res.autoMealsJson);
+        if (bgAuto && bgAuto.lastAutoDate && bgAuto.lastAutoDate > String(App.state.autoMeals.lastAutoDate || '')) {
+          App.state.autoMeals.lastAutoDate = bgAuto.lastAutoDate;
+          changed = true;
+        }
+      }
+      if (res.onouToken && App.state.session && !App.state.session.onouToken) {
+        App.state.session.onouToken = res.onouToken;
+        changed = true;
+      }
+      if (res.gradeFingerprintsJson) {
+        const g = JSON.parse(res.gradeFingerprintsJson);
+        if (g && Object.keys(g).length) {
+          App.state.gradeFingerprints = { ...(App.state.gradeFingerprints || {}), ...g };
+          changed = true;
+        }
+      }
+      if (res.appealFingerprintsJson) {
+        const a = JSON.parse(res.appealFingerprintsJson);
+        if (a && Object.keys(a).length) {
+          App.state.appealFingerprints = { ...(App.state.appealFingerprints || {}), ...a };
+          changed = true;
+        }
+      }
+      if (res.changeFingerprintsJson) {
+        const c = JSON.parse(res.changeFingerprintsJson);
+        if (c && Object.keys(c).length) {
+          App.state.changeFingerprints = { ...(App.state.changeFingerprints || {}), ...c };
+          changed = true;
+        }
+      }
+      if (changed) App.saveState();
+    } catch (_) {}
+  }
+
   async function syncAllData({ silent = true, force = false } = {}) {
     const { state, ui, api, showToast } = App;
     if (!state.session || ui.syncInFlight) return;
@@ -52,6 +146,7 @@
     ui.syncInFlight = true;
     setSyncSpinning(true);
     try {
+      await consumeNativeBackgroundUpdates();
       await api.fetchConfig();
       const profile = await api.fetchAcademicProfile(state.session.token, state.session.uuid);
       state.profile = profile;
@@ -70,6 +165,7 @@
       if (state.autoMeals.enabled) {
         await App.runAutoBooking(true);
       }
+      await syncNativeBackgroundConfig();
       if (!silent) showToast('تم تحديث البيانات بنجاح', 'ok');
     } catch (err) {
       if (err && (err.status === 401 || err.status === 403)) {
@@ -110,6 +206,10 @@
     App.closeFullscreenCard();
     App.closeSheet(true);
     App.cancelManagedLocalNotifications();
+    const bgPlug = getBackgroundSyncPlugin();
+    if (bgPlug && typeof bgPlug.clear === 'function') {
+      try { bgPlug.clear(); } catch (_) {}
+    }
     global.WebetuStorage.clearSessionOnly();
     App.saveState();
   }
@@ -388,6 +488,29 @@
       return;
     }
 
+    if (action === 'check-app-update') {
+      showToast('جاري التحقق من التحديثات...', '');
+      await App.checkForAppUpdates({ manual: true });
+      return;
+    }
+
+    if (action === 'recheck-app-update') {
+      await App.checkForAppUpdates({ manual: true });
+      return;
+    }
+
+    if (action === 'download-app-update') {
+      App.openExternalDownload(ui.updateDownloadUrl);
+      return;
+    }
+
+    if (action === 'dismiss-optional-update') {
+      state.dismissedUpdateVersion = String(actEl.dataset.ver || '');
+      App.saveState();
+      App.closeSheet();
+      return;
+    }
+
     if (action === 'open-exact-alarm') {
       const plug = App.getLocalNotifPlugin();
       if (plug && typeof plug.changeExactNotificationSetting === 'function') {
@@ -450,6 +573,7 @@
       const targets = action === 'copy-day-work' ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5, 6];
       targets.forEach(d => { state.autoMeals.plan[d] = JSON.parse(JSON.stringify(src)); });
       App.saveState();
+      syncNativeBackgroundConfig();
       App.renderMeals();
       showToast('تم نسخ البرنامج', 'ok');
       return;
@@ -610,6 +734,7 @@
     if (t.id === 'localNotifToggle') {
       state.localNotifEnabled = t.checked;
       App.saveState();
+      syncNativeBackgroundConfig();
       const remindRow = App.$('classRemindRow');
       if (remindRow) {
         remindRow.classList.toggle('is-dimmed', !t.checked);
@@ -629,17 +754,20 @@
     if (t.id === 'autoMealToggle') {
       state.autoMeals.enabled = t.checked;
       App.saveState();
+      syncNativeBackgroundConfig();
       if (t.checked) App.runAutoBooking(true);
       return;
     }
     if (t.id === 'autoBatchDays') {
       state.autoMeals.batchDays = Math.min(3, Math.max(1, Number(t.value) || 3));
       App.saveState();
+      syncNativeBackgroundConfig();
       return;
     }
     if (t.id === 'autoRenewThreshold') {
       state.autoMeals.renewThreshold = Math.min(2, Math.max(0, Number(t.value) || 0));
       App.saveState();
+      syncNativeBackgroundConfig();
       return;
     }
     if (t.dataset.autoToggle) {
@@ -650,6 +778,7 @@
         depotId: (state.autoMeals.plan[ui.autoEditDay][mId] && state.autoMeals.plan[ui.autoEditDay][mId].depotId) || App.getDefaultDepotId()
       };
       App.saveState();
+      syncNativeBackgroundConfig();
       App.renderMeals();
       return;
     }
@@ -658,6 +787,7 @@
       if (!state.autoMeals.plan[ui.autoEditDay]) state.autoMeals.plan[ui.autoEditDay] = {};
       state.autoMeals.plan[ui.autoEditDay][mId] = { enabled: true, depotId: t.value };
       App.saveState();
+      syncNativeBackgroundConfig();
       return;
     }
   });
@@ -690,21 +820,29 @@
     }
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && !App.ui.forceUpdateActive) {
       App.closeFullscreenCard();
       App.closeSheet();
     }
   });
 
-  Object.assign(App, { renderActiveView, switchTab, switchStudyTab, syncAllData });
+  Object.assign(App, {
+    renderActiveView,
+    switchTab,
+    switchStudyTab,
+    syncAllData,
+    syncNativeBackgroundConfig
+  });
 
-  // ====== Async Boot (Encrypted Storage + Throttled 5-min Auto-Sync) ======
+  // ====== Async Boot (Encrypted Storage + Update Check + Native Background Sync) ======
   async function init() {
     App.state = await global.WebetuStorage.loadPersistedState(App.defaultState);
     App.applyTheme();
 
     if (App.state.session && App.state.session.token) {
+      await consumeNativeBackgroundUpdates();
       showAppShell();
+      syncNativeBackgroundConfig();
       syncAllData({ silent: true, force: true });
       if (App.state.policyAcceptedVersion !== App.POLICY_VERSION) {
         App.openPolicySheet(true);
@@ -717,9 +855,15 @@
       if (chk && App.state.policyAcceptedVersion === App.POLICY_VERSION) chk.checked = true;
     }
 
+    // Check for forced or optional app updates
+    if (typeof App.checkForAppUpdates === 'function') {
+      App.checkForAppUpdates({ manual: false });
+    }
+
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && App.state.session) {
-        syncAllData({ silent: true, force: false });
+      if (document.visibilityState === 'visible') {
+        if (App.state.session) syncAllData({ silent: true, force: false });
+        if (typeof App.checkForAppUpdates === 'function') App.checkForAppUpdates({ manual: false });
       }
     });
 

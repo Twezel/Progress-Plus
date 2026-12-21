@@ -2641,6 +2641,70 @@ body {
   margin-top: 10px;
 }
 
+.settings-ico-blue {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+/* ====== Forced App Update Blocking Overlay ====== */
+.update-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(5, 9, 18, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.22s ease both;
+}
+.update-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--sheet-bg);
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  padding: 26px 20px 20px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  animation: fadeSlideUp 0.34s var(--ease-out) both;
+}
+.update-icon {
+  width: 62px;
+  height: 62px;
+  border-radius: 20px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  margin-bottom: 2px;
+}
+.update-title {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--text);
+}
+.update-ver-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.update-notes {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-2);
+  line-height: 1.65;
+  margin-bottom: 6px;
+}
+
 /* Respect Reduced Motion Preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
