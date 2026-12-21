@@ -359,7 +359,7 @@
     if (action === 'test-local-notif') {
       try {
         await App.fireInstantLocalNotif(
-          'تنبيه تجريبي — Webetu Plus',
+          'تنبيه تجريبي — Progress Plus',
           'إشعارات النقاط والكشوف والامتحانات تعمل بنجاح',
           { throwOnError: true }
         );
@@ -402,7 +402,7 @@
           showToast(App.errToStr(err) || 'افتح إعدادات التطبيق ← المنبهات والتذكيرات', '');
         }
       } else {
-        showToast('افتح إعدادات الهاتف ← التطبيقات ← Webetu Plus ← المنبهات والتذكيرات', '');
+        showToast('افتح إعدادات الهاتف ← التطبيقات ← Progress Plus ← المنبهات والتذكيرات', '');
       }
       return;
     }

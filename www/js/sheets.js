@@ -111,7 +111,7 @@
       <div class="policy-banner">
         <span style="flex-shrink:0;margin-top:1px">${ICONS.shield}</span>
         <div class="policy-banner-txt">
-          تطبيق Webetu Plus مطوّر بشكل مستقل من قبل طرف ثالث، وليس تطبيقاً رسمياً ولا يتبع بأي شكل لوزارة التعليم العالي والبحث العلمي (MESRS) أو الديوان الوطني للخدمات الجامعية (ONOU).
+          تطبيق Progress Plus مطوّر بشكل مستقل من قبل طرف ثالث، وليس تطبيقاً رسمياً ولا يتبع بأي شكل لوزارة التعليم العالي والبحث العلمي (MESRS) أو الديوان الوطني للخدمات الجامعية (ONOU).
         </div>
       </div>
       <div class="stack" style="margin-bottom:16px">

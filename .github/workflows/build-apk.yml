@@ -1,4 +1,4 @@
-name: Build & Sign Webetu Plus APK
+name: Build & Sign Progress Plus APK
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'Release tag (e.g. v3.1.0)'
+        description: 'Release tag (e.g. v3.2.0)'
         required: false
         default: ''
         type: string
@@ -49,7 +49,7 @@ jobs:
           node -e '
             const fs = require("fs");
             const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
-            const parts = String(pkg.version || "3.1.0").split(".").map(n => parseInt(n, 10) || 0);
+            const parts = String(pkg.version || "3.2.0").split(".").map(n => parseInt(n, 10) || 0);
             const verCode = parts[0] * 10000 + (parts[1] || 0) * 100 + (parts[2] || 0);
             const gradlePath = "android/app/build.gradle";
             let gradle = fs.readFileSync(gradlePath, "utf8");
@@ -85,8 +85,8 @@ jobs:
             K_PASS="$KEY_PASS"
           else
             echo "Release secrets not configured; generating automatic signing keystore so APK is installable..."
-            KS_PASS="webetu-auto-sign-pass"
-            KS_ALIAS="webetu-release"
+            KS_PASS="progress-auto-sign-pass"
+            KS_ALIAS="progress-release"
             K_PASS="$KS_PASS"
             keytool -genkeypair -v \
               -keystore app/release.keystore \
@@ -95,7 +95,7 @@ jobs:
               -alias "$KS_ALIAS" \
               -storepass "$KS_PASS" \
               -keypass "$K_PASS" \
-              -dname "CN=Webetu Plus, OU=Community, O=Webetu Plus, L=Algiers, C=DZ"
+              -dname "CN=Progress Plus, OU=Community, O=Progress Plus, L=Algiers, C=DZ"
           fi
 
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
@@ -108,18 +108,18 @@ jobs:
             --ks-pass "pass:$KS_PASS" \
             --ks-key-alias "$KS_ALIAS" \
             --key-pass "pass:$K_PASS" \
-            --out ../dist/Webetu-Plus.apk \
+            --out ../dist/Progress-Plus.apk \
             app/build/outputs/apk/release/app-release-aligned.apk
 
-          "$BUILD_TOOLS/apksigner" verify --verbose ../dist/Webetu-Plus.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose ../dist/Progress-Plus.apk
           rm -f app/release.keystore
-          ls -lh ../dist/Webetu-Plus.apk
+          ls -lh ../dist/Progress-Plus.apk
 
       - name: Upload Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Webetu-Plus-Signed-APK
-          path: dist/Webetu-Plus.apk
+          name: Progress-Plus-Signed-APK
+          path: dist/Progress-Plus.apk
           retention-days: 30
 
       - name: Publish Release
@@ -132,9 +132,9 @@ jobs:
             TAG_NAME="${GITHUB_REF_NAME}"
           fi
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" dist/Webetu-Plus.apk --clobber
+            gh release upload "$TAG_NAME" dist/Progress-Plus.apk --clobber
           else
-            gh release create "$TAG_NAME" dist/Webetu-Plus.apk \
-              --title "Webetu Plus $TAG_NAME" \
-              --notes "إصدار Webetu Plus $TAG_NAME — نسخة Release موقّعة تلقائياً وجاهزة للتثبيت. تطبيق مستقل (طرف ثالث) غير تابع للوزارة."
+            gh release create "$TAG_NAME" dist/Progress-Plus.apk \
+              --title "Progress Plus $TAG_NAME" \
+              --notes "إصدار Progress Plus $TAG_NAME — نسخة Release موقّعة تلقائياً وجاهزة للتثبيت. تطبيق مستقل (طرف ثالث) غير تابع للوزارة."
           fi

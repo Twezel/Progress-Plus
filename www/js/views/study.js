@@ -278,9 +278,9 @@
     ctx.textAlign = 'center';
     ctx.fillStyle = '#475569';
     ctx.font = '800 22px Cairo, sans-serif';
-    ctx.fillText('Webetu Plus', W / 2, H - 48);
+    ctx.fillText('Progress Plus', W / 2, H - 48);
 
-    const fileName = `webetu-timetable-${formatDateISO(getAlgeriaToday())}.png`;
+    const fileName = `progress-timetable-${formatDateISO(getAlgeriaToday())}.png`;
     const dataUrl = canvas.toDataURL('image/png');
     ui.lastExportDataUrl = dataUrl;
     ui.lastExportFileName = fileName;
@@ -297,7 +297,7 @@
   async function saveLockscreenImage() {
     const { ui, showToast } = App;
     if (!ui.lastExportDataUrl) return;
-    const fileName = ui.lastExportFileName || 'webetu-timetable.png';
+    const fileName = ui.lastExportFileName || 'progress-timetable.png';
     const base64Data = ui.lastExportDataUrl.replace(/^data:image\/png;base64,/, '');
 
     // 1. Native Android Capacitor Filesystem + Share (reliable in Android WebView)
@@ -312,7 +312,7 @@
         const fileUri = writeRes && writeRes.uri;
         if (fileUri && plugins.Share && typeof plugins.Share.share === 'function') {
           await plugins.Share.share({
-            title: 'جدول الحصص الأسبوعي — Webetu Plus',
+            title: 'جدول الحصص الأسبوعي — Progress Plus',
             text: 'جدول الحصص لشاشة القفل',
             files: [fileUri],
             dialogTitle: 'حفظ أو مشاركة جدول الحصص'
@@ -322,12 +322,12 @@
         }
         // If Share plugin is unavailable, save directly into Documents
         await plugins.Filesystem.writeFile({
-          path: `Webetu-Plus/${fileName}`,
+          path: `Progress-Plus/${fileName}`,
           data: base64Data,
           directory: 'DOCUMENTS',
           recursive: true
         });
-        showToast('تم حفظ الصورة في مجلد المستندات (Webetu-Plus)', 'ok');
+        showToast('تم حفظ الصورة في مجلد المستندات (Progress-Plus)', 'ok');
         return;
       } catch (err) {
         const msg = String((err && err.message) || '');
