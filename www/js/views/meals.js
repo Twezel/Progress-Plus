@@ -18,8 +18,14 @@
     }
   };
 
+  const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
+  const pick = (a, b) => (global.I18n ? global.I18n.pick(a, b) : (a || b || ''));
+
   function renderMeals() {
     const { $, escapeHtml, ICONS, DAYS_AR, DAYS_SHORT, MEALS, getAlgeriaToday, formatDateISO, addDays, ui, state } = App;
+    const dayName = (d) => (global.I18n ? global.I18n.dayName(d) : DAYS_AR[d]);
+    const dayShort = (d) => (global.I18n ? global.I18n.dayShort(d) : DAYS_SHORT[d]);
+
     document.querySelectorAll('[data-meal-mode]').forEach(b => b.classList.toggle('active', b.dataset.mealMode === ui.mealMode));
     $('meals-manual').classList.toggle('hidden', ui.mealMode !== 'manual');
     $('meals-auto').classList.toggle('hidden', ui.mealMode !== 'auto');
@@ -27,7 +33,7 @@
     const depots = state.depots || [];
     const defDepot = App.getDefaultDepotId();
     const depotOptions = (selectedId) => {
-      if (!depots.length) return `<option value="">${ui.depotsLoading ? 'جاري تحميل المطاعم...' : 'اضغط زر التحديث لجلب المطاعم'}</option>`;
+      if (!depots.length) return `<option value="">${escapeHtml(ui.depotsLoading ? T('جاري تحميل المطاعم...') : T('اضغط زر التحديث لجلب المطاعم'))}</option>`;
       const selStr = String(selectedId || defDepot);
       return depots.map(d => {
         const id = App.getDepotIdVal(d);
@@ -40,10 +46,10 @@
     if (banner) {
       if (ui.depotsLoading) {
         banner.className = 'meal-notice';
-        banner.innerHTML = `<span class="xs muted">جاري تحديث قائمة المطاعم المتاحة...</span>`;
+        banner.innerHTML = `<span class="xs muted">${escapeHtml(T('جاري تحديث قائمة المطاعم المتاحة...'))}</span>`;
       } else if (!depots.length) {
         banner.className = 'meal-notice is-warn';
-        banner.innerHTML = `<span class="xs">${escapeHtml(ui.depotsError || 'لم يتم تحميل المطاعم بعد — اضغط زر التحديث أعلاه')}</span>`;
+        banner.innerHTML = `<span class="xs">${escapeHtml(ui.depotsError || T('لم يتم تحميل المطاعم بعد — اضغط زر التحديث أعلاه'))}</span>`;
       } else {
         banner.className = 'hidden';
         banner.innerHTML = '';
@@ -66,7 +72,7 @@
         const isSel = selectedDays.includes(off);
         const hasBooked = bookedDatesSet.has(iso);
         return `<button type="button" class="day-pill ${isSel ? 'active' : ''}" data-manual-off="${off}">
-          <span class="dp-day">${off === 1 ? 'غداً' : DAYS_AR[d.getDay()]}</span>
+          <span class="dp-day">${escapeHtml(off === 1 ? T('غداً') : dayName(d.getDay()))}</span>
           <span class="dp-date">${iso.slice(5)}${hasBooked ? ' ✓' : ''}</span>
         </button>`;
       }).join('');
@@ -78,14 +84,14 @@
         return `<button type="button" class="meal-chip-card ${slot.enabled ? 'is-on' : ''}" data-action="toggle-manual-meal" data-meal-id="${m.id}">
           <span class="meal-chip-check">${slot.enabled ? ICONS.check : ''}</span>
           <span class="meal-chip-ico ${vis.cls}">${vis.svg}</span>
-          <span class="meal-chip-name">${m.short}</span>
+          <span class="meal-chip-name">${escapeHtml(T(m.short))}</span>
         </button>`;
       }).join('')}</div>`;
 
       const depotBox = $('manualDepotBox');
       if (depotBox) {
         if (!enabledMeals.length) {
-          depotBox.innerHTML = `<div class="xs muted" style="text-align:center;padding:4px 0">اختر وجبة واحدة على الأقل للمتابعة</div>`;
+          depotBox.innerHTML = `<div class="xs muted" style="text-align:center;padding:4px 0">${escapeHtml(T('اختر وجبة واحدة على الأقل للمتابعة'))}</div>`;
         } else {
           const primaryDepot = (enabledMeals[0] && ui.manualSelection[enabledMeals[0].id] && ui.manualSelection[enabledMeals[0].id].depotId) || defDepot;
           const customOpen = Boolean(ui.manualCustomDepots) && enabledMeals.length > 1;
@@ -93,21 +99,21 @@
             ${!customOpen ? `
               <div class="field">
                 <div class="meal-step-row">
-                  <label for="manualAllDepot">المطعم</label>
-                  ${enabledMeals.length > 1 ? `<button type="button" class="meal-link-btn" data-action="toggle-manual-custom-depots">تخصيص لكل وجبة</button>` : ''}
+                  <label for="manualAllDepot">${escapeHtml(T('المطعم'))}</label>
+                  ${enabledMeals.length > 1 ? `<button type="button" class="meal-link-btn" data-action="toggle-manual-custom-depots">${escapeHtml(T('تخصيص لكل وجبة'))}</button>` : ''}
                 </div>
                 <select id="manualAllDepot" class="select">${depotOptions(primaryDepot)}</select>
               </div>
             ` : `
               <div class="stack" style="gap:8px">
                 <div class="meal-step-row">
-                  <span class="meal-step-lbl">مطعم كل وجبة</span>
-                  <button type="button" class="meal-link-btn" data-action="toggle-manual-custom-depots">مطعم موحّد</button>
+                  <span class="meal-step-lbl">${escapeHtml(T('مطعم كل وجبة'))}</span>
+                  <button type="button" class="meal-link-btn" data-action="toggle-manual-custom-depots">${escapeHtml(T('مطعم موحّد'))}</button>
                 </div>
                 ${enabledMeals.map(m => {
                   const slot = ui.manualSelection[m.id] || { enabled: true, depotId: defDepot };
                   return `<div class="meal-custom-dep-row">
-                    <span class="xs bold" style="min-width:46px">${m.short}</span>
+                    <span class="xs bold" style="min-width:56px">${escapeHtml(T(m.short))}</span>
                     <select class="select" style="height:40px;flex:1" data-manual-depot="${m.id}">${depotOptions(slot.depotId)}</select>
                   </div>`;
                 }).join('')}
@@ -121,8 +127,8 @@
       if (confirmBtn) {
         const totalMeals = enabledMeals.length * selectedDays.length;
         confirmBtn.textContent = totalMeals > 0
-          ? `تأكيد الحجز (${totalMeals} ${totalMeals === 1 ? 'وجبة' : (totalMeals === 2 ? 'وجبتين' : 'وجبات')})`
-          : 'تأكيد الحجز';
+          ? T(totalMeals === 1 ? 'تأكيد الحجز ({n} وجبة)' : (totalMeals === 2 ? 'تأكيد الحجز ({n} وجبتين)' : 'تأكيد الحجز ({n} وجبات)'), { n: totalMeals })
+          : T('تأكيد الحجز');
       }
     } else {
       const safeBatch = Math.min(3, Math.max(1, Number(state.autoMeals.batchDays || 3)));
@@ -135,7 +141,7 @@
       const stTag = $('autoMealStatusTag');
       if (stTag) {
         stTag.className = `tag ${isOn ? 'tag-ok' : ''}`;
-        stTag.textContent = isOn ? 'مفعّل' : 'متوقف';
+        stTag.textContent = isOn ? T('مفعّل') : T('متوقف');
       }
 
       const schedBox = $('autoScheduleInfo');
@@ -144,8 +150,8 @@
           const slots = App.getAutoMealScheduleSlots(state.session.uuid);
           schedBox.className = 'meal-auto-pill';
           schedBox.innerHTML = `
-            <span class="xs bold">موعد حجزك: <span class="ltr">${escapeHtml(slots.autoBookTime)}</span></span>
-            <span class="xs muted">• تنبيه منع التبذير قبل 15 د (<span class="ltr">${escapeHtml(slots.antiWasteTime)}</span>)</span>
+            <span class="xs bold">${escapeHtml(T('موعد حجزك:'))} <span class="ltr">${escapeHtml(slots.autoBookTime)}</span></span>
+            <span class="xs muted">${escapeHtml(T('• تنبيه منع التبذير قبل 15 د'))} (<span class="ltr">${escapeHtml(slots.antiWasteTime)}</span>)</span>
           `;
         } else {
           schedBox.className = 'hidden';
@@ -155,21 +161,21 @@
 
       const batchWrap = $('autoBatchPills');
       if (batchWrap) {
-        const opts = [{ v: 1, l: 'يوم' }, { v: 2, l: 'يومان' }, { v: 3, l: '3 أيام' }];
-        batchWrap.innerHTML = opts.map(o => `<button type="button" class="auto-mini-pill ${safeBatch === o.v ? 'active' : ''}" data-action="set-auto-batch" data-val="${o.v}">${o.l}</button>`).join('');
+        const opts = [{ v: 1, l: T('يوم') }, { v: 2, l: T('يومان') }, { v: 3, l: T('3 أيام') }];
+        batchWrap.innerHTML = opts.map(o => `<button type="button" class="auto-mini-pill ${safeBatch === o.v ? 'active' : ''}" data-action="set-auto-batch" data-val="${o.v}">${escapeHtml(o.l)}</button>`).join('');
       }
 
       const threshWrap = $('autoThreshPills');
       if (threshWrap) {
-        const opts = [{ v: 0, l: 'اليوم الأخير' }, { v: 1, l: 'قبل يوم' }, { v: 2, l: 'قبل يومين' }];
-        threshWrap.innerHTML = opts.map(o => `<button type="button" class="auto-mini-pill ${safeThresh === o.v ? 'active' : ''}" data-action="set-auto-thresh" data-val="${o.v}">${o.l}</button>`).join('');
+        const opts = [{ v: 0, l: T('اليوم الأخير') }, { v: 1, l: T('قبل يوم') }, { v: 2, l: T('قبل يومين') }];
+        threshWrap.innerHTML = opts.map(o => `<button type="button" class="auto-mini-pill ${safeThresh === o.v ? 'active' : ''}" data-action="set-auto-thresh" data-val="${o.v}">${escapeHtml(o.l)}</button>`).join('');
       }
 
-      $('autoWeekStrip').innerHTML = DAYS_SHORT.map((lbl, idx) => {
+      $('autoWeekStrip').innerHTML = DAYS_SHORT.map((_, idx) => {
         const dp = state.autoMeals.plan[idx] || {};
         const dots = MEALS.filter(m => dp[m.id] && dp[m.id].enabled).map(() => '<span class="week-dot"></span>').join('');
         return `<button type="button" class="week-day ${ui.autoEditDay === idx ? 'active' : ''}" data-auto-day="${idx}">
-          <span>${lbl}</span>
+          <span>${escapeHtml(dayShort(idx))}</span>
           <div class="week-dots">${dots}</div>
         </button>`;
       }).join('');
@@ -182,35 +188,36 @@
         return `<button type="button" class="meal-chip-card ${slot.enabled ? 'is-on' : ''}" data-action="toggle-auto-meal" data-meal-id="${m.id}">
           <span class="meal-chip-check">${slot.enabled ? ICONS.check : ''}</span>
           <span class="meal-chip-ico ${vis.cls}">${vis.svg}</span>
-          <span class="meal-chip-name">${m.short}</span>
+          <span class="meal-chip-name">${escapeHtml(T(m.short))}</span>
         </button>`;
       }).join('')}</div>`;
 
       const autoDepotBox = $('autoDepotBox');
       if (autoDepotBox) {
+        const curDayName = dayName(ui.autoEditDay);
         if (!enabledDayMeals.length) {
-          autoDepotBox.innerHTML = `<div class="xs muted" style="text-align:center;padding:2px 0">لا توجد وجبات مفعّلة يوم ${DAYS_AR[ui.autoEditDay]}</div>`;
+          autoDepotBox.innerHTML = `<div class="xs muted" style="text-align:center;padding:2px 0">${escapeHtml(T('لا توجد وجبات مفعّلة يوم {day}', { day: curDayName }))}</div>`;
         } else {
           const primaryDepot = (dayPlan[enabledDayMeals[0].id] && dayPlan[enabledDayMeals[0].id].depotId) || defDepot;
           const customOpen = Boolean(ui.autoCustomDepots) && enabledDayMeals.length > 1;
           autoDepotBox.innerHTML = !customOpen ? `
             <div class="field">
               <div class="meal-step-row">
-                <label for="autoAllDepot">مطعم يوم ${DAYS_AR[ui.autoEditDay]}</label>
-                ${enabledDayMeals.length > 1 ? `<button type="button" class="meal-link-btn" data-action="toggle-auto-custom-depots">تخصيص لكل وجبة</button>` : ''}
+                <label for="autoAllDepot">${escapeHtml(T('مطعم يوم {day}', { day: curDayName }))}</label>
+                ${enabledDayMeals.length > 1 ? `<button type="button" class="meal-link-btn" data-action="toggle-auto-custom-depots">${escapeHtml(T('تخصيص لكل وجبة'))}</button>` : ''}
               </div>
               <select id="autoAllDepot" class="select">${depotOptions(primaryDepot)}</select>
             </div>
           ` : `
             <div class="stack" style="gap:8px">
               <div class="meal-step-row">
-                <span class="meal-step-lbl">مطاعم يوم ${DAYS_AR[ui.autoEditDay]}</span>
-                <button type="button" class="meal-link-btn" data-action="toggle-auto-custom-depots">مطعم موحّد</button>
+                <span class="meal-step-lbl">${escapeHtml(T('مطاعم يوم {day}', { day: curDayName }))}</span>
+                <button type="button" class="meal-link-btn" data-action="toggle-auto-custom-depots">${escapeHtml(T('مطعم موحّد'))}</button>
               </div>
               ${enabledDayMeals.map(m => {
                 const slot = dayPlan[m.id] || { enabled: true, depotId: defDepot };
                 return `<div class="meal-custom-dep-row">
-                  <span class="xs bold" style="min-width:46px">${m.short}</span>
+                  <span class="xs bold" style="min-width:56px">${escapeHtml(T(m.short))}</span>
                   <select class="select" style="height:40px;flex:1" data-auto-depot="${m.id}">${depotOptions(slot.depotId)}</select>
                 </div>`;
               }).join('')}
@@ -227,7 +234,7 @@
 
     $('reservationsCount').textContent = String(upcoming.length);
     if (!upcoming.length) {
-      $('reservationsList').innerHTML = `<div class="empty-state" style="padding:18px 10px">لا توجد حجوزات قادمة حالياً</div>`;
+      $('reservationsList').innerHTML = `<div class="empty-state" style="padding:18px 10px">${escapeHtml(T('لا توجد حجوزات قادمة حالياً'))}</div>`;
       return;
     }
 
@@ -240,7 +247,7 @@
 
     const tomISO = formatDateISO(addDays(today, 1));
     $('reservationsList').innerHTML = Object.entries(byDate).map(([dt, list]) => {
-      const dayTag = dt === todayISO ? 'اليوم' : (dt === tomISO ? 'غداً' : dt);
+      const dayTag = dt === todayISO ? T('اليوم') : (dt === tomISO ? T('غداً') : dt);
       return `<div class="meal-ticket-group">
         <div class="meal-ticket-date">
           <span class="bold xs">${escapeHtml(dayTag)}</span>
@@ -249,8 +256,8 @@
         ${list.map(r => {
           const mId = App.getReservationMealId(r);
           const meal = MEALS.find(m => m.id === mId);
-          const mealName = r.mealtype_ar || (meal ? meal.name : 'وجبة');
-          const mealShort = meal ? meal.short : mealName;
+          const mealName = meal ? T(meal.name) : (pick(r.mealtype_ar, r.mealtype_fr) || T('وجبة'));
+          const mealShort = meal ? T(meal.short) : mealName;
           const depot = App.getReservationDepotName(r);
           const canDel = r.candelete !== false;
           const vis = MEAL_VISUALS[mId] || MEAL_VISUALS[2];
@@ -261,8 +268,8 @@
               <div class="xs muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(depot)}</div>
             </div>
             <div class="meal-ticket-acts">
-              <button type="button" class="btn btn-soft btn-xs" data-action="show-meal-qr" data-id="${escapeHtml(r.id)}" data-label="${escapeHtml(mealShort + ' • ' + dt)}" aria-label="عرض التذكرة">${ICONS.qr}</button>
-              ${canDel ? `<button type="button" class="btn btn-danger-soft btn-xs" data-action="cancel-meal" data-id="${escapeHtml(r.id)}">إلغاء</button>` : ''}
+              <button type="button" class="btn btn-soft btn-xs" data-action="show-meal-qr" data-id="${escapeHtml(r.id)}" data-label="${escapeHtml(mealShort + ' • ' + dt)}" aria-label="${escapeHtml(T('عرض التذكرة'))}">${ICONS.qr}</button>
+              ${canDel ? `<button type="button" class="btn btn-danger-soft btn-xs" data-action="cancel-meal" data-id="${escapeHtml(r.id)}">${escapeHtml(T('إلغاء'))}</button>` : ''}
             </div>
           </div>`;
         }).join('')}
@@ -272,7 +279,7 @@
 
   async function ensureOnouSession(forceRefresh = false) {
     const { state, api } = App;
-    if (!state.session || !state.profile) throw new Error('يرجى تسجيل الدخول');
+    if (!state.session || !state.profile) throw new Error(T('يرجى تسجيل الدخول'));
     if (!forceRefresh && state.session.onouToken) return state.session.onouToken;
     const tok = await api.loginOnou(state.session.uuid, state.profile.wilaya, state.profile.residence, state.session.token);
     state.session.onouToken = tok;
@@ -303,7 +310,7 @@
     if (!state.session || !state.profile) return;
     if (ui.depotsLoading) return;
     if (!silent && lastMealsSyncAt && (Date.now() - lastMealsSyncAt) < MEALS_MANUAL_COOLDOWN_MS) {
-      showToast('تم تحديث المطاعم للتو، انتظر بضع ثوانٍ', '');
+      showToast(T('تم تحديث المطاعم للتو، انتظر بضع ثوانٍ'), '');
       return;
     }
     if (silent && api.isServerCoolingDown && api.isServerCoolingDown()) return;
@@ -311,7 +318,7 @@
     const wilaya = state.profile.wilaya;
     const residence = state.profile.residence ?? null;
     if (wilaya == null && residence == null) {
-      ui.depotsError = 'تعذّر تحديد ولاية التسجيل لجلب المطاعم';
+      ui.depotsError = T('تعذّر تحديد ولاية التسجيل لجلب المطاعم');
       if (!silent) showToast(ui.depotsError, 'danger');
       if (ui.activeTab === 'meals') renderMeals();
       return;
@@ -345,9 +352,9 @@
         if (depRes.status === 'fulfilled' && Array.isArray(depRes.value)) {
           state.depots = depRes.value;
           if (depRes.value.length) state.syncMeta.depotsAt = Date.now();
-          else ui.depotsError = 'لم ترجع خدمة ONOU مطاعم متاحة حالياً لولايتك';
+          else ui.depotsError = T('لم ترجع خدمة ONOU مطاعم متاحة حالياً لولايتك');
         } else if (depRes.status === 'rejected') {
-          ui.depotsError = (depRes.reason && depRes.reason.message) || 'تعذّر جلب قائمة المطاعم من خادم ONOU';
+          ui.depotsError = (depRes.reason && depRes.reason.message) || T('تعذّر جلب قائمة المطاعم من خادم ONOU');
           if (!silent) showToast(ui.depotsError, 'danger');
         }
       }
@@ -359,7 +366,7 @@
       lastMealsSyncAt = Date.now();
       App.saveState();
       if (!silent && state.depots.length) {
-        showToast(`تم تحديث الإطعام (${state.depots.length} مطعم)`, 'ok');
+        showToast(T('تم تحديث الإطعام ({n} مطعم)', { n: state.depots.length }), 'ok');
       }
     } finally {
       ui.depotsLoading = false;
@@ -370,7 +377,7 @@
   async function runAutoBooking(silent = false) {
     const { state, api, MEALS, getAlgeriaToday, formatDateISO, addDays, showToast } = App;
     if (!state.session || !state.profile || (state.profile.wilaya == null && state.profile.residence == null)) {
-      if (!silent) showToast('خدمة الإطعام غير متاحة لهذا الحساب', 'danger');
+      if (!silent) showToast(T('خدمة الإطعام غير متاحة لهذا الحساب'), 'danger');
       return;
     }
     if (!state.depots.length) {
@@ -378,7 +385,7 @@
     }
     const defDepot = App.getDefaultDepotId();
     if (!defDepot) {
-      if (!silent) showToast('لا توجد مطاعم متاحة للحجز حالياً', 'danger');
+      if (!silent) showToast(T('لا توجد مطاعم متاحة للحجز حالياً'), 'danger');
       return;
     }
 
@@ -424,8 +431,10 @@
 
     if (!groups.size) {
       if (!silent) {
-        const spanTxt = batchDays === 1 ? 'لليوم القادم' : (batchDays === 2 ? 'لليومين القادمين' : 'للأيام الـ 3 القادمة');
-        showToast(`جميع الوجبات ${spanTxt} محجوزة مسبقاً`, 'ok');
+        const key = batchDays === 1
+          ? 'جميع الوجبات لليوم القادم محجوزة مسبقاً'
+          : (batchDays === 2 ? 'جميع الوجبات لليومين القادمين محجوزة مسبقاً' : 'جميع الوجبات للأيام الـ 3 القادمة محجوزة مسبقاً');
+        showToast(T(key), 'ok');
       }
       return;
     }
@@ -455,11 +464,11 @@
       if (typeof App.scheduleLocalReminders === 'function') App.scheduleLocalReminders();
       App.renderActiveView();
       if (bookedCount > 0) {
-        App.pushNotif('حجز الوجبات التلقائي', `تم حجز ${bookedCount} وجبة بنجاح`);
-        if (!silent) showToast(`تم حجز ${bookedCount} وجبة`, 'ok');
+        App.pushNotif(T('حجز الوجبات التلقائي'), T('تم حجز {n} وجبة بنجاح', { n: bookedCount }));
+        if (!silent) showToast(T('تم حجز {n} وجبة', { n: bookedCount }), 'ok');
       }
     } catch (err) {
-      if (!silent) showToast(err.message || 'تعذّر حجز الوجبات', 'danger');
+      if (!silent) showToast(err.message || T('تعذّر حجز الوجبات'), 'danger');
     }
   }
 

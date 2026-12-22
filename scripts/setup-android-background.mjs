@@ -320,6 +320,7 @@ public class BackgroundSyncWorker extends Worker {
             checkedAdmin = true;
         }
 
+        String lang = getAppLang(prefs);
         boolean baselineReady = prefs.getBoolean("academicBaselineReady", false);
 
         // 1. Grades diff (Exams + CC)
@@ -328,18 +329,18 @@ public class BackgroundSyncWorker extends Worker {
         JSONObject nextGrades = copyJsonObject(prevGrades);
         List<String[]> gradeChanges = new ArrayList<>();
 
-        if (exams != null) scanGrades(exams, "ex", prevGrades, nextGrades, hadPrevGrades, gradeChanges);
-        if (cc != null) scanGrades(cc, "cc", prevGrades, nextGrades, hadPrevGrades, gradeChanges);
+        if (exams != null) scanGrades(lang, exams, "ex", prevGrades, nextGrades, hadPrevGrades, gradeChanges);
+        if (cc != null) scanGrades(lang, cc, "cc", prevGrades, nextGrades, hadPrevGrades, gradeChanges);
 
-        emitGroupedNotifications(prefs, gradeChanges, "نقاط جديدة في PROGRES");
+        emitGroupedNotifications(prefs, gradeChanges, tr(lang, "نقاط جديدة في PROGRES", "Nouvelles notes sur PROGRES", "New grades on PROGRES"));
 
         // 2. Appeals diff
         JSONObject prevAppeals = parseJsonObject(prefs.getString("appealFingerprintsJson", "{}"));
         boolean hadPrevAppeals = baselineReady || prevAppeals.length() > 0;
         JSONObject nextAppeals = copyJsonObject(prevAppeals);
 
-        if (exams != null) scanAppeals(prefs, exams, "ex", prevAppeals, nextAppeals, hadPrevAppeals);
-        if (cc != null) scanAppeals(prefs, cc, "cc", prevAppeals, nextAppeals, hadPrevAppeals);
+        if (exams != null) scanAppeals(prefs, lang, exams, "ex", prevAppeals, nextAppeals, hadPrevAppeals);
+        if (cc != null) scanAppeals(prefs, lang, cc, "cc", prevAppeals, nextAppeals, hadPrevAppeals);
 
         // 3. Bilans (Semester + Annual), Exam Schedule, and Official Admin Status diff
         JSONObject prevChanges = parseJsonObject(prefs.getString("changeFingerprintsJson", "{}"));
@@ -360,10 +361,10 @@ public class BackgroundSyncWorker extends Worker {
                 String key = "bilan:" + id;
                 nextChanges.put(key, sig);
                 if (hadPrevChanges && !sig.equals(prevChanges.optString(key, ""))) {
-                    String lbl = firstNonEmpty(b, "periodeLibelleAr", "periodeLibelleFr");
-                    if (lbl.isEmpty()) lbl = "سداسي";
-                    String body = lbl + (!moy.isEmpty() ? (" • المعدل " + moy) : "");
-                    bilanChanges.add(new String[]{"تحديث كشف النقاط", body});
+                    String lbl = pickLangField(lang, b, "periodeLibelleAr", "periodeLibelleFr");
+                    if (lbl.isEmpty()) lbl = tr(lang, "سداسي", "Semestre", "Semester");
+                    String body = lbl + (!moy.isEmpty() ? (tr(lang, " • المعدل ", " • Moyenne ", " • Avg ") + moy) : "");
+                    bilanChanges.add(new String[]{tr(lang, "تحديث كشف النقاط", "Relevé de notes mis à jour", "Transcript updated"), body});
                 }
             }
         }
@@ -375,12 +376,13 @@ public class BackgroundSyncWorker extends Worker {
                 String sig = moy + "|" + cred + "|" + dec;
                 nextChanges.put("bilanAnn", sig);
                 if (hadPrevChanges && !sig.equals(prevChanges.optString("bilanAnn", ""))) {
-                    String body = "المعدل " + moy + (!dec.isEmpty() ? (" • " + dec) : "");
-                    bilanChanges.add(new String[]{"صدور/تحديث الكشف السنوي", body});
+                    String decDisp = pickLangField(lang, bilanAnnuel, "typeDecisionLibelleAr", "typeDecisionLibelleFr");
+                    String body = tr(lang, "المعدل ", "Moyenne ", "Average ") + moy + (!decDisp.isEmpty() ? (" • " + decDisp) : "");
+                    bilanChanges.add(new String[]{tr(lang, "صدور/تحديث الكشف السنوي", "Bilan annuel publié / mis à jour", "Annual transcript updated"), body});
                 }
             }
         }
-        emitGroupedNotifications(prefs, bilanChanges, "تحديث في كشوف النقاط");
+        emitGroupedNotifications(prefs, bilanChanges, tr(lang, "تحديث في كشوف النقاط", "Mise à jour des relevés", "Transcripts updated"));
 
         if (examSchedule != null && examSchedule.length() > 0) {
             JSONArray sigArr = new JSONArray();
@@ -399,7 +401,11 @@ public class BackgroundSyncWorker extends Worker {
             String examSchedSig = sigArr.toString();
             nextChanges.put("examSched", examSchedSig);
             if (hadPrevChanges && !examSchedSig.equals(prevChanges.optString("examSched", ""))) {
-                recordAndNotify(prefs, "تحديث روزنامة الامتحانات", "تم نشر أو تعديل " + examSchedule.length() + " موعد امتحان", true);
+                int cnt = examSchedule.length();
+                recordAndNotify(prefs,
+                    tr(lang, "تحديث روزنامة الامتحانات", "Calendrier des examens mis à jour", "Exam schedule updated"),
+                    tr(lang, "تم نشر أو تعديل " + cnt + " موعد امتحان", cnt + " date(s) d'examen publiée(s)", cnt + " exam date(s) published or updated"),
+                    true);
             }
         }
 
@@ -413,9 +419,12 @@ public class BackgroundSyncWorker extends Worker {
                     try {
                         if (absCount > Integer.parseInt(prevAbsStr)) {
                             JSONObject lastAbs = absCount > 0 ? absences.optJSONObject(absCount - 1) : null;
-                            String mod = lastAbs != null ? firstNonEmpty(lastAbs, "mcLibelleAr", "matiere", "mcLibelleFr") : "";
-                            String body = !mod.isEmpty() ? (mod + " (الإجمالي: " + absCount + ")") : ("إجمالي الغيابات المسجلة: " + absCount);
-                            recordAndNotify(prefs, "تسجيل غياب إداري جديد", body, true);
+                            String mod = lastAbs != null ? pickLangField(lang, lastAbs, "mcLibelleAr", "mcLibelleFr") : "";
+                            if (mod.isEmpty() && lastAbs != null) mod = firstNonEmpty(lastAbs, "matiere");
+                            String body = !mod.isEmpty()
+                                ? tr(lang, mod + " (الإجمالي: " + absCount + ")", mod + " (total : " + absCount + ")", mod + " (total: " + absCount + ")")
+                                : tr(lang, "إجمالي الغيابات المسجلة: " + absCount, "Total des absences enregistrées : " + absCount, "Total recorded absences: " + absCount);
+                            recordAndNotify(prefs, tr(lang, "تسجيل غياب إداري جديد", "Nouvelle absence enregistrée", "New official absence"), body, true);
                         }
                     } catch (Exception ignored) {}
                 }
@@ -429,9 +438,12 @@ public class BackgroundSyncWorker extends Worker {
                     try {
                         if (excCount > Integer.parseInt(prevExcStr)) {
                             JSONObject lastExc = excCount > 0 ? exclusions.optJSONObject(excCount - 1) : null;
-                            String mod = lastExc != null ? firstNonEmpty(lastExc, "mcLibelleAr", "matiere", "mcLibelleFr") : "";
-                            String body = !mod.isEmpty() ? ("تم تسجيل إقصاء في: " + mod) : ("تم تسجيل حالة إقصاء جديدة (" + excCount + ")");
-                            recordAndNotify(prefs, "تنبيه إقصاء إداري", body, true);
+                            String mod = lastExc != null ? pickLangField(lang, lastExc, "mcLibelleAr", "mcLibelleFr") : "";
+                            if (mod.isEmpty() && lastExc != null) mod = firstNonEmpty(lastExc, "matiere");
+                            String body = !mod.isEmpty()
+                                ? tr(lang, "تم تسجيل إقصاء في: " + mod, "Exclusion enregistrée en : " + mod, "Exclusion recorded in: " + mod)
+                                : tr(lang, "تم تسجيل حالة إقصاء جديدة (" + excCount + ")", "Nouvelle exclusion enregistrée (" + excCount + ")", "New exclusion recorded (" + excCount + ")");
+                            recordAndNotify(prefs, tr(lang, "تنبيه إقصاء إداري", "Alerte d'exclusion", "Administrative exclusion alert"), body, true);
                         }
                     } catch (Exception ignored) {}
                 }
@@ -446,7 +458,10 @@ public class BackgroundSyncWorker extends Worker {
                 String prevQ = prevChanges.optString("quitus", "");
                 nextChanges.put("quitus", qSig);
                 if (hadPrevChanges && !prevQ.isEmpty() && !prevQ.equals(qSig)) {
-                    recordAndNotify(prefs, "تحديث تبرئة الذمة (Quitus)", "تم تغيير حالة إحدى مصالح تبرئة الذمة", true);
+                    recordAndNotify(prefs,
+                        tr(lang, "تحديث تبرئة الذمة (Quitus)", "Mise à jour du Quitus", "Clearance (Quitus) updated"),
+                        tr(lang, "تم تغيير حالة إحدى مصالح تبرئة الذمة", "Le statut d'un service du quitus a changé", "One of your clearance services changed status"),
+                        true);
                 }
             }
             if (hebergements != null) {
@@ -471,9 +486,13 @@ public class BackgroundSyncWorker extends Worker {
                 String prevHeb = prevChanges.optString("hebSig", "");
                 nextChanges.put("hebSig", hebSig);
                 if (hadPrevChanges && !prevHeb.isEmpty() && !prevHeb.equals(hebSig)) {
-                    String dec = curH != null ? firstNonEmpty(curH, "decisionAr", "situationAr", "etatAr", "decision") : "";
-                    String body = !dec.isEmpty() ? ("الحالة الجديدة: " + dec) : "طرأ تحديث على وضعية الإيواء والإقامة الجامعية";
-                    recordAndNotify(prefs, "تحديث طلب الإيواء الجامعي", body, true);
+                    String dec = curH != null ? ("ar".equals(lang)
+                        ? firstNonEmpty(curH, "decisionAr", "situationAr", "etatAr", "decision")
+                        : firstNonEmpty(curH, "decision", "situation", "etat", "decisionAr", "situationAr")) : "";
+                    String body = !dec.isEmpty()
+                        ? tr(lang, "الحالة الجديدة: " + dec, "Nouveau statut : " + dec, "New status: " + dec)
+                        : tr(lang, "طرأ تحديث على وضعية الإيواء والإقامة الجامعية", "Votre dossier d'hébergement a été mis à jour", "Your university housing status was updated");
+                    recordAndNotify(prefs, tr(lang, "تحديث طلب الإيواء الجامعي", "Mise à jour de l'hébergement", "Housing status updated"), body, true);
                 }
             }
             if (transport != null) {
@@ -485,9 +504,13 @@ public class BackgroundSyncWorker extends Worker {
                 String prevTrans = prevChanges.optString("transSig", "");
                 nextChanges.put("transSig", transSig);
                 if (hadPrevChanges && !prevTrans.isEmpty() && !prevTrans.equals(transSig)) {
-                    String dec = firstNonEmpty(transport, "decisionAr", "etatAr", "decision", "etat");
-                    String body = !dec.isEmpty() ? ("الحالة الجديدة: " + dec) : "طرأ تحديث على وضعية اشتراك النقل الجامعي";
-                    recordAndNotify(prefs, "تحديث طلب النقل الجامعي", body, true);
+                    String dec = "ar".equals(lang)
+                        ? firstNonEmpty(transport, "decisionAr", "etatAr", "decision", "etat")
+                        : firstNonEmpty(transport, "decision", "etat", "decisionAr", "etatAr");
+                    String body = !dec.isEmpty()
+                        ? tr(lang, "الحالة الجديدة: " + dec, "Nouveau statut : " + dec, "New status: " + dec)
+                        : tr(lang, "طرأ تحديث على وضعية اشتراك النقل الجامعي", "Votre abonnement au transport a été mis à jour", "Your campus transport subscription was updated");
+                    recordAndNotify(prefs, tr(lang, "تحديث طلب النقل الجامعي", "Mise à jour du transport", "Campus transport updated"), body, true);
                 }
             }
         }
@@ -503,7 +526,23 @@ public class BackgroundSyncWorker extends Worker {
         ed.apply();
     }
 
-    private void scanGrades(JSONArray arr, String prefix, JSONObject prev, JSONObject next, boolean hadPrev, List<String[]> out) throws Exception {
+    private static String getAppLang(SharedPreferences prefs) {
+        String l = prefs.getString("lang", "ar");
+        return ("fr".equals(l) || "en".equals(l)) ? l : "ar";
+    }
+
+    private static String tr(String lang, String ar, String fr, String en) {
+        if ("fr".equals(lang)) return fr;
+        if ("en".equals(lang)) return en;
+        return ar;
+    }
+
+    private static String pickLangField(String lang, JSONObject obj, String arKey, String frKey) {
+        if (obj == null) return "";
+        return "ar".equals(lang) ? firstNonEmpty(obj, arKey, frKey) : firstNonEmpty(obj, frKey, arKey);
+    }
+
+    private void scanGrades(String lang, JSONArray arr, String prefix, JSONObject prev, JSONObject next, boolean hadPrev, List<String[]> out) throws Exception {
         for (int i = 0; i < arr.length(); i++) {
             JSONObject item = arr.optJSONObject(i);
             if (item == null) continue;
@@ -513,15 +552,19 @@ public class BackgroundSyncWorker extends Worker {
             String key = prefix + ":" + id;
             next.put(key, val);
             if (hadPrev && !val.equals(prev.optString(key, ""))) {
-                String label = firstNonEmpty(item, "mcLibelleAr", "mcLibelleFr", "rattachementMcMcLibelleAr");
-                if (label.isEmpty()) label = "مقياس";
-                String title = "ex".equals(prefix) ? "نقطة امتحان جديدة" : "نقطة مراقبة مستمرة";
+                String label = "ar".equals(lang)
+                    ? firstNonEmpty(item, "mcLibelleAr", "rattachementMcMcLibelleAr", "mcLibelleFr")
+                    : firstNonEmpty(item, "mcLibelleFr", "rattachementMcMcLibelleFr", "mcLibelleAr");
+                if (label.isEmpty()) label = tr(lang, "مقياس", "Module", "Module");
+                String title = "ex".equals(prefix)
+                    ? tr(lang, "نقطة امتحان جديدة", "Nouvelle note d'examen", "New exam grade")
+                    : tr(lang, "نقطة مراقبة مستمرة", "Nouvelle note de CC", "New continuous assessment grade");
                 out.add(new String[]{title, label + ": " + val + "/20"});
             }
         }
     }
 
-    private void scanAppeals(SharedPreferences prefs, JSONArray arr, String prefix, JSONObject prev, JSONObject next, boolean hadPrev) throws Exception {
+    private void scanAppeals(SharedPreferences prefs, String lang, JSONArray arr, String prefix, JSONObject prev, JSONObject next, boolean hadPrev) throws Exception {
         for (int i = 0; i < arr.length(); i++) {
             JSONObject item = arr.optJSONObject(i);
             if (item == null) continue;
@@ -534,16 +577,19 @@ public class BackgroundSyncWorker extends Worker {
             next.put(key, st);
             String prevVal = prev.optString(key, "");
             if (hadPrev && !prevVal.isEmpty() && !prevVal.equals(st) && "accepted".equals(st)) {
-                String label = firstNonEmpty(item, "mcLibelleAr", "mcLibelleFr");
-                if (label.isEmpty()) label = "مقياس";
-                String body = "cc".equals(prefix) ? ("تمت مراجعة نقطة المراقبة: " + label) : ("تمت مراجعة نقطة " + label);
-                recordAndNotify(prefs, "تم قبول الطعن", body, true);
+                String label = pickLangField(lang, item, "mcLibelleAr", "mcLibelleFr");
+                if (label.isEmpty()) label = tr(lang, "مقياس", "Module", "Module");
+                String body = "cc".equals(prefix)
+                    ? tr(lang, "تمت مراجعة نقطة المراقبة: " + label, "Note de CC révisée : " + label, "Revised CC grade: " + label)
+                    : tr(lang, "تمت مراجعة نقطة " + label, "Note révisée : " + label, "Revised grade: " + label);
+                recordAndNotify(prefs, tr(lang, "تم قبول الطعن", "Recours accepté", "Appeal accepted"), body, true);
             }
         }
     }
 
     private void emitGroupedNotifications(SharedPreferences prefs, List<String[]> changes, String groupTitle) {
         if (changes.isEmpty()) return;
+        String lang = getAppLang(prefs);
         if (changes.size() <= 2) {
             for (String[] ch : changes) {
                 recordAndNotify(prefs, ch[0], ch[1], true);
@@ -552,11 +598,24 @@ public class BackgroundSyncWorker extends Worker {
             for (String[] ch : changes) {
                 recordAndNotify(prefs, ch[0], ch[1], false);
             }
-            postOsNotification(groupTitle, "تم رصد " + changes.size() + " تحديثات جديدة — افتح التطبيق للتفاصيل");
+            int n = changes.size();
+            postOsNotification(groupTitle, tr(lang,
+                "تم رصد " + n + " تحديثات جديدة — افتح التطبيق للتفاصيل",
+                n + " nouvelles mises à jour détectées — ouvrez l'application",
+                n + " new updates detected — open the app for details"));
         }
     }
 
     private static final String[] DAYS_AR = new String[]{"الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"};
+    private static final String[] DAYS_FR = new String[]{"Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"};
+    private static final String[] DAYS_EN = new String[]{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+
+    private static String dayNameForLang(String lang, int idx) {
+        int i = ((idx % 7) + 7) % 7;
+        if ("fr".equals(lang)) return DAYS_FR[i];
+        if ("en".equals(lang)) return DAYS_EN[i];
+        return DAYS_AR[i];
+    }
 
     private static long computeUserSeed(String uuid) {
         String s = (uuid != null && !uuid.isEmpty()) ? uuid : "student";
@@ -610,6 +669,7 @@ public class BackgroundSyncWorker extends Worker {
         }
         if (futureCovered > renewThreshold) return false;
 
+        String lang = getAppLang(prefs);
         List<String> targetDayNames = new ArrayList<>();
         boolean hasWeekend = false;
         for (int off = 1; off <= batchDays; off++) {
@@ -629,23 +689,29 @@ public class BackgroundSyncWorker extends Worker {
                 }
             }
             if (hasAny) {
-                targetDayNames.add(DAYS_AR[jsDay]);
+                targetDayNames.add(dayNameForLang(lang, jsDay));
                 if (jsDay == 5 || jsDay == 6) hasWeekend = true;
             }
         }
         if (targetDayNames.isEmpty()) return false;
 
         StringBuilder daysStr = new StringBuilder();
+        String sep = "ar".equals(lang) ? "، " : ", ";
         for (int i = 0; i < targetDayNames.size(); i++) {
-            if (i > 0) daysStr.append("، ");
+            if (i > 0) daysStr.append(sep);
             daysStr.append(targetDayNames.get(i));
         }
-        String batchText = batchDays == 1 ? "يوم واحد" : (batchDays == 2 ? "يومين متتاليين" : "3 أيام متتالية");
+        String batchText = batchDays == 1
+            ? tr(lang, "يوم واحد", "1 jour", "1 day")
+            : (batchDays == 2 ? tr(lang, "يومين متتاليين", "2 jours consécutifs", "2 consecutive days") : tr(lang, "3 أيام متتالية", "3 jours consécutifs", "3 consecutive days"));
         String slotStr = formatMinuteOfDay(getAutoBookMinuteOfDay(uuid));
         String title = hasWeekend
-            ? "تنبيه قبل الحجز التلقائي (بعد 15 دقيقة) • الويكند"
-            : "تنبيه قبل الحجز التلقائي (بعد 15 دقيقة)";
-        String body = "سيتم الحجز التلقائي لـ " + batchText + " (" + daysStr + ") الساعة " + slotStr + "، تأكد من إلغاء الحجز التلقائي إذا لم تكن ستستفيد من الحجوزات 😁";
+            ? tr(lang, "تنبيه قبل الحجز التلقائي (بعد 15 دقيقة) • الويكند", "Rappel avant auto-réservation (dans 15 min) • Week-end", "Auto-booking reminder (in 15 min) • Weekend")
+            : tr(lang, "تنبيه قبل الحجز التلقائي (بعد 15 دقيقة)", "Rappel avant auto-réservation (dans 15 min)", "Auto-booking reminder (in 15 min)");
+        String body = tr(lang,
+            "سيتم الحجز التلقائي لـ " + batchText + " (" + daysStr + ") الساعة " + slotStr + "، تأكد من إلغاء الحجز التلقائي إذا لم تكن ستستفيد من الحجوزات 😁",
+            "Réservation auto prévue pour " + batchText + " (" + daysStr + ") à " + slotStr + ". Désactivez-la si vous ne prenez pas vos repas 😁",
+            "Auto-booking will reserve " + batchText + " (" + daysStr + ") at " + slotStr + ". Pause it if you won't use these meals 😁");
 
         // Give the user a guaranteed 15-minute grace window to cancel before booking runs
         prefs.edit()
@@ -823,7 +889,11 @@ public class BackgroundSyncWorker extends Worker {
                 .putString("autoMealsJson", autoMeals.toString())
                 .putString("mealVerifiedOkDate", todayISO)
                 .apply();
-            recordAndNotify(prefs, "حجز الوجبات التلقائي", "تم حجز " + bookedCount + " وجبة بنجاح في الخلفية", true);
+            String lang = getAppLang(prefs);
+            recordAndNotify(prefs,
+                tr(lang, "حجز الوجبات التلقائي", "Auto-réservation repas", "Auto meal booking"),
+                tr(lang, "تم حجز " + bookedCount + " وجبة بنجاح في الخلفية", bookedCount + " repas réservé(s) en arrière-plan", bookedCount + " meal(s) booked in the background"),
+                true);
         }
     }
 
@@ -1036,6 +1106,8 @@ public class BackgroundSyncPlugin extends Plugin {
         SharedPreferences.Editor ed = prefs.edit();
         ed.putString("token", token != null ? token : "");
         ed.putString("uuid", uuid != null ? uuid : "");
+        String appLang = call.getString("lang", "ar");
+        ed.putString("lang", ("fr".equals(appLang) || "en".equals(appLang)) ? appLang : "ar");
         ed.putString("diaId", call.getString("diaId", ""));
         ed.putString("ofId", call.getString("ofId", ""));
         ed.putString("nivId", call.getString("nivId", ""));

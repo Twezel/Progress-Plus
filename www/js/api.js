@@ -154,7 +154,8 @@
     }
 
     async request(method, url, { params = null, payload = null, authHeader = null, sign = true } = {}) {
-      if (!isTrustedUrl(url)) throw new Error('نطاق غير مصرح به');
+      const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
+      if (!isTrustedUrl(url)) throw new Error(T('نطاق غير مصرح به'));
 
       let finalUrl = url;
       if (params) {
@@ -211,24 +212,24 @@
             }
           }
         } catch (err) {
-          const detail = (err && (err.message || err.errorMessage)) ? String(err.message || err.errorMessage) : 'تعذّر الاتصال';
-          throw new Error(`تعذّر الاتصال بالخادم: ${detail}`);
+          const detail = (err && (err.message || err.errorMessage)) ? String(err.message || err.errorMessage) : T('تعذّر الاتصال');
+          throw new Error(T('تعذّر الاتصال بالخادم: {detail}', { detail }));
         }
 
         if (status < 200 || status >= 300) {
           this._noteServerPressure(status);
           if (status === 401 || status === 403) {
-            const e = new Error('انتهت الجلسة أو بيانات الدخول غير صحيحة');
+            const e = new Error(T('انتهت الجلسة أو بيانات الدخول غير صحيحة'));
             e.status = status;
             throw e;
           }
           if (status === 429) {
-            const e = new Error('خادم الوزارة مشغول حالياً، يرجى المحاولة بعد قليل');
+            const e = new Error(T('خادم الوزارة مشغول حالياً، يرجى المحاولة بعد قليل'));
             e.status = status;
             throw e;
           }
           const msg = (parsed && typeof parsed === 'object' && (parsed.message || parsed.error)) ? (parsed.message || parsed.error) : rawText;
-          const e = new Error(String(msg || `خطأ في الخادم (${status})`).slice(0, 120));
+          const e = new Error(String(msg || T('خطأ في الخادم ({status})', { status })).slice(0, 120));
           e.status = status;
           throw e;
         }
@@ -261,19 +262,21 @@
     }
 
     async login(username, password) {
+      const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
       await this.fetchConfig(true);
       const data = await this.request('POST', `${WEBETU_BASE}/api/authentication/v1/`, {
         payload: { username: String(username).trim(), password: String(password) }
       });
-      if (!data || !data.token || !data.uuid) throw new Error('رقم التسجيل أو كلمة المرور غير صحيحة');
+      if (!data || !data.token || !data.uuid) throw new Error(T('رقم التسجيل أو كلمة المرور غير صحيحة'));
       return { token: String(data.token), uuid: String(data.uuid), username: String(username).trim() };
     }
 
     async fetchAcademicProfile(token, uuid, existingProfile = null) {
+      const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
       const safeUuid = encodeURIComponent(uuid);
       const annee = await this.request('GET', `${WEBETU_INFOS}/AnneeAcademiqueEncours`, { authHeader: token });
       const anneeId = annee && annee.id;
-      if (!anneeId) throw new Error('تعذّر جلب السنة الجامعية');
+      if (!anneeId) throw new Error(T('تعذّر جلب السنة الجامعية'));
 
       const cachedPhoto = existingProfile && existingProfile.photoBase64 ? existingProfile.photoBase64 : '';
       const cachedLogo = existingProfile && existingProfile.etabLogoBase64 ? existingProfile.etabLogoBase64 : '';
@@ -485,10 +488,11 @@
     }
 
     async loginOnou(uuid, wilaya, residence, progresToken) {
+      const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
       const payload = { uuid, wilaya: wilaya ?? null, residence: residence ?? null, token: progresToken };
       const resp = await this.request('POST', `${this.onouBase}/loginpwebetu`, { payload });
       const tok = resp && (resp.token || (resp.data && resp.data.token));
-      if (!tok) throw new Error('تعذّر الاتصال بخدمة الإطعام');
+      if (!tok) throw new Error(T('تعذّر الاتصال بخدمة الإطعام'));
       return String(tok);
     }
 
@@ -569,6 +573,8 @@
     }
 
     async searchBusLinesWithTimes(query, maxHydrate = 8) {
+      const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
+      const pick = global.I18n ? global.I18n.pick : ((a, b) => a || b);
       const cacheKey = String(query || '').trim().toLowerCase();
       const cached = this._busSearchCache.get(cacheKey);
       if (cached && (Date.now() - cached.at) < 10 * 60 * 1000) {
@@ -590,7 +596,9 @@
         return {
           id: `mybus_${item.id ?? Math.random().toString(36).slice(2)}`,
           code: item.code || `L${item.id || ''}`,
-          name: item.name_ar || item.name_fr || `${item.origin || ''} - ${item.destination || ''}`.trim() || 'خط نقل',
+          name: pick(item.name_ar, item.name_fr) || `${item.origin || ''} - ${item.destination || ''}`.trim() || T('خط نقل'),
+          name_ar: item.name_ar || '',
+          name_fr: item.name_fr || '',
           stops: [item.origin, item.destination].filter(Boolean),
           times,
           isCustom: false

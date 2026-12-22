@@ -20,10 +20,13 @@
     pin: '<svg class="svg-ico xs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
   };
 
+  const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
+  const pick = (a, b) => (global.I18n ? global.I18n.pick(a, b) : (a || b || ''));
+
   function getGreeting(hour) {
-    if (hour >= 5 && hour < 12) return 'صباح الخير!';
-    if (hour >= 12 && hour < 18) return 'مساء الخير!';
-    return 'طاب مساؤك!';
+    if (hour >= 5 && hour < 12) return T('صباح الخير!');
+    if (hour >= 12 && hour < 18) return T('مساء الخير!');
+    return T('طاب مساؤك!');
   }
 
   function formatClassCountdown(nextClass, now) {
@@ -33,13 +36,13 @@
     if (nextClass.dayOffset !== 0 || startMin === null) return nextClass.dayLabel;
 
     const curMin = now.getHours() * 60 + now.getMinutes();
-    if (endMin !== null && curMin >= startMin && curMin < endMin) return 'جارية الآن';
+    if (endMin !== null && curMin >= startMin && curMin < endMin) return T('جارية الآن');
     const diff = startMin - curMin;
-    if (diff <= 0) return 'الآن';
-    if (diff < 60) return `بعد ${diff} د`;
+    if (diff <= 0) return T('الآن');
+    if (diff < 60) return T('بعد {m} د', { m: diff });
     const h = Math.floor(diff / 60);
     const m = diff % 60;
-    return m ? `بعد ${h} سا ${m} د` : `بعد ${h} سا`;
+    return m ? T('بعد {h} سا {m} د', { h, m }) : T('بعد {h} سا', { h });
   }
 
   function computeTodayProgress(now) {
@@ -51,10 +54,10 @@
       const graded = examsCount + ccCount;
       return {
         mode: 'free',
-        title: graded > 0 ? 'متابعة النقاط والمعدل' : 'يومك الدراسي جاهز',
-        sub: graded > 0 ? `${graded} نقطة منشورة في PROGRES حالياً` : 'لا توجد حصص مجدولة اليوم — يوم مثالي للمراجعة',
+        title: graded > 0 ? T('متابعة النقاط والمعدل') : T('يومك الدراسي جاهز'),
+        sub: graded > 0 ? T('{n} نقطة منشورة في PROGRES حالياً', { n: graded }) : T('لا توجد حصص مجدولة اليوم — يوم مثالي للمراجعة'),
         pct: graded > 0 ? Math.min(100, Math.max(25, graded * 10)) : 100,
-        ctaLabel: graded > 0 ? 'عرض النقاط' : 'إضافة حصص',
+        ctaLabel: graded > 0 ? T('عرض النقاط') : T('إضافة حصص'),
         ctaNav: 'study',
         ctaSub: graded > 0 ? 'grades' : 'timetable'
       };
@@ -73,12 +76,12 @@
     const pct = Math.max(8, Math.min(100, Math.round(((done + (activeNow ? 0.5 : 0)) / total) * 100)));
     return {
       mode: 'classes',
-      title: activeNow ? activeNow.title : (done >= total ? 'أنهيت حصص اليوم!' : 'تركيز اليوم الدراسي'),
+      title: activeNow ? activeNow.title : (done >= total ? T('أنهيت حصص اليوم!') : T('تركيز اليوم الدراسي')),
       sub: activeNow
-        ? `الحصة جارية الآن • أتممت ${done} من ${total} حصص`
-        : `أتممت ${done} من ${total} حصص اليوم`,
+        ? T('الحصة جارية الآن • أتممت {done} من {total} حصص', { done, total })
+        : T('أتممت {done} من {total} حصص اليوم', { done, total }),
       pct,
-      ctaLabel: 'عرض التوقيت',
+      ctaLabel: T('عرض التوقيت'),
       ctaNav: 'study',
       ctaSub: 'timetable'
     };
@@ -128,7 +131,9 @@
     const now = getAlgeriaToday();
     const info = App.getStudentDisplay();
     const photo = App.state.profile && App.state.profile.photoBase64;
-    const dateReadable = `${DAYS_AR[now.getDay()]} ${now.getDate()} ${MONTHS_AR[now.getMonth()]}`;
+    const dayStr = global.I18n ? global.I18n.dayName(now.getDay()) : DAYS_AR[now.getDay()];
+    const monStr = global.I18n ? global.I18n.monthName(now.getMonth()) : MONTHS_AR[now.getMonth()];
+    const dateReadable = `${dayStr} ${now.getDate()} ${monStr}`;
 
     // 1. Personal Greeting Header + Featured StudyZen Hero Banner
     const heroEl = $('homeHero');
@@ -141,7 +146,7 @@
       heroEl.innerHTML = `
         <div class="home-header-row">
           <div class="home-identity">
-            <button type="button" class="home-avatar" data-action="open-account" aria-label="حساب الطالب">${avatarInner}</button>
+            <button type="button" class="home-avatar" data-action="open-account" aria-label="${escapeHtml(T('حساب الطالب'))}">${avatarInner}</button>
             <div class="home-header-copy">
               <div class="home-header-sub">${escapeHtml(getGreeting(now.getHours()))} • ${escapeHtml(dateReadable)}</div>
               <h1 class="home-header-name">${escapeHtml(info.first)}</h1>
@@ -170,7 +175,7 @@
     const nextClass = App.getNextClassInfo();
     if (nextClass) {
       const countdown = formatClassCountdown(nextClass, now);
-      const isLiveNow = countdown === 'جارية الآن' || countdown === 'الآن';
+      const isLiveNow = countdown === T('جارية الآن') || countdown === T('الآن');
       const startMin = App.parseMinutes(nextClass.start);
       const curMin = now.getHours() * 60 + now.getMinutes();
       let classPct = 25;
@@ -194,8 +199,8 @@
       $('homeNextClass').innerHTML = `
         <div class="plan-ico plan-ico-accent">${HOME_ICONS.book}</div>
         <div class="plan-body">
-          <div class="plan-title">جدول الحصص</div>
-          <div class="plan-meta"><span class="plan-meta-item">اضغط لإضافة حصصك الأسبوعية</span></div>
+          <div class="plan-title">${escapeHtml(T('جدول الحصص'))}</div>
+          <div class="plan-meta"><span class="plan-meta-item">${escapeHtml(T('اضغط لإضافة حصصك الأسبوعية'))}</span></div>
         </div>
         ${buildProgressRingSvg(0, '0%', 'ring-accent')}
       `;
@@ -207,12 +212,13 @@
       const diff = nextBus.dep.diffMin;
       const pct = nextBus.dep.tomorrow ? 15 : Math.max(12, Math.min(100, Math.round((1 - Math.min(diff, 60) / 60) * 100)));
       const etaText = nextBus.dep.tomorrow
-        ? 'أول رحلة غداً'
-        : (diff === 0 ? 'الانطلاق الآن' : (diff < 60 ? `متبقي ${diff} د` : `بعد ${Math.floor(diff / 60)} سا ${diff % 60} د`));
+        ? T('أول رحلة غداً')
+        : (diff === 0 ? T('الانطلاق الآن') : (diff < 60 ? T('متبقي {m} د', { m: diff }) : T('بعد {h} سا {m} د', { h: Math.floor(diff / 60), m: diff % 60 })));
+      const bName = pick(nextBus.bus.name_ar, nextBus.bus.name_fr) || nextBus.bus.name || '';
       $('homeNextBus').innerHTML = `
         <div class="plan-ico plan-ico-sky">${HOME_ICONS.bus}</div>
         <div class="plan-body">
-          <div class="plan-title">${escapeHtml(nextBus.bus.name)}</div>
+          <div class="plan-title">${escapeHtml(bName)}</div>
           <div class="plan-meta">
             <span class="bus-code-txt">${escapeHtml(nextBus.bus.code || 'BUS')}</span>
             <span class="plan-meta-item">${HOME_ICONS.clock}<span>${escapeHtml(etaText)}</span></span>
@@ -224,10 +230,10 @@
       $('homeNextBus').innerHTML = `
         <div class="plan-ico plan-ico-sky">${HOME_ICONS.bus}</div>
         <div class="plan-body">
-          <div class="plan-title">النقل الجامعي</div>
-          <div class="plan-meta"><span class="plan-meta-item">احفظ خطك المفضل لمتابعة الأوقات</span></div>
+          <div class="plan-title">${escapeHtml(T('النقل الجامعي'))}</div>
+          <div class="plan-meta"><span class="plan-meta-item">${escapeHtml(T('احفظ خطك المفضل لمتابعة الأوقات'))}</span></div>
         </div>
-        ${buildProgressRingSvg(0, 'تصفح', 'ring-sky')}
+        ${buildProgressRingSvg(0, escapeHtml(T('تصفح')), 'ring-sky')}
       `;
     }
 
@@ -237,10 +243,10 @@
     if (!gpa && typeof App.computeStudyProjection === 'function') {
       const proj = App.computeStudyProjection(App.state.study);
       if (proj && proj.projectedAvg !== null && proj.completeCount > 0) {
-        gpa = { val: proj.projectedAvg, label: 'تقديري' };
+        gpa = { val: proj.projectedAvg, label: T('تقديري') };
         isProjected = true;
       } else if (proj && proj.ccOnlyAvg !== null && proj.ccCount > 0) {
-        gpa = { val: proj.ccOnlyAvg, label: 'معدل CC' };
+        gpa = { val: proj.ccOnlyAvg, label: T('معدل CC') };
         isProjected = true;
       }
     }
@@ -252,9 +258,9 @@
         <span class="pastel-pct ltr num">${gpa ? `${gpaPct}%` : '—'}</span>
       </div>
       <div class="pastel-val ltr num">${gpa ? gpa.val.toFixed(2) : '—'}</div>
-      <div class="pastel-lbl">${escapeHtml(gpa ? (isProjected ? `المعدل (${gpa.label})` : gpa.label) : 'المعدل العام')}</div>
+      <div class="pastel-lbl">${escapeHtml(gpa ? (isProjected ? T('المعدل ({lbl})', { lbl: gpa.label }) : gpa.label) : T('المعدل العام'))}</div>
       <div class="pastel-sub ${gpa ? (gpa.val >= 10 ? 'txt-ok' : 'txt-danger') : ''}">
-        ${!gpa ? 'بانتظار النقاط' : (gpa.val >= 10 ? 'في مسار النجاح' : 'يحتاج استدراك')}
+        ${escapeHtml(!gpa ? T('بانتظار النقاط') : (gpa.val >= 10 ? T('في مسار النجاح') : T('يحتاج استدراك')))}
       </div>
     `;
 
@@ -269,9 +275,9 @@
         <span class="pastel-pct ltr num">${mealsPct}%</span>
       </div>
       <div class="pastel-val ltr num">${uniqueDays} / 3</div>
-      <div class="pastel-lbl">حجز الوجبات</div>
+      <div class="pastel-lbl">${escapeHtml(T('حجز الوجبات'))}</div>
       <div class="pastel-sub ${App.state.autoMeals.enabled ? 'txt-ok' : ''}">
-        ${App.state.autoMeals.enabled ? 'حجز تلقائي مفعّل' : 'حجز يدوي'}
+        ${escapeHtml(App.state.autoMeals.enabled ? T('حجز تلقائي مفعّل') : T('حجز يدوي'))}
       </div>
     `;
 
@@ -280,16 +286,16 @@
     if (quickBar) {
       quickBar.innerHTML = `
         <button type="button" class="quick-pill" data-nav="cards">
-          ${HOME_ICONS.card}<span>بطاقاتي</span>
+          ${HOME_ICONS.card}<span>${escapeHtml(T('بطاقاتي'))}</span>
         </button>
         <button type="button" class="quick-pill" data-action="open-gpa-calc">
-          ${HOME_ICONS.calc}<span>المحاكي</span>
+          ${HOME_ICONS.calc}<span>${escapeHtml(T('المحاكي'))}</span>
         </button>
         <button type="button" class="quick-pill" data-action="open-bourse-pdf">
-          ${HOME_ICONS.bourse}<span>المنحة</span>
+          ${HOME_ICONS.bourse}<span>${escapeHtml(T('المنحة'))}</span>
         </button>
         <button type="button" class="quick-pill" data-nav="study" data-study-sub="grades">
-          ${HOME_ICONS.grades}<span>النقاط</span>
+          ${HOME_ICONS.grades}<span>${escapeHtml(T('النقاط'))}</span>
         </button>
       `;
     }

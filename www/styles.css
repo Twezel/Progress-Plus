@@ -4443,4 +4443,115 @@ body {
   }
 }
 
+/* ====== Language Switcher (Login & Settings) ====== */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  box-shadow: 0 2px 0 var(--surface-3);
+}
+.lang-chip {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+.lang-chip.active {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 0 var(--accent-deep, #047857);
+}
+.lang-chip:active { transform: translateY(1px); }
+
+.lang-seg {
+  width: 178px;
+}
+.lang-seg .seg-btn {
+  padding-inline: 6px;
+  font-size: 11.5px;
+}
+
+/* ====== Full LTR Support (Français / English) ====== */
+html[dir="ltr"],
+html[dir="ltr"] body {
+  direction: ltr;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Arabic', 'Cairo', system-ui, sans-serif;
+}
+
+/* Keep official Algerian Ministry student/residence/transport cards strictly RTL */
+html[dir="ltr"] .of-exact-layer,
+html[dir="ltr"] .of-exact-layer * {
+  direction: rtl;
+  font-family: 'Cairo', 'SF Arabic', sans-serif;
+}
+
+html[dir="ltr"] .select {
+  background-position: right 12px center;
+  padding-left: 14px;
+  padding-right: 34px;
+}
+
+html[dir="ltr"] .stops-list {
+  padding-right: 0;
+  padding-left: 12px;
+  border-right: none;
+  border-left: 2px solid var(--surface-3);
+}
+html[dir="ltr"] .stop-row::before {
+  right: auto;
+  left: -17px;
+}
+
+html[dir="ltr"] .motif-option,
+html[dir="ltr"] .row-item-btn,
+html[dir="ltr"] .meal-chip-slim,
+html[dir="ltr"] .settings-row-btn,
+html[dir="ltr"] .settings-row-copy,
+html[dir="ltr"] .bourse-opt-card,
+html[dir="ltr"] .bourse-clean-sub,
+html[dir="ltr"] .pastel-val {
+  text-align: left;
+}
+
+html[dir="ltr"] .settings-copy-btn {
+  margin-left: 0;
+  margin-right: 10px;
+}
+
+html[dir="ltr"] .fs-close {
+  left: auto;
+  right: 16px;
+}
+
+html[dir="ltr"] .meal-chip-check {
+  left: auto;
+  right: 7px;
+}
+
+html[dir="ltr"] .hero-focus-card::before {
+  left: auto;
+  right: -24px;
+}
+
+.dir-chev {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+html[dir="ltr"] .dir-chev svg {
+  transform: scaleX(-1);
+}
+
+
 

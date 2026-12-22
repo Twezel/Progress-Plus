@@ -109,12 +109,13 @@
   }
 
   function showForceUpdateOverlay(info) {
+    const T = global.I18n ? global.I18n.t : (s => s);
     const { $, escapeHtml, APP_VERSION } = App;
     const ov = $('updateOverlay');
     if (!ov) return;
     const apkUrl = isSafeUpdateUrl(info.apkUrl) ? info.apkUrl : FALLBACK_APK_URL;
     const targetVer = info.latestVersion || info.minRequiredVersion || APP_VERSION;
-    const notes = info.notes || 'يتوفر إصدار جديد يتضمن إصلاحات وتحسينات ضرورية لاستمرار عمل التطبيق.';
+    const notes = info.notes || T('يتوفر إصدار جديد يتضمن إصلاحات وتحسينات ضرورية لاستمرار عمل التطبيق.');
 
     App.ui.forceUpdateActive = true;
     App.ui.updateDownloadUrl = apkUrl;
@@ -128,15 +129,15 @@
             <line x1="12" y1="15" x2="12" y2="3"/>
           </svg>
         </div>
-        <h2 id="forceUpdTitle" class="update-title">تحديث إجباري مطلوب</h2>
+        <h2 id="forceUpdTitle" class="update-title">${escapeHtml(T('تحديث إجباري مطلوب'))}</h2>
         <div class="update-ver-row ltr">
           <span class="tag">v${escapeHtml(APP_VERSION)}</span>
           <span class="muted">→</span>
           <span class="tag tag-ok">v${escapeHtml(targetVer)}</span>
         </div>
         <p class="update-notes">${escapeHtml(notes)}</p>
-        <button type="button" class="btn btn-primary" data-action="download-app-update">تحديث التطبيق الآن</button>
-        <button type="button" class="btn btn-soft btn-sm" style="width:100%" data-action="recheck-app-update">إعادة التحقق</button>
+        <button type="button" class="btn btn-primary" data-action="download-app-update">${escapeHtml(T('تحديث التطبيق الآن'))}</button>
+        <button type="button" class="btn btn-soft btn-sm" style="width:100%" data-action="recheck-app-update">${escapeHtml(T('إعادة التحقق'))}</button>
       </div>
     `;
     ov.classList.remove('hidden');
@@ -152,29 +153,31 @@
   }
 
   function showOptionalUpdateSheet(info) {
+    const T = global.I18n ? global.I18n.t : (s => s);
     const { escapeHtml, openSheet, APP_VERSION } = App;
     const apkUrl = isSafeUpdateUrl(info.apkUrl) ? info.apkUrl : FALLBACK_APK_URL;
     const targetVer = info.latestVersion || APP_VERSION;
-    const notes = info.notes || 'يتوفر إصدار جديد من Progress Plus مع تحسينات في الأداء والتجربة.';
+    const notes = info.notes || T('يتوفر إصدار جديد من Progress Plus مع تحسينات في الأداء والتجربة.');
 
     App.ui.updateDownloadUrl = apkUrl;
     openSheet(`
       <div class="sheet-title">
-        <span>تحديث جديد متوفر</span>
+        <span>${escapeHtml(T('تحديث جديد متوفر'))}</span>
         <span class="tag tag-ok ltr">v${escapeHtml(targetVer)}</span>
       </div>
       <div class="update-ver-row ltr" style="justify-content:flex-start;margin-bottom:10px">
-        <span class="xs muted">الإصدار الحالي: v${escapeHtml(APP_VERSION)}</span>
+        <span class="xs muted">${escapeHtml(T('الإصدار الحالي: v{v}', { v: APP_VERSION }))}</span>
       </div>
       <p class="sm muted" style="margin-bottom:16px;line-height:1.65">${escapeHtml(notes)}</p>
       <div class="hero-row">
-        <button type="button" class="btn btn-soft" style="flex:1" data-action="dismiss-optional-update" data-ver="${escapeHtml(targetVer)}">لاحقاً</button>
-        <button type="button" class="btn btn-primary" style="flex:1.4" data-action="download-app-update">تحميل التحديث</button>
+        <button type="button" class="btn btn-soft" style="flex:1" data-action="dismiss-optional-update" data-ver="${escapeHtml(targetVer)}">${escapeHtml(T('لاحقاً'))}</button>
+        <button type="button" class="btn btn-primary" style="flex:1.4" data-action="download-app-update">${escapeHtml(T('تحميل التحديث'))}</button>
       </div>
     `);
   }
 
   function applyUpdateManifest(manifest, { manual = false } = {}) {
+    const T = global.I18n ? global.I18n.t : (s => s);
     if (!manifest || typeof manifest !== 'object') return false;
     const current = App.APP_VERSION;
     const minReq = String(manifest.minRequiredVersion || '').trim();
@@ -205,12 +208,13 @@
     }
 
     if (manual) {
-      App.showToast(`أنت تستخدم أحدث إصدار (v${current})`, 'ok');
+      App.showToast(T('أنت تستخدم أحدث إصدار (v{v})', { v: current }), 'ok');
     }
     return false;
   }
 
   async function checkForAppUpdates({ manual = false } = {}) {
+    const T = global.I18n ? global.I18n.t : (s => s);
     // Enforce cached forced update immediately even when offline
     if (App.state.forcedUpdate && App.state.forcedUpdate.minRequiredVersion) {
       if (compareVersions(App.APP_VERSION, App.state.forcedUpdate.minRequiredVersion) < 0) {
@@ -227,7 +231,7 @@
       return applyUpdateManifest(manifest, { manual });
     } catch (_) {
       if (manual) {
-        App.showToast('تعذّر التحقق من التحديثات — تأكد من الاتصال بالإنترنت', 'danger');
+        App.showToast(T('تعذّر التحقق من التحديثات — تأكد من الاتصال بالإنترنت'), 'danger');
       }
       return false;
     }

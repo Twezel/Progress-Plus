@@ -2,6 +2,8 @@
   'use strict';
 
   const App = global.WebetuApp;
+  const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
+  const pick = (a, b) => (global.I18n ? global.I18n.pick(a, b) : (a || b || ''));
 
   function renderStudy() {
     if (App.ui.studyTab === 'grades') renderGrades();
@@ -59,7 +61,7 @@
       if (!modMap.has(k)) {
         modMap.set(k, {
           key: k,
-          title: item.mcLibelleAr || item.rattachementMcMcLibelleAr || item.mcLibelleFr || item.rattachementMcMcLibelleFr || 'مقياس',
+          title: pick(item.mcLibelleAr || item.rattachementMcMcLibelleAr, item.mcLibelleFr || item.rattachementMcMcLibelleFr) || T('مقياس'),
           coef: null,
           examNum: null,
           ccNum: null,
@@ -156,17 +158,18 @@
   }
 
   function renderProjectionBannerHtml(proj, { compact = false } = {}) {
+    const { escapeHtml } = App;
     if (!proj) return '';
     if (proj.projectedAvg !== null && proj.completeCount > 0) {
       const avg = proj.projectedAvg;
       const pass = avg >= 10;
-      const pendingTxt = proj.pendingExamCount > 0 ? ` • بانتظار ${proj.pendingExamCount} امتحان` : '';
+      const pendingTxt = proj.pendingExamCount > 0 ? T(' • بانتظار {n} امتحان', { n: proj.pendingExamCount }) : '';
       return `<div class="card proj-card ${pass ? 'is-pass' : 'is-warn'}"${compact ? ' style="padding:12px 14px"' : ''}>
         <div class="hero-row">
           <div style="min-width:0;flex:1">
-            <span class="hero-badge">المعدل التقديري قبل الكشف</span>
-            <div class="bold sm" style="margin-top:4px">${pass ? 'في مسار النجاح التقديري' : 'دون 10.00 حالياً (تقديري)'}</div>
-            <div class="xs muted" style="margin-top:2px">محسوب من ${proj.completeCount} مقياس (معاملات ${Number(proj.completeCoef.toFixed(1))})${pendingTxt}</div>
+            <span class="hero-badge">${escapeHtml(T('المعدل التقديري قبل الكشف'))}</span>
+            <div class="bold sm" style="margin-top:4px">${escapeHtml(pass ? T('في مسار النجاح التقديري') : T('دون 10.00 حالياً (تقديري)'))}</div>
+            <div class="xs muted" style="margin-top:2px">${escapeHtml(T('محسوب من {n} مقياس (معاملات {c}){pending}', { n: proj.completeCount, c: Number(proj.completeCoef.toFixed(1)), pending: pendingTxt }))}</div>
           </div>
           <div class="grade-pill ${pass ? 'grade-pass' : 'grade-fail'}" style="font-size:15px;padding:8px 12px">${avg.toFixed(2)}</div>
         </div>
@@ -178,9 +181,9 @@
       return `<div class="card proj-card ${pass ? 'is-pass' : 'is-warn'}"${compact ? ' style="padding:12px 14px"' : ''}>
         <div class="hero-row">
           <div style="min-width:0;flex:1">
-            <span class="hero-badge">تقدير المراقبة المستمرة</span>
-            <div class="bold sm" style="margin-top:4px">معدل المراقبة المرجّح (${proj.ccCount} مقياس)</div>
-            <div class="xs muted" style="margin-top:2px">في انتظار نقاط الامتحانات لحساب المعدل النهائي</div>
+            <span class="hero-badge">${escapeHtml(T('تقدير المراقبة المستمرة'))}</span>
+            <div class="bold sm" style="margin-top:4px">${escapeHtml(T('معدل المراقبة المرجّح ({n} مقياس)', { n: proj.ccCount }))}</div>
+            <div class="xs muted" style="margin-top:2px">${escapeHtml(T('في انتظار نقاط الامتحانات لحساب المعدل النهائي'))}</div>
           </div>
           <div class="grade-pill ${pass ? 'grade-pass' : 'grade-fail'}" style="font-size:15px;padding:8px 12px">${avg.toFixed(2)}</div>
         </div>
@@ -190,21 +193,22 @@
   }
 
   function formatNeededExamChip(mod) {
+    const { escapeHtml } = App;
     if (!mod || mod.ccNum === null) return '';
     if (mod.complete && mod.modAvg !== null) {
       const cls = mod.modAvg >= 10 ? 'ok' : 'hard';
-      return `<span class="need-chip ${cls}">معدل المقياس: ${mod.modAvg.toFixed(2)}</span>`;
+      return `<span class="need-chip ${cls}">${escapeHtml(T('معدل المقياس: {v}', { v: mod.modAvg.toFixed(2) }))}</span>`;
     }
     if (mod.neededExam === null || !Number.isFinite(mod.neededExam)) return '';
     const n = mod.neededExam;
     if (n <= 0) {
-      return `<span class="need-chip ok">ناجح مسبقاً ✓</span>`;
+      return `<span class="need-chip ok">${escapeHtml(T('ناجح مسبقاً ✓'))}</span>`;
     }
     if (n > 20) {
-      return `<span class="need-chip hard">صعب بلوغ 10 (&gt;20)</span>`;
+      return `<span class="need-chip hard">${escapeHtml(T('صعب بلوغ 10 (>20)'))}</span>`;
     }
     const cls = n <= 10 ? 'ok' : (n <= 14 ? 'mid' : 'warn');
-    return `<span class="need-chip ${cls}">تحتاج ${n.toFixed(2)} في الامتحان</span>`;
+    return `<span class="need-chip ${cls}">${escapeHtml(T('تحتاج {v} في الامتحان', { v: n.toFixed(2) }))}</span>`;
   }
 
   function renderGrades() {
@@ -216,12 +220,12 @@
     const bannerHtml = renderProjectionBannerHtml(proj, { compact: true });
 
     if (!list.length) {
-      box.innerHTML = `${bannerHtml}<div class="card empty-state">لا توجد نقاط متوفرة حالياً</div>`;
+      box.innerHTML = `${bannerHtml}<div class="card empty-state">${escapeHtml(T('لا توجد نقاط متوفرة حالياً'))}</div>`;
       return;
     }
 
     const cardsHtml = list.map((g, idx) => {
-      const title = g.mcLibelleAr || g.rattachementMcMcLibelleAr || g.mcLibelleFr || g.rattachementMcMcLibelleFr || 'مقياس';
+      const title = pick(g.mcLibelleAr || g.rattachementMcMcLibelleAr, g.mcLibelleFr || g.rattachementMcMcLibelleFr) || T('مقياس');
       const rawNote = ui.gradeKind === 'exams' ? (g.noteExamen ?? g.note) : (g.note ?? g.noteCC);
       const num = parseNumericGrade(rawNote);
       const gradeCls = num === null ? 'grade-na' : (num >= 10 ? 'grade-pass' : 'grade-fail');
@@ -229,7 +233,7 @@
       const coef = g.rattachementMcCoefficient ?? g.coefficient ?? '';
       const subParts = [];
       if (g.apCode) subParts.push(g.apCode);
-      if (coef !== '') subParts.push(`معامل ${coef}`);
+      if (coef !== '') subParts.push(T('معامل {c}', { c: coef }));
 
       const modKey = ui.gradeKind === 'exams' ? proj.examKeys[idx] : proj.ccKeys[idx];
       const modInfo = modKey ? proj.modMap.get(modKey) : null;
@@ -238,7 +242,7 @@
         insightHtml = formatNeededExamChip(modInfo);
       } else if (modInfo && modInfo.complete && modInfo.wCc > 0 && modInfo.modAvg !== null) {
         const cls = modInfo.modAvg >= 10 ? 'ok' : 'hard';
-        insightHtml = `<span class="need-chip ${cls}">معدل المقياس: ${modInfo.modAvg.toFixed(2)}</span>`;
+        insightHtml = `<span class="need-chip ${cls}">${escapeHtml(T('معدل المقياس: {v}', { v: modInfo.modAvg.toFixed(2) }))}</span>`;
       }
 
       const mcId = g.mcId ?? g.rattachementMcId ?? g.id ?? idx;
@@ -248,11 +252,11 @@
 
       let appealHtml = '';
       if (accepted) {
-        appealHtml = `<span class="tag tag-ok">طعن مقبول</span>`;
+        appealHtml = `<span class="tag tag-ok">${escapeHtml(T('طعن مقبول'))}</span>`;
       } else if (appealed) {
-        appealHtml = `<span class="tag tag-warn">قيد المراجعة</span>`;
+        appealHtml = `<span class="tag tag-warn">${escapeHtml(T('قيد المراجعة'))}</span>`;
       } else if (canAppeal) {
-        appealHtml = `<button type="button" class="btn btn-soft btn-xs" data-action="open-appeal" data-kind="${ui.gradeKind}" data-mc-id="${escapeHtml(mcId)}" data-title="${escapeHtml(title)}">${ICONS.appeal}<span>طعن</span></button>`;
+        appealHtml = `<button type="button" class="btn btn-soft btn-xs" data-action="open-appeal" data-kind="${ui.gradeKind}" data-mc-id="${escapeHtml(mcId)}" data-title="${escapeHtml(title)}">${ICONS.appeal}<span>${escapeHtml(T('طعن'))}</span></button>`;
       }
 
       return `<div class="card" style="padding:12px 14px">
@@ -279,13 +283,13 @@
     const ann = state.study.bilanAnnuel;
     if (ann && (ann.moyenne != null || ann.moyenneGenerale != null)) {
       const m = Number(ann.moyenne ?? ann.moyenneGenerale);
-      const dec = ann.typeDecisionLibelleAr || ann.typeDecisionLibelleFr || (m >= 10 ? 'ناجح' : 'راسب');
+      const dec = pick(ann.typeDecisionLibelleAr, ann.typeDecisionLibelleFr) || (m >= 10 ? T('ناجح') : T('راسب'));
       cards.push(`<div class="card">
         <div class="hero-row">
           <div>
-            <span class="hero-badge">الكشف السنوي</span>
+            <span class="hero-badge">${escapeHtml(T('الكشف السنوي'))}</span>
             <div class="hero-title">${escapeHtml(dec)}</div>
-            <div class="hero-sub">الرصيد: ${escapeHtml(ann.creditAcquis ?? ann.credit ?? '—')}</div>
+            <div class="hero-sub">${escapeHtml(T('الرصيد: {c}', { c: ann.creditAcquis ?? ann.credit ?? '—' }))}</div>
           </div>
           <div class="grade-pill ${m >= 10 ? 'grade-pass' : 'grade-fail'}" style="font-size:15px;padding:8px 12px">${m.toFixed(2)}</div>
         </div>
@@ -294,13 +298,13 @@
 
     (state.study.bilans || []).forEach(b => {
       const m = Number(b.moyenne ?? b.moyenneSn ?? 0);
-      const title = b.periodeLibelleAr || b.periodeLibelleFr || 'السداسي';
+      const title = pick(b.periodeLibelleAr, b.periodeLibelleFr) || T('السداسي');
       const credits = b.creditAcquis ?? b.credit ?? '—';
       cards.push(`<div class="card">
         <div class="hero-row">
           <div>
             <div class="bold">${escapeHtml(title)}</div>
-            <div class="xs muted">الرصيد المكتسب: ${escapeHtml(credits)}</div>
+            <div class="xs muted">${escapeHtml(T('الرصيد المكتسب: {c}', { c: credits }))}</div>
           </div>
           <div class="grade-pill ${m >= 10 ? 'grade-pass' : 'grade-fail'}">${m.toFixed(2)}</div>
         </div>
@@ -311,16 +315,16 @@
       $('bilanContainer').innerHTML = cards.join('');
     } else {
       const projHtml = renderProjectionBannerHtml(computeStudyProjection(state.study));
-      $('bilanContainer').innerHTML = `${projHtml}<div class="card empty-state">لا يوجد كشف نقاط رسمي منشور بعد</div>`;
+      $('bilanContainer').innerHTML = `${projHtml}<div class="card empty-state">${escapeHtml(T('لا يوجد كشف نقاط رسمي منشور بعد'))}</div>`;
     }
 
     const archiveWrap = $('bilanArchiveWrap');
     if (archiveWrap) {
       const dias = (state.profile && Array.isArray(state.profile.dias)) ? state.profile.dias : [];
       if (dias.length > 1) {
-        archiveWrap.innerHTML = `<button type="button" class="btn btn-soft" style="width:100%" data-action="open-year-archive"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg><span>أرشيف السنوات السابقة والمعدل التراكمي (${dias.length})</span></button>`;
+        archiveWrap.innerHTML = `<button type="button" class="btn btn-soft" style="width:100%" data-action="open-year-archive"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg><span>${escapeHtml(T('أرشيف السنوات السابقة والمعدل التراكمي ({n})', { n: dias.length }))}</span></button>`;
       } else if (dias.length === 0 && state.session) {
-        archiveWrap.innerHTML = `<button type="button" class="btn btn-soft" style="width:100%" data-action="open-year-archive"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg><span>جلب أرشيف السنوات الجامعية السابقة</span></button>`;
+        archiveWrap.innerHTML = `<button type="button" class="btn btn-soft" style="width:100%" data-action="open-year-archive"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg><span>${escapeHtml(T('جلب أرشيف السنوات الجامعية السابقة'))}</span></button>`;
       } else {
         archiveWrap.innerHTML = '';
       }
@@ -329,16 +333,16 @@
     const debts = state.study.debts || [];
     $('debtsCard').innerHTML = `
       <div class="section-head">
-        <h3>الديون الأكاديمية</h3>
-        <span class="tag ${debts.length ? 'tag-danger' : 'tag-ok'}">${debts.length ? debts.length : 'لا توجد ديون'}</span>
+        <h3>${escapeHtml(T('الديون الأكاديمية'))}</h3>
+        <span class="tag ${debts.length ? 'tag-danger' : 'tag-ok'}">${debts.length ? debts.length : escapeHtml(T('لا توجد ديون'))}</span>
       </div>
       ${debts.length ? `<div class="stack">${debts.map(d => {
-        const name = d.mcLibelleAr || d.mcLibelleFr || d.libelle || 'مقياس';
+        const name = pick(d.mcLibelleAr, d.mcLibelleFr) || d.libelle || T('مقياس');
         const note = d.moyenne ?? d.note ?? '—';
         return `<div class="row-item">
           <div>
             <div class="bold sm">${escapeHtml(name)}</div>
-            <div class="xs muted">${escapeHtml(d.anneeAcademiqueCode || d.periodeLibelleAr || '')}</div>
+            <div class="xs muted">${escapeHtml(d.anneeAcademiqueCode || pick(d.periodeLibelleAr, d.periodeLibelleFr) || '')}</div>
           </div>
           <span class="grade-pill grade-fail">${escapeHtml(note)}</span>
         </div>`;
@@ -386,8 +390,8 @@
     const curDiaId = state.profile && state.profile.dia && state.profile.dia.id != null ? String(state.profile.dia.id) : '';
 
     if (!dias.length) {
-      return `<div class="sheet-title">أرشيف السنوات الجامعية</div>
-        <div class="empty-state">لا توجد سنوات مسجّلة سابقة متاحة حالياً</div>`;
+      return `<div class="sheet-title">${escapeHtml(T('أرشيف السنوات الجامعية'))}</div>
+        <div class="empty-state">${escapeHtml(T('لا توجد سنوات مسجّلة سابقة متاحة حالياً'))}</div>`;
     }
 
     const activeId = ui.archiveDiaId && dias.some(d => String(d.id) === String(ui.archiveDiaId))
@@ -410,7 +414,7 @@
       if (avg !== null) {
         loadedAvgs.push({
           year: d.anneeAcademiqueCode || d.anneeAcademique || String(d.id),
-          level: d.niveauLibelleLongAr || d.niveauLibelleCourtAr || d.niveauLibelleLongLt || '',
+          level: pick(d.niveauLibelleLongAr || d.niveauLibelleCourtAr, d.niveauLibelleLongLt) || '',
           avg
         });
       }
@@ -420,55 +424,56 @@
       ? (loadedAvgs.reduce((acc, x) => acc + x.avg, 0) / loadedAvgs.length)
       : null;
 
+    const listSep = global.I18n && !global.I18n.isRtl() ? ', ' : '، ';
     const cumHtml = `
       <div class="archive-cum-box">
         <div class="hero-row">
           <div style="min-width:0;flex:1">
-            <div class="bold sm">المعدل التراكمي للطور (ترتيب الماستر)</div>
-            <div class="xs muted">${cumAvg !== null
-              ? `محسوب من ${loadedAvgs.length} سنوات محمّلة (${loadedAvgs.map(x => x.year).join('، ')})`
-              : (unfetchedCount > 0 ? 'حمّل بقية السنوات لحساب المعدل التراكمي تلقائياً' : 'يتطلب سنتين بمعدل سنوي منشور على الأقل')
-            }</div>
+            <div class="bold sm">${escapeHtml(T('المعدل التراكمي للطور (ترتيب الماستر)'))}</div>
+            <div class="xs muted">${escapeHtml(cumAvg !== null
+              ? T('محسوب من {n} سنوات محمّلة ({years})', { n: loadedAvgs.length, years: loadedAvgs.map(x => x.year).join(listSep) })
+              : (unfetchedCount > 0 ? T('حمّل بقية السنوات لحساب المعدل التراكمي تلقائياً') : T('يتطلب سنتين بمعدل سنوي منشور على الأقل'))
+            )}</div>
           </div>
           ${cumAvg !== null ? `<div class="grade-pill ${cumAvg >= 10 ? 'grade-pass' : 'grade-fail'}">${cumAvg.toFixed(2)}</div>` : ''}
         </div>
-        ${unfetchedCount > 0 ? `<button type="button" class="btn btn-accent-soft btn-xs" style="margin-top:8px;width:100%" data-action="load-all-archive-years" ${ui.archiveLoading ? 'disabled' : ''}>${ui.archiveLoading ? 'جاري التحميل...' : `جلب كل السنوات (${unfetchedCount} متبقية) وحساب التراكمي`}</button>` : ''}
+        ${unfetchedCount > 0 ? `<button type="button" class="btn btn-accent-soft btn-xs" style="margin-top:8px;width:100%" data-action="load-all-archive-years" ${ui.archiveLoading ? 'disabled' : ''}>${escapeHtml(ui.archiveLoading ? T('جاري التحميل...') : T('جلب كل السنوات ({n} متبقية) وحساب التراكمي', { n: unfetchedCount }))}</button>` : ''}
       </div>
     `;
 
     const pillsHtml = `<div class="archive-pills">${dias.map(d => {
       const idStr = String(d.id);
       const isAct = idStr === activeId;
-      const yearLbl = d.anneeAcademiqueCode || d.anneeAcademique || `سنة #${idStr}`;
-      const lvlLbl = d.niveauLibelleCourtAr || d.niveauLibelleLongAr || d.niveauLibelleLongLt || '';
+      const yearLbl = d.anneeAcademiqueCode || d.anneeAcademique || T('سنة #{id}', { id: idStr });
+      const lvlLbl = pick(d.niveauLibelleCourtAr || d.niveauLibelleLongAr, d.niveauLibelleLongLt) || '';
       const isCur = idStr === curDiaId;
       return `<button type="button" class="archive-pill ${isAct ? 'active' : ''}" data-action="select-archive-year" data-dia-id="${escapeHtml(idStr)}">
         <span class="bold ltr">${escapeHtml(yearLbl)}</span>
-        <span class="xs">${escapeHtml(isCur ? 'الحالية' : (lvlLbl.slice(0, 16) || 'سابقة'))}</span>
+        <span class="xs">${escapeHtml(isCur ? T('الحالية') : (lvlLbl.slice(0, 16) || T('سابقة')))}</span>
       </button>`;
     }).join('')}</div>`;
 
     const metaParts = [
-      activeDia.niveauLibelleLongAr || activeDia.niveauLibelleLongLt,
-      activeDia.ofLlFiliereArabe || activeDia.ofLlFiliere,
-      activeDia.llEtablissementArabe || activeDia.llEtablissementLatin
+      pick(activeDia.niveauLibelleLongAr, activeDia.niveauLibelleLongLt),
+      pick(activeDia.ofLlFiliereArabe, activeDia.ofLlFiliere),
+      pick(activeDia.llEtablissementArabe, activeDia.llEtablissementLatin)
     ].filter(Boolean);
 
     let bodyHtml = '';
     if (ui.archiveLoading && (!activeEntry || (ui.archiveTab === 'grades' && !activeEntry.hasGrades))) {
-      bodyHtml = `<div class="empty-state">جاري جلب بيانات السنة ${escapeHtml(activeDia.anneeAcademiqueCode || '')}...</div>`;
+      bodyHtml = `<div class="empty-state">${escapeHtml(T('جاري جلب بيانات السنة {y}...', { y: activeDia.anneeAcademiqueCode || '' }))}</div>`;
     } else if (!activeEntry) {
-      bodyHtml = `<div class="empty-state">اضغط على السنة لتحميل الكشوف والنقاط</div>`;
+      bodyHtml = `<div class="empty-state">${escapeHtml(T('اضغط على السنة لتحميل الكشوف والنقاط'))}</div>`;
     } else if (ui.archiveTab === 'grades') {
       const exList = activeEntry.exams || [];
       const ccList = activeEntry.cc || [];
       if (!exList.length && !ccList.length) {
-        bodyHtml = `<div class="empty-state">لا توجد نقاط مفصلة محفوظة لهذه السنة في الخادم</div>`;
+        bodyHtml = `<div class="empty-state">${escapeHtml(T('لا توجد نقاط مفصلة محفوظة لهذه السنة في الخادم'))}</div>`;
       } else {
         const renderMiniList = (arr, label, isEx) => !arr.length ? '' : `
-          <div class="xs muted bold" style="margin:6px 0 4px">${label} (${arr.length})</div>
+          <div class="xs muted bold" style="margin:6px 0 4px">${escapeHtml(label)} (${arr.length})</div>
           <div class="stack">${arr.map(g => {
-            const name = g.mcLibelleAr || g.rattachementMcMcLibelleAr || g.mcLibelleFr || 'مقياس';
+            const name = pick(g.mcLibelleAr || g.rattachementMcMcLibelleAr, g.mcLibelleFr || g.rattachementMcMcLibelleFr) || T('مقياس');
             const num = parseNumericGrade(isEx ? (g.noteExamen ?? g.note) : (g.note ?? g.noteCC));
             const cls = num === null ? 'grade-na' : (num >= 10 ? 'grade-pass' : 'grade-fail');
             return `<div class="row-item">
@@ -476,62 +481,62 @@
               <span class="grade-pill ${cls}" style="min-width:46px;padding:3px 7px;font-size:12px">${num === null ? '—' : num.toFixed(2)}</span>
             </div>`;
           }).join('')}</div>`;
-        bodyHtml = renderMiniList(exList, 'الامتحانات', true) + renderMiniList(ccList, 'المراقبة المستمرة', false);
+        bodyHtml = renderMiniList(exList, T('الامتحانات'), true) + renderMiniList(ccList, T('المراقبة المستمرة'), false);
       }
     } else {
       const blocks = [];
       const ann = activeEntry.bilanAnnuel;
       if (ann && (ann.moyenne != null || ann.moyenneGenerale != null)) {
         const m = Number(ann.moyenne ?? ann.moyenneGenerale);
-        const dec = ann.typeDecisionLibelleAr || ann.typeDecisionLibelleFr || (m >= 10 ? 'ناجح' : 'راسب');
+        const dec = pick(ann.typeDecisionLibelleAr, ann.typeDecisionLibelleFr) || (m >= 10 ? T('ناجح') : T('راسب'));
         blocks.push(`<div class="row-item archive-ann-row">
           <div>
-            <span class="hero-badge">الكشف السنوي</span>
+            <span class="hero-badge">${escapeHtml(T('الكشف السنوي'))}</span>
             <div class="bold sm" style="margin-top:3px">${escapeHtml(dec)}</div>
-            <div class="xs muted">الرصيد: ${escapeHtml(ann.creditAcquis ?? ann.credit ?? '—')}</div>
+            <div class="xs muted">${escapeHtml(T('الرصيد: {c}', { c: ann.creditAcquis ?? ann.credit ?? '—' }))}</div>
           </div>
           <span class="grade-pill ${m >= 10 ? 'grade-pass' : 'grade-fail'}">${m.toFixed(2)}</span>
         </div>`);
       }
       (activeEntry.bilans || []).forEach(b => {
         const m = Number(b.moyenne ?? b.moyenneSn ?? 0);
-        const title = b.periodeLibelleAr || b.periodeLibelleFr || 'سداسي';
+        const title = pick(b.periodeLibelleAr, b.periodeLibelleFr) || T('سداسي');
         const credits = b.creditAcquis ?? b.credit ?? '—';
         blocks.push(`<div class="row-item">
           <div>
             <div class="bold sm">${escapeHtml(title)}</div>
-            <div class="xs muted">الرصيد: ${escapeHtml(credits)}</div>
+            <div class="xs muted">${escapeHtml(T('الرصيد: {c}', { c: credits }))}</div>
           </div>
           <span class="grade-pill ${m >= 10 ? 'grade-pass' : 'grade-fail'}">${m.toFixed(2)}</span>
         </div>`);
       });
-      bodyHtml = blocks.length ? `<div class="stack">${blocks.join('')}</div>` : `<div class="empty-state">لا يوجد كشف منشور لهذه السنة</div>`;
+      bodyHtml = blocks.length ? `<div class="stack">${blocks.join('')}</div>` : `<div class="empty-state">${escapeHtml(T('لا يوجد كشف منشور لهذه السنة'))}</div>`;
     }
 
     return `
       <div class="sheet-title">
-        <span>أرشيف السنوات الجامعية</span>
-        <span class="tag">${dias.length} سنوات</span>
+        <span>${escapeHtml(T('أرشيف السنوات الجامعية'))}</span>
+        <span class="tag">${escapeHtml(T('{n} سنوات', { n: dias.length }))}</span>
       </div>
       ${cumHtml}
       ${pillsHtml}
       ${metaParts.length ? `<div class="xs muted" style="margin:6px 0 10px">${escapeHtml(metaParts.join(' • '))}</div>` : ''}
       <div class="seg seg-subtle" style="margin-bottom:10px">
-        <button type="button" class="seg-btn ${ui.archiveTab !== 'grades' ? 'active' : ''}" data-action="archive-tab" data-tab="bilans">الكشوف والمعدلات</button>
-        <button type="button" class="seg-btn ${ui.archiveTab === 'grades' ? 'active' : ''}" data-action="archive-tab" data-tab="grades">النقاط المفصّلة</button>
+        <button type="button" class="seg-btn ${ui.archiveTab !== 'grades' ? 'active' : ''}" data-action="archive-tab" data-tab="bilans">${escapeHtml(T('الكشوف والمعدلات'))}</button>
+        <button type="button" class="seg-btn ${ui.archiveTab === 'grades' ? 'active' : ''}" data-action="archive-tab" data-tab="grades">${escapeHtml(T('النقاط المفصّلة'))}</button>
       </div>
       <div class="archive-body">${bodyHtml}</div>
     `;
   }
 
   async function openYearArchiveSheet(preferredDiaId = '') {
-    const { state, ui, api, openSheet, showToast } = App;
+    const { escapeHtml, state, ui, api, openSheet, showToast } = App;
     if (!state.session) return;
 
     // If profile was cached before dias were persisted, fetch academic profile once
     if (!state.profile || !Array.isArray(state.profile.dias) || !state.profile.dias.length) {
       ui.archiveLoading = true;
-      openSheet(`<div class="sheet-title">أرشيف السنوات الجامعية</div><div class="empty-state">جاري جلب قائمة السنوات الجامعية...</div>`);
+      openSheet(`<div class="sheet-title">${escapeHtml(T('أرشيف السنوات الجامعية'))}</div><div class="empty-state">${escapeHtml(T('جاري جلب قائمة السنوات الجامعية...'))}</div>`);
       try {
         const prof = await api.fetchAcademicProfile(state.session.token, state.session.uuid, state.profile);
         state.profile = prof;
@@ -540,7 +545,7 @@
         renderBilans();
       } catch (err) {
         ui.archiveLoading = false;
-        showToast((err && err.message) || 'تعذّر جلب السنوات السابقة', 'danger');
+        showToast((err && err.message) || T('تعذّر جلب السنوات السابقة'), 'danger');
         return;
       } finally {
         ui.archiveLoading = false;
@@ -580,7 +585,7 @@
       state.yearArchiveCache[String(dia.id)] = data;
       App.saveState();
     } catch (err) {
-      showToast((err && err.message) || 'تعذّر تحميل بيانات السنة', 'danger');
+      showToast((err && err.message) || T('تعذّر تحميل بيانات السنة'), 'danger');
     } finally {
       ui.archiveLoading = false;
       openSheet(renderYearArchiveSheetBody());
@@ -607,9 +612,9 @@
         await new Promise(r => setTimeout(r, 180));
       }
       App.saveState();
-      showToast('تم تحميل معدلات السنوات السابقة', 'ok');
+      showToast(T('تم تحميل معدلات السنوات السابقة'), 'ok');
     } catch (err) {
-      showToast((err && err.message) || 'تعذّر تحميل بعض السنوات', 'danger');
+      showToast((err && err.message) || T('تعذّر تحميل بعض السنوات'), 'danger');
     } finally {
       ui.archiveLoading = false;
       openSheet(renderYearArchiveSheetBody());
@@ -618,6 +623,9 @@
 
   function renderTimetable() {
     const { $, escapeHtml, ICONS, DAYS_AR, DAYS_SHORT, ui, state } = App;
+    const dayName = (d) => (global.I18n ? global.I18n.dayName(d) : DAYS_AR[d]);
+    const dayShort = (d) => (global.I18n ? global.I18n.dayShort(d) : DAYS_SHORT[d]);
+
     document.querySelectorAll('[data-tt-mode]').forEach(b => b.classList.toggle('active', b.dataset.ttMode === ui.ttMode));
     $('ttClassesWrap').classList.toggle('hidden', ui.ttMode !== 'classes');
     $('ttExamsWrap').classList.toggle('hidden', ui.ttMode !== 'exams');
@@ -625,10 +633,10 @@
     $('btnExportTT').classList.toggle('hidden', ui.ttMode !== 'classes');
 
     if (ui.ttMode === 'classes') {
-      $('ttDayStrip').innerHTML = DAYS_SHORT.map((lbl, idx) => {
+      $('ttDayStrip').innerHTML = DAYS_SHORT.map((_, idx) => {
         const count = App.getAllClassesForDay(idx).length;
         return `<button type="button" class="week-day ${ui.ttDay === idx ? 'active' : ''}" data-tt-day="${idx}">
-          <span>${lbl}</span>
+          <span>${escapeHtml(dayShort(idx))}</span>
           <div class="week-dots">${count ? '<span class="week-dot"></span>' : ''}</div>
         </button>`;
       }).join('');
@@ -639,7 +647,7 @@
         const absCount = Math.max(0, Math.min(3, Number((state.personalAbsences && state.personalAbsences[aKey]) || 0)));
         const clsState = absCount >= 3 ? 'danger' : (absCount === 2 ? 'warn' : '');
         const dotCls = absCount >= 3 ? 'on-danger' : (absCount === 2 ? 'on-warn' : 'on');
-        const absLabel = absCount >= 3 ? 'خطر إقصاء' : `غياب ${absCount}/3`;
+        const absLabel = absCount >= 3 ? T('خطر إقصاء') : T('غياب {n}/3', { n: absCount });
         const dotsHtml = [1, 2, 3].map(i => `<span class="abs-dot ${i <= absCount ? dotCls : ''}"></span>`).join('');
 
         return `<div class="card" style="padding:12px 14px">
@@ -647,12 +655,12 @@
             <div style="min-width:0;flex:1">
               <div class="bold">${escapeHtml(c.title)}</div>
               <div class="xs muted" style="margin-top:2px">
-                ${escapeHtml([c.type, c.room].filter(Boolean).join(' • ') || DAYS_AR[c.day])}
+                ${escapeHtml([c.type ? T(c.type) : '', c.room].filter(Boolean).join(' • ') || dayName(c.day))}
               </div>
               <div style="margin-top:7px">
                 <button type="button" class="abs-tracker ${clsState}" data-action="cycle-absence" data-abs-key="${escapeHtml(aKey)}">
                   <span class="abs-dots">${dotsHtml}</span>
-                  <span class="abs-txt">${absLabel}</span>
+                  <span class="abs-txt">${escapeHtml(absLabel)}</span>
                 </button>
               </div>
             </div>
@@ -662,11 +670,11 @@
             </div>
           </div>
         </div>`;
-      }).join('') : `<div class="card empty-state">لا توجد حصص يوم ${DAYS_AR[ui.ttDay]}</div>`;
+      }).join('') : `<div class="card empty-state">${escapeHtml(T('لا توجد حصص يوم {day}', { day: dayName(ui.ttDay) }))}</div>`;
     } else {
       const exams = state.study.examSchedule || [];
       $('ttExamsWrap').innerHTML = exams.length ? exams.map(ex => {
-        const name = ex.mcLibelleAr || ex.mcLibelleFr || ex.libelle || 'امتحان';
+        const name = pick(ex.mcLibelleAr, ex.mcLibelleFr) || ex.libelle || T('امتحان');
         const date = String(ex.dateExamen || ex.date || '').slice(0, 10);
         const time = String(ex.heureDebut || ex.heure || '').slice(0, 5);
         const room = ex.salle || ex.refLieuDesignation || '';
@@ -679,18 +687,20 @@
             ${time ? `<div class="time-pill">${escapeHtml(time)}</div>` : ''}
           </div>
         </div>`;
-      }).join('') : `<div class="card empty-state">روزنامة الامتحانات غير منشورة بعد</div>`;
+      }).join('') : `<div class="card empty-state">${escapeHtml(T('روزنامة الامتحانات غير منشورة بعد'))}</div>`;
     }
   }
 
   function exportTimetableLockscreen() {
-    const { DAYS_AR, formatDateISO, getAlgeriaToday, showToast, openSheet, ui } = App;
+    const { escapeHtml, DAYS_AR, formatDateISO, getAlgeriaToday, showToast, openSheet, ui } = App;
+    const isRtl = global.I18n ? global.I18n.isRtl() : true;
+    const dayName = (d) => (global.I18n ? global.I18n.dayName(d) : DAYS_AR[d]);
     const W = 1080, H = 1920;
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
-    if (!ctx) { showToast('تعذّر إنشاء الصورة', 'danger'); return; }
+    if (!ctx) { showToast(T('تعذّر إنشاء الصورة'), 'danger'); return; }
 
     const bgGrad = ctx.createLinearGradient(0, 0, W, H);
     bgGrad.addColorStop(0, '#070B12');
@@ -718,15 +728,16 @@
     };
 
     const info = App.getStudentDisplay();
-    ctx.direction = 'rtl';
-    ctx.textAlign = 'right';
+    const textEdge = isRtl ? W - 76 : 76;
+    ctx.direction = isRtl ? 'rtl' : 'ltr';
+    ctx.textAlign = isRtl ? 'right' : 'left';
     ctx.fillStyle = '#10B981';
     ctx.font = '800 32px "SF Arabic", Cairo, sans-serif';
-    ctx.fillText('جدول الحصص الأسبوعي', W - 76, 405);
+    ctx.fillText(T('جدول الحصص الأسبوعي'), textEdge, 405);
 
     ctx.fillStyle = '#94A3B8';
     ctx.font = '700 24px "SF Arabic", Cairo, sans-serif';
-    ctx.fillText(`${info.fullAr} • ${info.year}`, W - 76, 448);
+    ctx.fillText(`${info.displayName || info.fullAr} • ${info.year}`, textEdge, 448);
 
     const activeDays = [0, 1, 2, 3, 4, 5, 6].filter(d => App.getAllClassesForDay(d).length > 0);
     let y = 495;
@@ -736,7 +747,7 @@
       ctx.fillStyle = '#94A3B8';
       ctx.textAlign = 'center';
       ctx.font = '700 32px "SF Arabic", Cairo, sans-serif';
-      ctx.fillText('لا توجد حصص مسجلة بعد', W / 2, y + 86);
+      ctx.fillText(T('لا توجد حصص مسجلة بعد'), W / 2, y + 86);
     } else {
       for (const d of activeDays) {
         const classes = App.getAllClassesForDay(d);
@@ -744,30 +755,34 @@
         if (y + blockH > H - 100) break;
 
         drawRoundedRect(64, y, W - 128, blockH, 28, '#131B2B');
-        drawRoundedRect(W - 246, y + 20, 154, 42, 21, 'rgba(16, 185, 129, 0.16)');
+        const badgeW = 176;
+        const badgeX = isRtl ? (W - 92 - badgeW) : 92;
+        drawRoundedRect(badgeX, y + 20, badgeW, 42, 21, 'rgba(16, 185, 129, 0.16)');
         ctx.fillStyle = '#10B981';
         ctx.textAlign = 'center';
         ctx.font = '900 24px "SF Arabic", Cairo, sans-serif';
-        ctx.fillText(DAYS_AR[d], W - 169, y + 49);
+        ctx.fillText(dayName(d), badgeX + badgeW / 2, y + 49);
 
         let cy = y + 82;
         for (const c of classes) {
           drawRoundedRect(88, cy, W - 176, 74, 18, '#1A253A');
-          drawRoundedRect(104, cy + 14, 138, 46, 14, 'rgba(56, 189, 248, 0.15)');
+          const pillX = isRtl ? 104 : (W - 104 - 138);
+          drawRoundedRect(pillX, cy + 14, 138, 46, 14, 'rgba(56, 189, 248, 0.15)');
           ctx.fillStyle = '#38BDF8';
           ctx.textAlign = 'center';
           ctx.font = '900 24px "SF Arabic", Cairo, sans-serif';
-          ctx.fillText(String(c.start || ''), 173, cy + 45);
+          ctx.fillText(String(c.start || ''), pillX + 69, cy + 45);
 
-          ctx.textAlign = 'right';
+          const titleX = isRtl ? (W - 110) : 110;
+          ctx.textAlign = isRtl ? 'right' : 'left';
           ctx.fillStyle = '#F1F5F9';
           ctx.font = '900 26px "SF Arabic", Cairo, sans-serif';
-          ctx.fillText(String(c.title || '').slice(0, 34), W - 110, cy + 34);
+          ctx.fillText(String(c.title || '').slice(0, 34), titleX, cy + 34);
 
           ctx.fillStyle = '#94A3B8';
           ctx.font = '700 20px "SF Arabic", Cairo, sans-serif';
-          const meta = [c.type, c.room].filter(Boolean).join(' • ');
-          if (meta) ctx.fillText(meta.slice(0, 38), W - 110, cy + 62);
+          const meta = [c.type ? T(c.type) : '', c.room].filter(Boolean).join(' • ');
+          if (meta) ctx.fillText(meta.slice(0, 38), titleX, cy + 62);
 
           cy += 88;
         }
@@ -785,11 +800,11 @@
     ui.lastExportDataUrl = dataUrl;
     ui.lastExportFileName = fileName;
     openSheet(`
-      <div class="sheet-title">صورة شاشة القفل</div>
+      <div class="sheet-title">${escapeHtml(T('صورة شاشة القفل'))}</div>
       <img class="tt-export-preview" src="${dataUrl}" alt="" />
       <div class="btn-row">
-        <button type="button" class="btn btn-primary" data-action="save-lockscreen-img">حفظ أو مشاركة</button>
-        <button type="button" class="btn btn-soft" data-action="close-sheet">إغلاق</button>
+        <button type="button" class="btn btn-primary" data-action="save-lockscreen-img">${escapeHtml(T('حفظ أو مشاركة'))}</button>
+        <button type="button" class="btn btn-soft" data-action="close-sheet">${escapeHtml(T('إغلاق'))}</button>
       </div>
     `);
   }
@@ -812,12 +827,12 @@
         const fileUri = writeRes && writeRes.uri;
         if (fileUri && plugins.Share && typeof plugins.Share.share === 'function') {
           await plugins.Share.share({
-            title: 'جدول الحصص الأسبوعي — Progress Plus',
-            text: 'جدول الحصص لشاشة القفل',
+            title: T('جدول الحصص الأسبوعي — Progress Plus'),
+            text: T('جدول الحصص لشاشة القفل'),
             files: [fileUri],
-            dialogTitle: 'حفظ أو مشاركة جدول الحصص'
+            dialogTitle: T('حفظ أو مشاركة جدول الحصص')
           });
-          showToast('تم تجهيز الصورة للمشاركة أو الحفظ', 'ok');
+          showToast(T('تم تجهيز الصورة للمشاركة أو الحفظ'), 'ok');
           return;
         }
         // If Share plugin is unavailable, save directly into Documents
@@ -827,7 +842,7 @@
           directory: 'DOCUMENTS',
           recursive: true
         });
-        showToast('تم حفظ الصورة في مجلد المستندات (Progress-Plus)', 'ok');
+        showToast(T('تم حفظ الصورة في مجلد المستندات (Progress-Plus)'), 'ok');
         return;
       } catch (err) {
         const msg = String((err && err.message) || '');
@@ -841,8 +856,8 @@
       const blob = await res.blob();
       const file = new File([blob], fileName, { type: 'image/png' });
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'جدول الحصص الأسبوعي' });
-        showToast('تمت مشاركة الصورة بنجاح', 'ok');
+        await navigator.share({ files: [file], title: T('جدول الحصص الأسبوعي') });
+        showToast(T('تمت مشاركة الصورة بنجاح'), 'ok');
         return;
       }
     } catch (_) {}
@@ -854,52 +869,55 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    showToast('تم حفظ جدول الحصص كصورة لشاشة القفل', 'ok');
+    showToast(T('تم حفظ جدول الحصص كصورة لشاشة القفل'), 'ok');
   }
 
   function describeHebergement(h) {
     const WILAYAS = App.WILAYAS_DZ || {};
     if (!h || typeof h !== 'object') return null;
-    const resName = h.llResidanceArabe || h.llResidanceAr || h.libelleResidanceAr || h.llResidenceAr || h.nomResidanceAr
-      || h.llResidance || h.llResidanceLt || h.libelleResidanceFr || h.residenceLibelle || h.residence
-      || h.llDouArabe || h.llDou
-      || (h.idResidance != null ? `إقامة جامعية #${h.idResidance}` : 'طلب إيواء جامعي');
+    const arRes = h.llResidanceArabe || h.llResidanceAr || h.libelleResidanceAr || h.llResidenceAr || h.nomResidanceAr || '';
+    const frRes = h.llResidance || h.llResidanceLt || h.libelleResidanceFr || h.residenceLibelle || h.residence || '';
+    const resName = pick(arRes, frRes)
+      || pick(h.llDouArabe, h.llDou)
+      || (h.idResidance != null ? T('إقامة جامعية #{id}', { id: h.idResidance }) : T('طلب إيواء جامعي'));
 
-    const rawDec = String(h.decisionAr || h.situationAr || h.etatAr || h.decision || h.statut || h.etat || '').trim();
+    const rawDec = String(pick(h.decisionAr || h.situationAr || h.etatAr, h.decision || h.statut || h.etat) || '').trim();
     const rawLow = rawDec.toLowerCase();
     let statusLabel = rawDec;
     let statusCls = 'tag-blue';
 
     if (h.accepte === true || h.valide === true || h.decision === true || /مقبول|مؤكد|accept|valid|accord|affect/i.test(rawLow)) {
-      statusLabel = rawDec || 'مقبول';
+      statusLabel = rawDec || T('مقبول');
       statusCls = 'tag-ok';
     } else if (h.accepte === false || /مرفوض|refus|rejet|annul/i.test(rawLow)) {
-      statusLabel = rawDec || 'مرفوض';
+      statusLabel = rawDec || T('مرفوض');
       statusCls = 'tag-danger';
     } else if (/قيد|انتظار|cours|attente|trait/i.test(rawLow)) {
-      statusLabel = rawDec || 'قيد الدراسة';
+      statusLabel = rawDec || T('قيد الدراسة');
       statusCls = 'tag-warn';
     } else if (!statusLabel) {
       const hasRes = h.idResidance != null || Boolean(h.llResidanceArabe || h.llResidance || h.llAffectation);
-      statusLabel = hasRes ? 'مقيم' : 'مسجّل';
+      statusLabel = hasRes ? T('مقيم') : T('مسجّل');
       statusCls = hasRes ? 'tag-ok' : 'tag-blue';
     }
 
     const year = h.anneeAcademiqueCode || h.anneeAcademique || h.libelleAnneeAcademique
-      || (h.idAnneeAcademique != null ? `سنة #${h.idAnneeAcademique}` : '');
+      || (h.idAnneeAcademique != null ? T('سنة #{id}', { id: h.idAnneeAcademique }) : '');
     const aff = String(h.llAffectation || '').trim();
     const pav = h.pavillon || h.bloc || h.batiment || h.nomPavillon || '';
     const room = h.chambre || h.numeroChambre || h.numChambre || '';
-    const dou = h.llDouArabe && h.llDouArabe !== resName ? h.llDouArabe : '';
+    const douCand = pick(h.llDouArabe, h.llDou);
+    const dou = douCand && douCand !== resName ? douCand : '';
     const wId = Number(h.idWilaya ?? h.wilayaId);
-    const wilayaLbl = h.wilayaLibelleAr || h.wilayaAr || (Number.isInteger(wId) && WILAYAS[wId] ? `ولاية ${WILAYAS[wId].ar}` : '');
+    const wilayaLbl = pick(h.wilayaLibelleAr || h.wilayaAr, h.wilayaLibelleFr || h.wilayaFr)
+      || (Number.isInteger(wId) && WILAYAS[wId] ? T('ولاية {w}', { w: pick(WILAYAS[wId].ar, WILAYAS[wId].fr) }) : '');
 
     const details = [];
     if (year) details.push(year);
     if (aff) details.push(aff);
     else {
-      if (pav) details.push(`جناح ${pav}`);
-      if (room) details.push(`غرفة ${room}`);
+      if (pav) details.push(T('جناح {p}', { p: pav }));
+      if (room) details.push(T('غرفة {r}', { r: room }));
     }
     if (dou) details.push(dou);
     if (wilayaLbl) details.push(wilayaLbl);
@@ -912,18 +930,18 @@
     const groups = state.study.groups || [];
     $('statusGroupsCard').innerHTML = `
       <div class="section-head">
-        <h3>الأفواج والفروع</h3>
+        <h3>${escapeHtml(T('الأفواج والفروع'))}</h3>
         <span class="tag">${groups.length}</span>
       </div>
       ${groups.length ? `<div class="stack">${groups.map(g => `
         <div class="row-item">
           <div>
-            <div class="bold sm">${escapeHtml(g.nomGroupePedagogique || g.groupe || 'فوج')}</div>
-            <div class="xs muted">${escapeHtml(g.periodeLibelleLongAr || g.periodeLibelleLongLt || '')}</div>
+            <div class="bold sm">${escapeHtml(g.nomGroupePedagogique || g.groupe || T('فوج'))}</div>
+            <div class="xs muted">${escapeHtml(pick(g.periodeLibelleLongAr, g.periodeLibelleLongLt) || '')}</div>
           </div>
           ${g.nomSection ? `<span class="tag tag-blue">${escapeHtml(g.nomSection)}</span>` : ''}
         </div>
-      `).join('')}</div>` : `<div class="xs muted">غير متوفر حالياً</div>`}
+      `).join('')}</div>` : `<div class="xs muted">${escapeHtml(T('غير متوفر حالياً'))}</div>`}
     `;
 
     const resCard = $('statusResidenceCard');
@@ -936,8 +954,8 @@
 
       resCard.innerHTML = `
         <div class="section-head">
-          <h3>الإيواء والإقامة الجامعية</h3>
-          <span class="tag ${currentHeb ? currentHeb.statusCls : ''}">${currentHeb ? escapeHtml(currentHeb.statusLabel) : 'غير مقيم'}</span>
+          <h3>${escapeHtml(T('الإيواء والإقامة الجامعية'))}</h3>
+          <span class="tag ${currentHeb ? currentHeb.statusCls : ''}">${currentHeb ? escapeHtml(currentHeb.statusLabel) : escapeHtml(T('غير مقيم'))}</span>
         </div>
         ${allHebs.length ? `<div class="stack">${allHebs.map((h, idx) => {
           const info = describeHebergement(h);
@@ -949,31 +967,31 @@
             </div>
             <span class="tag ${info.statusCls}">${escapeHtml(info.statusLabel)}</span>
           </div>`;
-        }).join('')}</div>` : `<div class="xs muted">لا توجد طلبات إيواء مسجّلة في حسابك (طالب خارجي)</div>`}
+        }).join('')}</div>` : `<div class="xs muted">${escapeHtml(T('لا توجد طلبات إيواء مسجّلة في حسابك (طالب خارجي)'))}</div>`}
       `;
     }
 
     const q = state.study.quitus;
     const qItems = [
-      { k: 'sit_dep', lbl: 'القسم' },
-      { k: 'sit_bf', lbl: 'مكتبة الكلية' },
-      { k: 'sit_bc', lbl: 'المكتبة المركزية' },
-      { k: 'sit_ru', lbl: 'الإقامة الجامعية' },
-      { k: 'sit_brs', lbl: 'المنحة' }
+      { k: 'sit_dep', lbl: T('القسم') },
+      { k: 'sit_bf', lbl: T('مكتبة الكلية') },
+      { k: 'sit_bc', lbl: T('المكتبة المركزية') },
+      { k: 'sit_ru', lbl: T('الإقامة الجامعية') },
+      { k: 'sit_brs', lbl: T('المنحة') }
     ];
     $('statusQuitusCard').innerHTML = `
       <div class="section-head">
-        <h3>تبرئة الذمة (Quitus)</h3>
-        <span class="tag ${q ? 'tag-ok' : ''}">${q ? 'محدّث' : '—'}</span>
+        <h3>${escapeHtml(T('تبرئة الذمة (Quitus)'))}</h3>
+        <span class="tag ${q ? 'tag-ok' : ''}">${q ? escapeHtml(T('محدّث')) : '—'}</span>
       </div>
       ${q ? `<div class="stack">${qItems.map(it => {
         const ok = q[it.k] === true || q[it.k] === 1 || String(q[it.k]).toLowerCase() === 'oui';
         const hasKey = q[it.k] !== undefined && q[it.k] !== null;
         return `<div class="row-item">
-          <span class="sm">${it.lbl}</span>
-          <span class="tag ${!hasKey ? '' : (ok ? 'tag-ok' : 'tag-warn')}">${!hasKey ? '—' : (ok ? 'مُبرّأ' : 'قيد التسوية')}</span>
+          <span class="sm">${escapeHtml(it.lbl)}</span>
+          <span class="tag ${!hasKey ? '' : (ok ? 'tag-ok' : 'tag-warn')}">${!hasKey ? '—' : escapeHtml(ok ? T('مُبرّأ') : T('قيد التسوية'))}</span>
         </div>`;
-      }).join('')}</div>` : `<div class="xs muted">لا توجد بيانات تبرئة ذمة</div>`}
+      }).join('')}</div>` : `<div class="xs muted">${escapeHtml(T('لا توجد بيانات تبرئة ذمة'))}</div>`}
     `;
 
     const abs = state.study.absences || [];
@@ -982,13 +1000,13 @@
     const total = abs.length + exc.length + cng.length;
     $('statusAdminCard').innerHTML = `
       <div class="section-head">
-        <h3>السجل الإداري</h3>
-        <span class="tag ${total ? 'tag-warn' : 'tag-ok'}">${total ? `${total} سجل` : 'سجل نظيف'}</span>
+        <h3>${escapeHtml(T('السجل الإداري'))}</h3>
+        <span class="tag ${total ? 'tag-warn' : 'tag-ok'}">${escapeHtml(total ? T('{n} سجل', { n: total }) : T('سجل نظيف'))}</span>
       </div>
       ${total ? `<div class="stack">
-        ${abs.map(a => `<div class="row-item"><span class="sm">غياب • ${escapeHtml(a.mcLibelleAr || a.matiere || '')}</span><span class="xs muted ltr">${escapeHtml(String(a.dateAbsence || '').slice(0, 10))}</span></div>`).join('')}
-        ${exc.map(e => `<div class="row-item"><span class="sm">إقصاء • ${escapeHtml(e.mcLibelleAr || '')}</span><span class="tag tag-danger">مقصى</span></div>`).join('')}
-        ${cng.map(c => `<div class="row-item"><span class="sm">عطلة أكاديمية</span><span class="tag tag-blue">${escapeHtml(c.anneeAcademiqueCode || '')}</span></div>`).join('')}
+        ${abs.map(a => `<div class="row-item"><span class="sm">${escapeHtml(T('غياب • {m}', { m: pick(a.mcLibelleAr, a.mcLibelleFr) || a.matiere || '' }))}</span><span class="xs muted ltr">${escapeHtml(String(a.dateAbsence || '').slice(0, 10))}</span></div>`).join('')}
+        ${exc.map(e => `<div class="row-item"><span class="sm">${escapeHtml(T('إقصاء • {m}', { m: pick(e.mcLibelleAr, e.mcLibelleFr) || '' }))}</span><span class="tag tag-danger">${escapeHtml(T('مقصى'))}</span></div>`).join('')}
+        ${cng.map(c => `<div class="row-item"><span class="sm">${escapeHtml(T('عطلة أكاديمية'))}</span><span class="tag tag-blue">${escapeHtml(c.anneeAcademiqueCode || '')}</span></div>`).join('')}
       </div>` : ''}
     `;
   }
@@ -1011,8 +1029,8 @@
 
     if (exams.length) {
       return exams.map(ex => {
-        const nameAr = ex.mcLibelleAr || ex.rattachementMcMcLibelleAr || ex.mcLibelleFr || 'مقياس';
-        const nameFr = ex.mcLibelleFr || '';
+        const nameAr = ex.mcLibelleAr || ex.rattachementMcMcLibelleAr || '';
+        const nameFr = ex.mcLibelleFr || ex.rattachementMcMcLibelleFr || '';
         const ccItem = findCc(ex.mcId ?? ex.rattachementMcId, nameAr);
         const cf = findCoefObj(nameAr, nameFr);
         let wEx = cf && cf.coefficientExamen != null ? Number(cf.coefficientExamen) : (ccItem ? 0.6 : 1);
@@ -1020,7 +1038,7 @@
         if (wEx + wCc <= 0) { wEx = 1; wCc = 0; }
         else { const s = wEx + wCc; wEx = wEx / s; wCc = wCc / s; }
         return {
-          name: nameAr,
+          name: pick(nameAr, nameFr) || T('مقياس'),
           coef: Number(ex.rattachementMcCoefficient ?? ex.coefficient ?? 1) || 1,
           exam: ex.noteExamen != null ? Number(ex.noteExamen) : 10,
           cc: ccItem && (ccItem.note ?? ccItem.noteCC) != null ? Number(ccItem.note ?? ccItem.noteCC) : 10,
@@ -1030,8 +1048,8 @@
       });
     }
     return [
-      { name: 'مقياس 1', coef: 3, exam: 12, cc: 14, wEx: 0.6, wCc: 0.4 },
-      { name: 'مقياس 2', coef: 2, exam: 7.5, cc: 11, wEx: 0.6, wCc: 0.4 }
+      { name: T('مقياس {n}', { n: 1 }), coef: 3, exam: 12, cc: 14, wEx: 0.6, wCc: 0.4 },
+      { name: T('مقياس {n}', { n: 2 }), coef: 2, exam: 7.5, cc: 11, wEx: 0.6, wCc: 0.4 }
     ];
   }
 
@@ -1070,13 +1088,14 @@
   }
 
   function renderSimSummaryHtml(stats) {
+    const { escapeHtml } = App;
     if (stats.avg >= 10) {
-      return `<div class="sim-banner pass"><span>ناجح في السداسي بدون استدراك</span><span class="ltr">${stats.avg.toFixed(2)} / 20</span></div>`;
+      return `<div class="sim-banner pass"><span>${escapeHtml(T('ناجح في السداسي بدون استدراك'))}</span><span class="ltr">${stats.avg.toFixed(2)} / 20</span></div>`;
     }
     if (stats.neededRetakeExam !== null && stats.neededRetakeExam <= 20) {
-      return `<div class="sim-banner need"><span>معدل الاستدراك المطلوب للنجاح (${stats.retakeCandidates.length} مقياس)</span><span class="ltr">${stats.neededRetakeExam.toFixed(2)} / 20</span></div>`;
+      return `<div class="sim-banner need"><span>${escapeHtml(T('معدل الاستدراك المطلوب للنجاح ({n} مقياس)', { n: stats.retakeCandidates.length }))}</span><span class="ltr">${stats.neededRetakeExam.toFixed(2)} / 20</span></div>`;
     }
-    return `<div class="sim-banner hard"><span>تحتاج ${stats.deficitPoints.toFixed(2)} نقطة معامَل لبلوغ 10.00</span><span class="ltr">${stats.avg.toFixed(2)} / 20</span></div>`;
+    return `<div class="sim-banner hard"><span>${escapeHtml(T('تحتاج {pts} نقطة معامَل لبلوغ 10.00', { pts: stats.deficitPoints.toFixed(2) }))}</span><span class="ltr">${stats.avg.toFixed(2)} / 20</span></div>`;
   }
 
   function openGpaCalcSheet() {
@@ -1085,7 +1104,7 @@
     const stats = computeSimStats();
     openSheet(`
       <div class="sheet-title">
-        <span>محاكي الاستدراك والنجاح</span>
+        <span>${escapeHtml(T('محاكي الاستدراك والنجاح'))}</span>
         <span id="calcResultPill" class="grade-pill ${stats.avg >= 10 ? 'grade-pass' : 'grade-fail'}">${stats.avg.toFixed(2)}</span>
       </div>
       <div id="simSummaryBox" class="sim-summary">${renderSimSummaryHtml(stats)}</div>
@@ -1100,14 +1119,14 @@
               <span id="simMod_${i}" class="grade-pill ${modMark >= 10 ? 'grade-pass' : 'grade-fail'}" style="min-width:44px;padding:2px 6px;font-size:11.5px">${modMark.toFixed(2)}</span>
             </div>
             <div class="sim-inputs">
-              <div><span class="sim-mini-lbl">الامتحان</span><input class="sim-mini-inp ltr" type="number" step="0.25" min="0" max="20" value="${r.exam}" data-calc-idx="${i}" data-calc-field="exam" /></div>
-              <div><span class="sim-mini-lbl">المراقبة CC</span><input class="sim-mini-inp ltr" type="number" step="0.25" min="0" max="20" value="${r.cc}" data-calc-idx="${i}" data-calc-field="cc" ${r.wCc === 0 ? 'disabled' : ''} /></div>
-              <div><span class="sim-mini-lbl">المعامل</span><input class="sim-mini-inp ltr" type="number" step="0.5" min="1" max="10" value="${r.coef}" data-calc-idx="${i}" data-calc-field="coef" /></div>
+              <div><span class="sim-mini-lbl">${escapeHtml(T('الامتحان'))}</span><input class="sim-mini-inp ltr" type="number" step="0.25" min="0" max="20" value="${r.exam}" data-calc-idx="${i}" data-calc-field="exam" /></div>
+              <div><span class="sim-mini-lbl">${escapeHtml(T('المراقبة CC'))}</span><input class="sim-mini-inp ltr" type="number" step="0.25" min="0" max="20" value="${r.cc}" data-calc-idx="${i}" data-calc-field="cc" ${r.wCc === 0 ? 'disabled' : ''} /></div>
+              <div><span class="sim-mini-lbl">${escapeHtml(T('المعامل'))}</span><input class="sim-mini-inp ltr" type="number" step="0.5" min="1" max="10" value="${r.coef}" data-calc-idx="${i}" data-calc-field="coef" /></div>
             </div>
           </div>`;
         }).join('')}
       </div>
-      <button type="button" class="btn btn-soft" style="width:100%" data-action="calc-add-row">${ICONS.plus}<span>إضافة مقياس</span></button>
+      <button type="button" class="btn btn-soft" style="width:100%" data-action="calc-add-row">${ICONS.plus}<span>${escapeHtml(T('إضافة مقياس'))}</span></button>
     `);
   }
 

@@ -25,34 +25,39 @@
         </span>
         <span class="login-brand-name">Progress Plus</span>
       </div>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-chip" data-action="set-lang" data-val="ar">العربية</button>
+        <button type="button" class="lang-chip" data-action="set-lang" data-val="fr">Français</button>
+        <button type="button" class="lang-chip" data-action="set-lang" data-val="en">English</button>
+      </div>
       <div class="login-mascot-stage">
         <div class="login-mascot-glow" aria-hidden="true"></div>
         <img class="login-mascot-img" src="assets/ui/mascot-study.webp" alt="" width="210" height="190" />
       </div>
-      <h1>تركيز يومي، دراسة أذكى</h1>
-      <p class="login-tagline">نقاطك، حصصك، وجباتك، ونقلك الجامعي في مكان واحد ممتع ومنظّم</p>
+      <h1 data-i18n>تركيز يومي، دراسة أذكى</h1>
+      <p class="login-tagline" data-i18n>نقاطك، حصصك، وجباتك، ونقلك الجامعي في مكان واحد ممتع ومنظّم</p>
     </div>
 
     <form id="loginForm" class="login-card" novalidate>
       <div class="field">
-        <label for="loginUser">رقم التسجيل</label>
+        <label for="loginUser" data-i18n>رقم التسجيل</label>
         <input id="loginUser" class="input ltr" type="text" inputmode="numeric" autocomplete="username" required />
       </div>
       <div class="field">
-        <label for="loginPass">كلمة المرور</label>
+        <label for="loginPass" data-i18n>كلمة المرور</label>
         <input id="loginPass" class="input ltr" type="password" autocomplete="current-password" required />
       </div>
       <label class="policy-check-row" for="loginPolicyCheck">
         <input id="loginPolicyCheck" class="policy-checkbox" type="checkbox" />
         <span class="policy-check-text">
-          أقرّ بأن التطبيق غير رسمي ومن تطوير طرف ثالث، وأوافق على
-          <button type="button" class="link-btn" data-action="open-policy">سياسة التطبيق وإخلاء المسؤولية</button>
+          <span data-i18n>أقرّ بأن التطبيق غير رسمي ومن تطوير طرف ثالث، وأوافق على</span>
+          <button type="button" class="link-btn" data-action="open-policy" data-i18n>سياسة التطبيق وإخلاء المسؤولية</button>
         </span>
       </label>
-      <button id="loginBtn" type="submit" class="btn btn-primary">تسجيل الدخول</button>
+      <button id="loginBtn" type="submit" class="btn btn-primary" data-i18n>تسجيل الدخول</button>
     </form>
 
-    <div class="login-disclaimer-foot">
+    <div class="login-disclaimer-foot" data-i18n>
       تطبيق غير رسمي غير تابع لوزارة التعليم العالي والبحث العلمي أو الديوان الوطني للخدمات الجامعية.
     </div>
   </section>
@@ -60,23 +65,23 @@
   <!-- Main App Shell -->
   <div id="appShell" class="app-shell hidden">
     <header class="topbar">
-      <h2 id="topbarTitle" class="topbar-title">الرئيسية</h2>
+      <h2 id="topbarTitle" class="topbar-title" data-i18n>الرئيسية</h2>
       <div class="topbar-actions">
-        <button id="btnSyncNow" type="button" class="icon-btn" aria-label="تحديث البيانات">
+        <button id="btnSyncNow" type="button" class="icon-btn" aria-label="تحديث البيانات" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"/>
             <polyline points="1 20 1 14 7 14"/>
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
           </svg>
         </button>
-        <button id="btnNotifs" type="button" class="icon-btn" aria-label="الإشعارات">
+        <button id="btnNotifs" type="button" class="icon-btn" aria-label="الإشعارات" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
           </svg>
           <span id="notifDot" class="notif-dot hidden"></span>
         </button>
-        <button id="btnAccount" type="button" class="avatar-btn" aria-label="الحساب"></button>
+        <button id="btnAccount" type="button" class="avatar-btn" aria-label="الحساب" data-i18n-attr="aria-label"></button>
       </div>
     </header>
 
@@ -86,8 +91,8 @@
 
       <section class="home-section">
         <div class="home-sec-head">
-          <div class="home-sec-label">برنامج اليوم</div>
-          <button type="button" class="home-see-all" data-nav="study" data-study-sub="timetable">عرض الكل</button>
+          <div class="home-sec-label" data-i18n>برنامج اليوم</div>
+          <button type="button" class="home-see-all" data-nav="study" data-study-sub="timetable" data-i18n>عرض الكل</button>
         </div>
         <div class="plan-list">
           <div id="homeNextClass" class="card card-tap plan-card" data-nav="study" data-study-sub="timetable"></div>
@@ -96,7 +101,7 @@
       </section>
 
       <section class="home-section">
-        <div class="home-sec-label">نظرة سريعة</div>
+        <div class="home-sec-label" data-i18n>نظرة سريعة</div>
         <div class="bento-2">
           <div id="homeGpaCard" class="card card-tap pastel-stat pastel-mint" data-nav="study" data-study-sub="grades"></div>
           <div id="homeMealsStat" class="card card-tap pastel-stat pastel-sky" data-nav="meals"></div>
@@ -176,7 +181,7 @@
         <div class="card-controls">
           <button type="button" class="btn btn-accent-soft" data-action="open-fs-card">
             <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-            <span>ملء الشاشة</span>
+            <span data-i18n>ملء الشاشة</span>
           </button>
         </div>
       </div>
@@ -185,17 +190,17 @@
     <!-- 3. Study -->
     <main id="view-study" class="view">
       <div class="seg" role="tablist">
-        <button type="button" class="seg-btn active" data-study-tab="grades">النقاط</button>
-        <button type="button" class="seg-btn" data-study-tab="bilan">الكشف</button>
-        <button type="button" class="seg-btn" data-study-tab="timetable">التوقيت</button>
-        <button type="button" class="seg-btn" data-study-tab="status">الوضعية</button>
+        <button type="button" class="seg-btn active" data-study-tab="grades" data-i18n>النقاط</button>
+        <button type="button" class="seg-btn" data-study-tab="bilan" data-i18n>الكشف</button>
+        <button type="button" class="seg-btn" data-study-tab="timetable" data-i18n>التوقيت</button>
+        <button type="button" class="seg-btn" data-study-tab="status" data-i18n>الوضعية</button>
       </div>
 
       <!-- Study: Grades & Appeals -->
       <div id="study-grades" class="stack">
         <div class="seg seg-subtle">
-          <button type="button" class="seg-btn active" data-grade-kind="exams">الامتحانات</button>
-          <button type="button" class="seg-btn" data-grade-kind="cc">المراقبة المستمرة</button>
+          <button type="button" class="seg-btn active" data-grade-kind="exams" data-i18n>الامتحانات</button>
+          <button type="button" class="seg-btn" data-grade-kind="cc" data-i18n>المراقبة المستمرة</button>
         </div>
         <div id="gradesList" class="stack"></div>
       </div>
@@ -203,7 +208,7 @@
       <!-- Study: Bilans, Annual, Debts, GPA Calc -->
       <div id="study-bilan" class="stack hidden">
         <div id="bilanContainer" class="stack"></div>
-        <button type="button" class="btn btn-accent-soft" data-action="open-gpa-calc"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8" y2="11.01"/><line x1="12" y1="11" x2="12" y2="11.01"/><line x1="16" y1="11" x2="16" y2="11.01"/><line x1="8" y1="15" x2="8" y2="15.01"/><line x1="12" y1="15" x2="12" y2="15.01"/><line x1="16" y1="15" x2="16" y2="15.01"/></svg><span>محاكي الاستدراك والنجاح</span></button>
+        <button type="button" class="btn btn-accent-soft" data-action="open-gpa-calc"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8" y2="11.01"/><line x1="12" y1="11" x2="12" y2="11.01"/><line x1="16" y1="11" x2="16" y2="11.01"/><line x1="8" y1="15" x2="8" y2="15.01"/><line x1="12" y1="15" x2="12" y2="15.01"/><line x1="16" y1="15" x2="16" y2="15.01"/></svg><span data-i18n>محاكي الاستدراك والنجاح</span></button>
         <div id="bilanArchiveWrap"></div>
         <div id="debtsCard" class="card"></div>
       </div>
@@ -212,11 +217,11 @@
       <div id="study-timetable" class="stack hidden">
         <div class="hero-row">
           <div class="seg seg-subtle" style="flex:1">
-            <button type="button" class="seg-btn active" data-tt-mode="classes">الحصص</button>
-            <button type="button" class="seg-btn" data-tt-mode="exams">الامتحانات</button>
+            <button type="button" class="seg-btn active" data-tt-mode="classes" data-i18n>الحصص</button>
+            <button type="button" class="seg-btn" data-tt-mode="exams" data-i18n>الامتحانات</button>
           </div>
-          <button id="btnExportTT" type="button" class="btn btn-soft btn-sm" data-action="export-lockscreen" aria-label="تصدير لشاشة القفل"><svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
-          <button id="btnAddClass" type="button" class="btn btn-accent-soft btn-sm" data-action="open-add-class"><svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>حصة</span></button>
+          <button id="btnExportTT" type="button" class="btn btn-soft btn-sm" data-action="export-lockscreen" aria-label="تصدير لشاشة القفل" data-i18n-attr="aria-label"><svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+          <button id="btnAddClass" type="button" class="btn btn-accent-soft btn-sm" data-action="open-add-class"><svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span data-i18n>حصة</span></button>
         </div>
         <div id="ttClassesWrap" class="stack">
           <div id="ttDayStrip" class="week-strip"></div>
@@ -233,11 +238,11 @@
               <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="9" y1="11" x2="13" y2="11"/></svg>
             </div>
             <div style="min-width:0;flex:1">
-              <div class="bold sm">مساعد ملف المنحة الجامعية (PDF)</div>
-              <div class="xs muted">اجمع صور وثائق المنحة في ملف PDF واحد مضغوط وجاهز لـ PROGRES</div>
+              <div class="bold sm" data-i18n>مساعد ملف المنحة الجامعية (PDF)</div>
+              <div class="xs muted" data-i18n>اجمع صور وثائق المنحة في ملف PDF واحد مضغوط وجاهز لـ PROGRES</div>
             </div>
           </div>
-          <button type="button" class="btn btn-accent-soft btn-sm" data-action="open-bourse-pdf">تجهيز ملف المنحة PDF</button>
+          <button type="button" class="btn btn-accent-soft btn-sm" data-action="open-bourse-pdf" data-i18n>تجهيز ملف المنحة PDF</button>
         </div>
         <div id="statusGroupsCard" class="card"></div>
         <div id="statusResidenceCard" class="card"></div>
@@ -250,10 +255,10 @@
     <main id="view-meals" class="view">
       <div class="meals-top-bar">
         <div class="seg" style="flex:1">
-          <button type="button" class="seg-btn active" data-meal-mode="manual">حجز يدوي</button>
-          <button type="button" class="seg-btn" data-meal-mode="auto">حجز تلقائي</button>
+          <button type="button" class="seg-btn active" data-meal-mode="manual" data-i18n>حجز يدوي</button>
+          <button type="button" class="seg-btn" data-meal-mode="auto" data-i18n>حجز تلقائي</button>
         </div>
-        <button id="btnRefreshDepots" type="button" class="icon-btn" data-action="refresh-meals" aria-label="تحديث المطاعم" title="تحديث المطاعم">
+        <button id="btnRefreshDepots" type="button" class="icon-btn" data-action="refresh-meals" aria-label="تحديث المطاعم" title="تحديث المطاعم" data-i18n-attr="aria-label,title">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
         </button>
       </div>
@@ -263,18 +268,18 @@
       <!-- Manual Meal Booking (Clean 3-Step Flow) -->
       <div id="meals-manual" class="card meal-card stack">
         <div class="meal-step">
-          <div class="meal-step-lbl">1. اختر الأيام</div>
+          <div class="meal-step-lbl" data-i18n>1. اختر الأيام</div>
           <div id="manualDayPills" class="day-pills"></div>
         </div>
 
         <div class="meal-step">
-          <div class="meal-step-lbl">2. اختر الوجبات</div>
+          <div class="meal-step-lbl" data-i18n>2. اختر الوجبات</div>
           <div id="manualSlots"></div>
         </div>
 
         <div id="manualDepotBox" class="meal-step"></div>
 
-        <button id="btnConfirmManualMeal" type="button" class="btn btn-primary" data-action="book-manual">تأكيد الحجز</button>
+        <button id="btnConfirmManualMeal" type="button" class="btn btn-primary" data-action="book-manual" data-i18n>تأكيد الحجز</button>
       </div>
 
       <!-- Auto Weekly Meal Booking (Calm & Organized) -->
@@ -282,8 +287,8 @@
         <div class="card meal-card stack">
           <div class="hero-row">
             <div style="display:flex;align-items:center;gap:8px">
-              <span class="bold" style="font-size:14.5px">الحجز التلقائي</span>
-              <span id="autoMealStatusTag" class="tag">متوقف</span>
+              <span class="bold" style="font-size:14.5px" data-i18n>الحجز التلقائي</span>
+              <span id="autoMealStatusTag" class="tag" data-i18n>متوقف</span>
             </div>
             <label class="switch">
               <input id="autoMealToggle" type="checkbox" />
@@ -293,11 +298,11 @@
           <div id="autoScheduleInfo" class="hidden"></div>
           <div class="meal-auto-controls">
             <div class="meal-auto-ctrl-row">
-              <span class="xs muted bold">مدة الدفعة</span>
+              <span class="xs muted bold" data-i18n>مدة الدفعة</span>
               <div id="autoBatchPills" class="auto-pill-group"></div>
             </div>
             <div class="meal-auto-ctrl-row">
-              <span class="xs muted bold">وقت التجديد</span>
+              <span class="xs muted bold" data-i18n>وقت التجديد</span>
               <div id="autoThreshPills" class="auto-pill-group"></div>
             </div>
           </div>
@@ -305,24 +310,24 @@
 
         <div class="card meal-card stack">
           <div class="meal-step-row">
-            <span class="bold sm">البرنامج الأسبوعي</span>
+            <span class="bold sm" data-i18n>البرنامج الأسبوعي</span>
             <div style="display:flex;gap:6px">
-              <button type="button" class="meal-link-btn" data-action="copy-day-work">نسخ لأحد–خميس</button>
+              <button type="button" class="meal-link-btn" data-action="copy-day-work" data-i18n>نسخ لأحد–خميس</button>
               <span class="xs muted">•</span>
-              <button type="button" class="meal-link-btn" data-action="copy-day-all">لكل الأسبوع</button>
+              <button type="button" class="meal-link-btn" data-action="copy-day-all" data-i18n>لكل الأسبوع</button>
             </div>
           </div>
           <div id="autoWeekStrip" class="week-strip"></div>
           <div id="autoDaySlots"></div>
           <div id="autoDepotBox"></div>
-          <button id="btnRunAutoNow" type="button" class="btn btn-primary" data-action="run-auto-now">حجز الدفعة الآن</button>
+          <button id="btnRunAutoNow" type="button" class="btn btn-primary" data-action="run-auto-now" data-i18n>حجز الدفعة الآن</button>
         </div>
       </div>
 
       <!-- Upcoming Reservations -->
       <div class="card meal-card">
         <div class="section-head">
-          <h3>حجوزاتي</h3>
+          <h3 data-i18n>حجوزاتي</h3>
           <span id="reservationsCount" class="tag tag-ok">0</span>
         </div>
         <div id="reservationsList" class="stack" style="gap:10px"></div>
@@ -332,50 +337,50 @@
     <!-- 5. Transport -->
     <main id="view-transport" class="view">
       <div class="search-bar">
-        <input id="busSearchInput" class="input" type="search" placeholder="ابحث عن خط أو محطة..." />
-        <button id="btnBusSearch" type="button" class="btn btn-accent-soft" data-action="search-bus">بحث</button>
+        <input id="busSearchInput" class="input" type="search" placeholder="ابحث عن خط أو محطة..." data-i18n-attr="placeholder" />
+        <button id="btnBusSearch" type="button" class="btn btn-accent-soft" data-action="search-bus" data-i18n>بحث</button>
       </div>
       <div id="wilayaBusBar" class="hidden"></div>
 
       <div class="hero-row">
         <div class="seg seg-subtle" style="flex:1">
-          <button type="button" class="seg-btn active" data-bus-filter="all">الكل</button>
-          <button type="button" class="seg-btn" data-bus-filter="fav"><svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 5.88 6.5.94-4.7 4.58 1.11 6.47L12 17.32l-5.81 3.05 1.11-6.47-4.7-4.58 6.5-.94L12 2.5z"/></svg><span>المحفوظة</span></button>
+          <button type="button" class="seg-btn active" data-bus-filter="all" data-i18n>الكل</button>
+          <button type="button" class="seg-btn" data-bus-filter="fav"><svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 5.88 6.5.94-4.7 4.58 1.11 6.47L12 17.32l-5.81 3.05 1.11-6.47-4.7-4.58 6.5-.94L12 2.5z"/></svg><span data-i18n>المحفوظة</span></button>
         </div>
-        <button type="button" class="btn btn-accent-soft btn-sm" data-action="open-add-bus"><svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>خط</span></button>
+        <button type="button" class="btn btn-accent-soft btn-sm" data-action="open-add-bus"><svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span data-i18n>خط</span></button>
       </div>
 
       <div id="busList" class="stack"></div>
     </main>
 
     <!-- Bottom Navigation -->
-    <nav class="bottom-nav" aria-label="التنقل الرئيسي">
+    <nav class="bottom-nav" aria-label="التنقل الرئيسي" data-i18n-attr="aria-label">
       <button type="button" class="nav-item active" data-nav="home">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        <span>الرئيسية</span>
+        <span data-i18n>الرئيسية</span>
       </button>
       <button type="button" class="nav-item" data-nav="cards">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-        <span>بطاقاتي</span>
+        <span data-i18n>بطاقاتي</span>
       </button>
       <button type="button" class="nav-item" data-nav="study">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-        <span>الدراسة</span>
+        <span data-i18n>الدراسة</span>
       </button>
       <button type="button" class="nav-item" data-nav="meals">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
-        <span>الإطعام</span>
+        <span data-i18n>الإطعام</span>
       </button>
       <button type="button" class="nav-item" data-nav="transport">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M16 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
-        <span>النقل</span>
+        <span data-i18n>النقل</span>
       </button>
     </nav>
   </div>
 
   <!-- Fullscreen Card Overlay -->
   <div id="fsCardOverlay" class="fs-overlay hidden">
-    <button type="button" class="icon-btn fs-close" data-action="close-fs-card" aria-label="إغلاق">
+    <button type="button" class="icon-btn fs-close" data-action="close-fs-card" aria-label="إغلاق" data-i18n-attr="aria-label">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
     <div id="fsCardMount" class="fs-stage"></div>
@@ -391,6 +396,12 @@
   <div id="updateOverlay" class="update-overlay hidden"></div>
   <input id="bourseFileInput" type="file" accept="image/*" multiple class="hidden" />
 
+  <script src="js/i18n.js"></script>
+  <script src="js/i18n/shell.js"></script>
+  <script src="js/i18n/core.js"></script>
+  <script src="js/i18n/study.js"></script>
+  <script src="js/i18n/meals.js"></script>
+  <script src="js/i18n/bourse.js"></script>
   <script src="js/crypto.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/api.js"></script>

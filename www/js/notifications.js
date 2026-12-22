@@ -33,14 +33,17 @@
     return String(err.message || err.errorMessage || err.code || err).slice(0, 180);
   }
 
+  const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
+  const pick = (a, b) => (global.I18n ? global.I18n.pick(a, b) : (a || b || ''));
+
   async function ensureNotifChannel() {
     const plug = getLocalNotifPlugin();
     if (!plug || notifChannelReady || typeof plug.createChannel !== 'function') return;
     try {
       await plug.createChannel({
         id: NOTIF_CHANNEL_ID,
-        name: 'تنبيهات Progress Plus',
-        description: 'تنبيهات الحصص، الحافلات، الامتحانات، النقاط، والكشوف',
+        name: T('تنبيهات Progress Plus'),
+        description: T('تنبيهات الحصص، الحافلات، الامتحانات، النقاط، والكشوف'),
         importance: 4,
         visibility: 1,
         vibration: true,
@@ -139,7 +142,7 @@
     if (plug) {
       const ok = await ensureNotifPermission();
       if (!ok) {
-        if (throwOnError) throw new Error('إذن الإشعارات مرفوض — فعّله من إعدادات الهاتف');
+        if (throwOnError) throw new Error(T('إذن الإشعارات مرفوض — فعّله من إعدادات الهاتف'));
         return false;
       }
       await ensureNotifChannel();
@@ -175,22 +178,22 @@
         try { new Notification(String(title), { body: String(body) }); return true; } catch (_) {}
       }
     }
-    if (throwOnError) throw new Error('التنبيهات المحلية تعمل داخل تطبيق Android المثبّت');
+    if (throwOnError) throw new Error(T('التنبيهات المحلية تعمل داخل تطبيق Android المثبّت'));
     return false;
   }
 
   async function fireDelayedTestNotif(delaySec = 10) {
     const plug = getLocalNotifPlugin();
-    if (!plug) throw new Error('يعمل اختبار المنبه الخلفي داخل تطبيق Android المثبّت فقط');
+    if (!plug) throw new Error(T('يعمل اختبار المنبه الخلفي داخل تطبيق Android المثبّت فقط'));
     const ok = await ensureNotifPermission();
-    if (!ok) throw new Error('إذن الإشعارات مرفوض — فعّله من إعدادات الهاتف');
+    if (!ok) throw new Error(T('إذن الإشعارات مرفوض — فعّله من إعدادات الهاتف'));
     await ensureNotifChannel();
     const id = Math.floor(39000 + (Date.now() % 900));
     const fireAt = new Date(Date.now() + delaySec * 1000);
     await safeSchedulePluginNotifs(plug, [{
       id,
-      title: 'اختبار التذكير المجدول — Progress Plus',
-      body: 'المنبهات تعمل بنجاح حتى مع إغلاق التطبيق أو قفل الشاشة',
+      title: T('اختبار التذكير المجدول — Progress Plus'),
+      body: T('المنبهات تعمل بنجاح حتى مع إغلاق التطبيق أو قفل الشاشة'),
       channelId: NOTIF_CHANNEL_ID,
       smallIcon: 'ic_stat_webetu',
       iconColor: '#10B981',
@@ -268,7 +271,7 @@
     let nid = 40001;
 
     const classLeadMin = Math.max(5, Math.min(120, Number(App.state.classRemindBeforeMin || 15)));
-    const leadLabel = classLeadMin === 60 ? 'ساعة' : `${classLeadMin} دقيقة`;
+    const leadLabel = classLeadMin === 60 ? T('ساعة') : T('{n} دقيقة', { n: classLeadMin });
 
     // Schedule upcoming classes for the next 14 days (up to 42 reminders)
     for (let off = 0; off < 14 && classItems.length < 42; off++) {
@@ -287,8 +290,8 @@
             eventStartMs,
             kind: 'class',
             subject: c.title,
-            title: `حصة بعد ${leadLabel}: ${c.title}`,
-            body: `${c.start}${c.room ? ' • ' + c.room : ''}${c.type ? ' • ' + c.type : ''}`
+            title: T('حصة بعد {lead}: {title}', { lead: leadLabel, title: c.title }),
+            body: `${c.start}${c.room ? ' • ' + c.room : ''}${c.type ? ' • ' + T(c.type) : ''}`
           });
         }
       }
@@ -320,14 +323,15 @@
         if (busItems.length >= 24) break;
         if (list[round]) {
           const { bus, t, triggerAtMs, eventStartMs } = list[round];
+          const bName = pick(bus.name_ar, bus.name_fr) || bus.name || '';
           busItems.push({
             id: nid++,
             triggerAtMs,
             eventStartMs,
             kind: 'bus',
-            subject: bus.code || bus.name || '',
-            title: `الحافلة ${bus.code || ''} بعد 10 دقائق`,
-            body: `${bus.name} • الانطلاق ${t}`
+            subject: bus.code || bName,
+            title: T('الحافلة {code} بعد 10 دقائق', { code: bus.code || '' }).replace(/\s+/g, ' ').trim(),
+            body: T('{name} • الانطلاق {time}', { name: bName, time: t })
           });
           added = true;
         }
@@ -341,13 +345,13 @@
       if (examItems.length >= 16) break;
       const parsed = parseExamTriggerUtcMs(ex);
       if (!parsed) continue;
-      const name = ex.mcLibelleAr || ex.mcLibelleFr || ex.libelle || 'امتحان';
+      const name = pick(ex.mcLibelleAr, ex.mcLibelleFr) || ex.libelle || T('امتحان');
       const room = ex.salle || ex.refLieuDesignation || '';
       if (parsed.dayBefore19UtcMs > minFutureMs && examItems.length < 16) {
         examItems.push({
           id: nid++,
           triggerAtMs: parsed.dayBefore19UtcMs,
-          title: `امتحان غداً: ${name}`,
+          title: T('امتحان غداً: {name}', { name }),
           body: `${parsed.hh}:${parsed.mm}${room ? ' • ' + room : ''}`
         });
       }
@@ -356,7 +360,7 @@
         examItems.push({
           id: nid++,
           triggerAtMs: hourBeforeMs,
-          title: `امتحان بعد ساعة: ${name}`,
+          title: T('امتحان بعد ساعة: {name}', { name }),
           body: `${parsed.hh}:${parsed.mm}${room ? ' • ' + room : ''}`
         });
       }
@@ -397,7 +401,7 @@
           const hasAnyMeal = App.MEALS.some(m => dayPlan[m.id] && dayPlan[m.id].enabled);
           if (hasAnyMeal) {
             targetIsos.push(tIso);
-            targetDayNames.push(App.DAYS_AR[dw]);
+            targetDayNames.push(global.I18n ? global.I18n.dayName(dw) : App.DAYS_AR[dw]);
             if (dw === 5 || dw === 6) hasWeekend = true;
           }
         }
@@ -406,16 +410,20 @@
 
         const triggerAtMs = algeriaWallTimeToUtcMs(d, slots.antiWasteMin);
         if (triggerAtMs > minFutureMs) {
-          const daysListStr = targetDayNames.join('، ');
-          const batchText = batchDays === 1 ? 'يوم واحد' : (batchDays === 2 ? 'يومين متتاليين' : '3 أيام متتالية');
+          const daysListStr = targetDayNames.join(global.I18n && !global.I18n.isRtl() ? ', ' : '، ');
+          const batchText = batchDays === 1 ? T('يوم واحد') : (batchDays === 2 ? T('يومين متتاليين') : T('3 أيام متتالية'));
           antiWasteItems.push({
             id: 58000 + off,
             triggerAtMs,
             kind: 'anti_waste',
             title: hasWeekend
-              ? 'تنبيه قبل الحجز التلقائي (بعد 15 دقيقة) • الويكند'
-              : 'تنبيه قبل الحجز التلقائي (بعد 15 دقيقة)',
-            body: `سيتم الحجز التلقائي لـ ${batchText} (${daysListStr}) الساعة ${slots.autoBookTime}، تأكد من إلغاء الحجز التلقائي إذا لم تكن ستستفيد من الحجوزات 😁`
+              ? T('تنبيه قبل الحجز التلقائي (بعد 15 دقيقة) • الويكند')
+              : T('تنبيه قبل الحجز التلقائي (بعد 15 دقيقة)'),
+            body: T('سيتم الحجز التلقائي لـ {batch} ({days}) الساعة {time}، تأكد من إلغاء الحجز التلقائي إذا لم تكن ستستفيد من الحجوزات 😁', {
+              batch: batchText,
+              days: daysListStr,
+              time: slots.autoBookTime
+            })
           });
         }
 
@@ -567,7 +575,7 @@
       changes.forEach(ch => pushNotif(ch.title, ch.body, { fireOs: true }));
     } else {
       changes.forEach(ch => pushNotif(ch.title, ch.body, { fireOs: false }));
-      fireInstantLocalNotif(groupTitle, `تم رصد ${changes.length} تحديثات جديدة — افتح التطبيق للتفاصيل`);
+      fireInstantLocalNotif(groupTitle, T('تم رصد {n} تحديثات جديدة — افتح التطبيق للتفاصيل', { n: changes.length }));
     }
   }
 
@@ -619,9 +627,9 @@
         const strVal = String(val);
         nextMap[key] = strVal;
         if (hadPrev && prev[key] !== strVal) {
-          const label = item.mcLibelleAr || item.mcLibelleFr || item.rattachementMcMcLibelleAr || 'مقياس';
+          const label = pick(item.mcLibelleAr || item.rattachementMcMcLibelleAr, item.mcLibelleFr || item.rattachementMcMcLibelleFr) || T('مقياس');
           gradeChanges.push({
-            title: prefix === 'ex' ? 'نقطة امتحان جديدة' : 'نقطة مراقبة مستمرة',
+            title: prefix === 'ex' ? T('نقطة امتحان جديدة') : T('نقطة مراقبة مستمرة'),
             body: `${label}: ${strVal}/20`
           });
         }
@@ -630,7 +638,7 @@
     scan(newStudy.exams, 'ex');
     scan(newStudy.cc, 'cc');
     App.state.gradeFingerprints = nextMap;
-    emitGroupedChanges(gradeChanges, 'نقاط جديدة في PROGRES');
+    emitGroupedChanges(gradeChanges, T('نقاط جديدة في PROGRES'));
 
     const prevApp = App.state.appealFingerprints || {};
     const hadPrevApp = Object.keys(prevApp).length > 0;
@@ -642,7 +650,8 @@
       const key = `ex:${id}`;
       nextApp[key] = st;
       if (hadPrevApp && prevApp[key] && prevApp[key] !== st && st === 'accepted') {
-        pushNotif('تم قبول الطعن', `تمت مراجعة نقطة ${item.mcLibelleAr || item.mcLibelleFr || 'مقياس'}`);
+        const name = pick(item.mcLibelleAr, item.mcLibelleFr) || T('مقياس');
+        pushNotif(T('تم قبول الطعن'), T('تمت مراجعة نقطة {name}', { name }));
       }
     });
     (newStudy.cc || []).forEach(item => {
@@ -652,7 +661,8 @@
       const key = `cc:${id}`;
       nextApp[key] = st;
       if (hadPrevApp && prevApp[key] && prevApp[key] !== st && st === 'accepted') {
-        pushNotif('تم قبول الطعن', `تمت مراجعة نقطة المراقبة: ${item.mcLibelleAr || item.mcLibelleFr || 'مقياس'}`);
+        const name = pick(item.mcLibelleAr, item.mcLibelleFr) || T('مقياس');
+        pushNotif(T('تم قبول الطعن'), T('تمت مراجعة نقطة المراقبة: {name}', { name }));
       }
     });
     App.state.appealFingerprints = nextApp;
@@ -669,9 +679,9 @@
       const key = `bilan:${id}`;
       nextCh[key] = sig;
       if (hadPrevCh && prevCh[key] !== sig) {
-        const lbl = b.periodeLibelleAr || b.periodeLibelleFr || 'سداسي';
-        const moy = (b.moyenne ?? b.moyenneSn) != null ? ` • المعدل ${Number(b.moyenne ?? b.moyenneSn).toFixed(2)}` : '';
-        bilanChanges.push({ title: 'تحديث كشف النقاط', body: `${lbl}${moy}` });
+        const lbl = pick(b.periodeLibelleAr, b.periodeLibelleFr) || T('سداسي');
+        const moy = (b.moyenne ?? b.moyenneSn) != null ? T(' • المعدل {moy}', { moy: Number(b.moyenne ?? b.moyenneSn).toFixed(2) }) : '';
+        bilanChanges.push({ title: T('تحديث كشف النقاط'), body: `${lbl}${moy}` });
       }
     });
     if (newStudy.bilanAnnuel && (newStudy.bilanAnnuel.moyenne != null || newStudy.bilanAnnuel.moyenneGenerale != null)) {
@@ -680,10 +690,11 @@
       nextCh['bilanAnn'] = sig;
       if (hadPrevCh && prevCh['bilanAnn'] !== sig) {
         const moy = Number(ann.moyenne ?? ann.moyenneGenerale).toFixed(2);
-        bilanChanges.push({ title: 'صدور/تحديث الكشف السنوي', body: `المعدل ${moy} • ${ann.typeDecisionLibelleAr || ''}`.trim() });
+        const dec = pick(ann.typeDecisionLibelleAr, ann.typeDecisionLibelleFr);
+        bilanChanges.push({ title: T('صدور/تحديث الكشف السنوي'), body: `${T('المعدل {moy}', { moy })}${dec ? ' • ' + dec : ''}`.trim() });
       }
     }
-    emitGroupedChanges(bilanChanges, 'تحديث في كشوف النقاط');
+    emitGroupedChanges(bilanChanges, T('تحديث في كشوف النقاط'));
 
     const examSchedSig = JSON.stringify((newStudy.examSchedule || []).map(ex => [
       ex.mcLibelleAr || ex.mcLibelleFr || ex.libelle || '',
@@ -693,7 +704,7 @@
     ]));
     nextCh['examSched'] = examSchedSig;
     if (hadPrevCh && prevCh['examSched'] !== examSchedSig && (newStudy.examSchedule || []).length) {
-      pushNotif('تحديث روزنامة الامتحانات', `تم نشر أو تعديل ${newStudy.examSchedule.length} موعد امتحان`);
+      pushNotif(T('تحديث روزنامة الامتحانات'), T('تم نشر أو تعديل {n} موعد امتحان', { n: newStudy.examSchedule.length }));
     }
 
     const ttSig = JSON.stringify((newStudy.timetable || []).map(t => [
@@ -704,7 +715,7 @@
     ]));
     nextCh['tt'] = ttSig;
     if (hadPrevCh && prevCh['tt'] !== ttSig && (newStudy.timetable || []).length) {
-      pushNotif('تحديث جدول الحصص', 'طرأ تغيير على توقيت الحصص الرسمي وتم تحديث التذكيرات');
+      pushNotif(T('تحديث جدول الحصص'), T('طرأ تغيير على توقيت الحصص الرسمي وتم تحديث التذكيرات'));
     }
 
     const absArr = newStudy.absences || [];
@@ -712,28 +723,28 @@
     nextCh['absCount'] = absSig;
     if (hadPrevCh && prevCh['absCount'] !== undefined && Number(absSig) > Number(prevCh['absCount'] || 0)) {
       const latestAbs = absArr[absArr.length - 1];
-      const modName = latestAbs && (latestAbs.mcLibelleAr || latestAbs.matiere || '');
-      pushNotif('تسجيل غياب إداري جديد', modName ? `${modName} (الإجمالي: ${absSig})` : `إجمالي الغيابات المسجلة: ${absSig}`);
+      const modName = latestAbs && (pick(latestAbs.mcLibelleAr, latestAbs.mcLibelleFr) || latestAbs.matiere || '');
+      pushNotif(T('تسجيل غياب إداري جديد'), modName ? T('{name} (الإجمالي: {n})', { name: modName, n: absSig }) : T('إجمالي الغيابات المسجلة: {n}', { n: absSig }));
     }
     const excArr = newStudy.exclusions || [];
     const excSig = String(excArr.length);
     nextCh['excCount'] = excSig;
     if (hadPrevCh && prevCh['excCount'] !== undefined && Number(excSig) > Number(prevCh['excCount'] || 0)) {
       const latestExc = excArr[excArr.length - 1];
-      const modName = latestExc && (latestExc.mcLibelleAr || latestExc.matiere || '');
-      pushNotif('تنبيه إقصاء إداري', modName ? `تم تسجيل إقصاء في: ${modName}` : `تم تسجيل حالة إقصاء جديدة (${excSig})`);
+      const modName = latestExc && (pick(latestExc.mcLibelleAr, latestExc.mcLibelleFr) || latestExc.matiere || '');
+      pushNotif(T('تنبيه إقصاء إداري'), modName ? T('تم تسجيل إقصاء في: {name}', { name: modName }) : T('تم تسجيل حالة إقصاء جديدة ({n})', { n: excSig }));
     }
 
     const debtSig = String((newStudy.debts || []).length);
     nextCh['debtCount'] = debtSig;
     if (hadPrevCh && prevCh['debtCount'] !== undefined && prevCh['debtCount'] !== debtSig) {
-      pushNotif('تحديث الديون الأكاديمية', `عدد المقاييس: ${debtSig}`);
+      pushNotif(T('تحديث الديون الأكاديمية'), T('عدد المقاييس: {n}', { n: debtSig }));
     }
     if (newStudy.quitus) {
       const qSig = JSON.stringify(['sit_dep', 'sit_bf', 'sit_bc', 'sit_ru', 'sit_brs'].map(k => newStudy.quitus[k] ?? null));
       nextCh['quitus'] = qSig;
       if (hadPrevCh && prevCh['quitus'] !== undefined && prevCh['quitus'] !== qSig) {
-        pushNotif('تحديث تبرئة الذمة (Quitus)', 'تم تغيير حالة إحدى مصالح تبرئة الذمة');
+        pushNotif(T('تحديث تبرئة الذمة (Quitus)'), T('تم تغيير حالة إحدى مصالح تبرئة الذمة'));
       }
     }
 
@@ -744,8 +755,8 @@
         nextCh['hebSig'] = hebSig;
         if (hadPrevCh && prevCh['hebSig'] !== undefined && prevCh['hebSig'] !== hebSig) {
           const curH = prof.hebergement || (Array.isArray(prof.hebergements) && prof.hebergements[prof.hebergements.length - 1]) || {};
-          const dec = curH.decisionAr || curH.situationAr || curH.etatAr || curH.decision || '';
-          pushNotif('تحديث طلب الإيواء الجامعي', dec ? `الحالة الجديدة: ${dec}` : 'طرأ تحديث على وضعية الإيواء والإقامة الجامعية');
+          const dec = pick(curH.decisionAr || curH.situationAr || curH.etatAr, curH.decision || curH.situation || curH.etat);
+          pushNotif(T('تحديث طلب الإيواء الجامعي'), dec ? T('الحالة الجديدة: {dec}', { dec }) : T('طرأ تحديث على وضعية الإيواء والإقامة الجامعية'));
         }
       }
       const transSig = buildTransportSig(prof);
@@ -753,8 +764,8 @@
         nextCh['transSig'] = transSig;
         if (hadPrevCh && prevCh['transSig'] !== undefined && prevCh['transSig'] !== transSig) {
           const tr = prof.transport || {};
-          const dec = tr.decisionAr || tr.etatAr || tr.decision || tr.etat || '';
-          pushNotif('تحديث طلب النقل الجامعي', dec ? `الحالة الجديدة: ${dec}` : 'طرأ تحديث على وضعية اشتراك النقل الجامعي');
+          const dec = pick(tr.decisionAr || tr.etatAr, tr.decision || tr.etat);
+          pushNotif(T('تحديث طلب النقل الجامعي'), dec ? T('الحالة الجديدة: {dec}', { dec }) : T('طرأ تحديث على وضعية اشتراك النقل الجامعي'));
         }
       }
     }

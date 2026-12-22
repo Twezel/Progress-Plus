@@ -2,6 +2,7 @@
   'use strict';
 
   const App = global.WebetuApp;
+  const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
   const EMINHA_PORTAL_URL = 'https://progres.mesrs.dz/eminha';
   const EXPORT_FOLDER_REL = 'Progress-Plus/Dossier_Bourse';
 
@@ -358,11 +359,12 @@
   function groupsForPersonJob(jobId, personRoleLabel, prefixId) {
     const out = [];
     const rm = roleMeta(prefixId);
+    const role = T(personRoleLabel);
 
     if (jobId === 'salaried') {
       out.push(makeSingleGroup({
         id: `${prefixId}_salary`,
-        title: `كشف الراتب السنوي (${personRoleLabel})`,
+        title: T('كشف الراتب السنوي ({role})', { role }),
         portalLabel: `Fiche de paie annuelle ${rm.frOf}`,
         pdfName: `Fiche_de_paie_annuelle_${rm.fileSuffix}.pdf`,
         required: true
@@ -370,21 +372,21 @@
     } else if (jobId === 'merchant') {
       out.push(makeSingleGroup({
         id: `${prefixId}_c20`,
-        title: `تصريح الدخل C20 (${personRoleLabel})`,
+        title: T('تصريح الدخل C20 ({role})', { role }),
         portalLabel: `Attestation de revenus ${rm.frOf} (originale C20)`,
         pdfName: `Attestation_de_revenus_${rm.fileSuffix}_C20.pdf`,
         required: true
       }));
       out.push(makeSingleGroup({
         id: `${prefixId}_role`,
-        title: `مستخرج الجداول (${personRoleLabel})`,
+        title: T('مستخرج الجداول ({role})', { role }),
         portalLabel: `Extrait de rôle ${rm.frOf}`,
         pdfName: `Extrait_de_role_${rm.fileSuffix}.pdf`,
         required: true
       }));
       out.push(makeSingleGroup({
         id: `${prefixId}_rc`,
-        title: `السجل التجاري / بطاقة الحرفي (${personRoleLabel})`,
+        title: T('السجل التجاري / بطاقة الحرفي ({role})', { role }),
         portalLabel: `Registre de commerce / Carte artisan ${rm.frOf}`,
         pdfName: `Registre_commerce_ou_artisan_${rm.fileSuffix}.pdf`,
         required: false
@@ -392,7 +394,7 @@
     } else if (jobId === 'retired') {
       out.push(makeSingleGroup({
         id: `${prefixId}_pension`,
-        title: `كشف المعاش السنوي (${personRoleLabel})`,
+        title: T('كشف المعاش السنوي ({role})', { role }),
         portalLabel: `Extrait de relevé de revenus annuel (CNR) ${rm.frOf}`,
         pdfName: `Extrait_releve_revenus_annuel_CNR_${rm.fileSuffix}.pdf`,
         required: true
@@ -400,15 +402,15 @@
     } else if (jobId === 'unemployed') {
       out.push(makeSingleGroup({
         id: `${prefixId}_nonwork`,
-        title: `شهادة عدم العمل (${personRoleLabel})`,
+        title: T('شهادة عدم العمل ({role})', { role }),
         portalLabel: `Attestation non activité ${rm.frOf}`,
         pdfName: `Attestation_non_activite_${rm.fileSuffix}.pdf`,
-        hint: 'مطبوعة بالحاسوب من البلدية',
+        hint: T('مطبوعة بالحاسوب من البلدية'),
         required: true
       }));
       out.push(makeSingleGroup({
         id: `${prefixId}_nonaffil`,
-        title: `عدم الانتساب CNAS/CASNOS (${personRoleLabel})`,
+        title: T('عدم الانتساب CNAS/CASNOS ({role})', { role }),
         portalLabel: `Attestation non affiliation CNAS/CASNOS ${rm.frOf}`,
         pdfName: `Attestation_non_affiliation_${rm.fileSuffix}.pdf`,
         required: false
@@ -417,7 +419,7 @@
       const isSpouse = prefixId === 'spouse';
       out.push(makeSingleGroup({
         id: isSpouse ? 'spouse_mesrs_work' : 'parent_mesrs_work',
-        title: `شهادة عمل بالتعليم العالي (${personRoleLabel})`,
+        title: T('شهادة عمل بالتعليم العالي ({role})', { role }),
         portalLabel: isSpouse
           ? 'Attestation de travail du conjoint (MESRS)'
           : "Attestation de travail de l'un des parents",
@@ -429,20 +431,20 @@
     } else if (jobId === 'farmer') {
       out.push({
         id: `${prefixId}_farmer_bundle`,
-        title: `ملف دخل الفلاح (${personRoleLabel})`,
+        title: T('ملف دخل الفلاح ({role})', { role }),
         portalLabel: `Attestation de revenus ${rm.frOf} (C20 / Carte fellah)`,
         pdfName: `Attestation_de_revenus_fellah_${rm.fileSuffix}.pdf`,
         required: true,
         isBundle: true,
-        bundleNote: 'تُدمج في PDF واحد',
+        bundleNote: T('تُدمج في PDF واحد'),
         items: [
-          { id: `${prefixId}_farmer_card`, label: `بطاقة الفلاح (${personRoleLabel})`, hint: '', required: true },
-          { id: `${prefixId}_farmer_c20`, label: `تصريح الدخل C20 (${personRoleLabel})`, hint: '', required: true }
+          { id: `${prefixId}_farmer_card`, label: T('بطاقة الفلاح ({role})', { role }), hint: '', required: true },
+          { id: `${prefixId}_farmer_c20`, label: T('تصريح الدخل C20 ({role})', { role }), hint: '', required: true }
         ]
       });
       out.push(makeSingleGroup({
         id: `${prefixId}_role`,
-        title: `مستخرج الجداول (${personRoleLabel})`,
+        title: T('مستخرج الجداول ({role})', { role }),
         portalLabel: `Extrait de rôle ${rm.frOf}`,
         pdfName: `Extrait_de_role_${rm.fileSuffix}.pdf`,
         required: true
@@ -450,21 +452,21 @@
     } else if (jobId === 'abroad') {
       out.push({
         id: `${prefixId}_abroad`,
-        title: `دخل المقيم بالخارج (${personRoleLabel})`,
+        title: T('دخل المقيم بالخارج ({role})', { role }),
         portalLabel: `Déclaration de revenus à l'étranger ${rm.frOf}`,
         pdfName: `Declaration_revenus_etranger_${rm.fileSuffix}.pdf`,
         required: true,
         isBundle: true,
-        bundleNote: 'تُدمج في PDF واحد',
+        bundleNote: T('تُدمج في PDF واحد'),
         items: [
-          { id: `${prefixId}_abroad_rev`, label: 'تصريح الدخل القنصلي / الراتب', hint: '', required: true },
-          { id: `${prefixId}_abroad_res`, label: 'بطاقة الإقامة بالخارج', hint: '', required: false }
+          { id: `${prefixId}_abroad_rev`, label: T('تصريح الدخل القنصلي / الراتب'), hint: '', required: true },
+          { id: `${prefixId}_abroad_res`, label: T('بطاقة الإقامة بالخارج'), hint: '', required: false }
         ]
       });
     } else if (jobId === 'student') {
       out.push(makeSingleGroup({
         id: `${prefixId}_student_cert`,
-        title: `شهادة التسجيل الجامعي (${personRoleLabel})`,
+        title: T('شهادة التسجيل الجامعي ({role})', { role }),
         portalLabel: "Certificat d'inscription du conjoint",
         pdfName: 'Certificat_inscription_du_conjoint.pdf',
         required: true
@@ -475,60 +477,60 @@
 
   function buildStudentBaseBundle(ans) {
     const items = [];
-    let title = 'ملف الطالب المجمّع';
+    let title = T('ملف الطالب المجمّع');
     const portalLabel = ans.studentType === 'appeal' ? 'Document corrigé (Recours E-MINHA)' : 'Autre document';
     const pdfName = ans.studentType === 'appeal' ? 'Document_corrige_Recours.pdf' : 'Autre_document.pdf';
 
     if (ans.studentType === 'new') {
       items.push(
-        { id: 'ccp', label: 'صك بريدي مشطوب (CCP)', hint: 'باسم الطالب شخصياً', required: true },
-        { id: 'enrol_cert', label: 'شهادة التسجيل الجامعي', hint: '', required: true },
-        { id: 'bac_notes', label: 'نسخة كشف نقاط البكالوريا', hint: '', required: true }
+        { id: 'ccp', label: T('صك بريدي مشطوب (CCP)'), hint: T('باسم الطالب شخصياً'), required: true },
+        { id: 'enrol_cert', label: T('شهادة التسجيل الجامعي'), hint: '', required: true },
+        { id: 'bac_notes', label: T('نسخة كشف نقاط البكالوريا'), hint: '', required: true }
       );
       if (ans.bacMode === 'free') {
         items.push(
-          { id: 'cnas_free', label: 'شهادة عدم الانتساب CNAS', hint: '', required: true },
-          { id: 'casnos_free', label: 'شهادة عدم الانتساب CASNOS', hint: '', required: true }
+          { id: 'cnas_free', label: T('شهادة عدم الانتساب CNAS'), hint: '', required: true },
+          { id: 'casnos_free', label: T('شهادة عدم الانتساب CASNOS'), hint: '', required: true }
         );
         if (ans.priorUniReg) {
-          items.push({ id: 'bourse_stop', label: 'شهادة توقيف أو عدم تقاضي المنحة', hint: '', required: true });
+          items.push({ id: 'bourse_stop', label: T('شهادة توقيف أو عدم تقاضي المنحة'), hint: '', required: true });
         }
-        items.push({ id: 'free_honor', label: 'تصريح شرفي مصادق عليه', hint: '', required: false });
+        items.push({ id: 'free_honor', label: T('تصريح شرفي مصادق عليه'), hint: '', required: false });
       }
     } else if (ans.studentType === 'returning') {
-      title = 'ملف التجديد المجمّع';
+      title = T('ملف التجديد المجمّع');
       items.push(
-        { id: 'enrol_cert', label: 'شهادة التسجيل للسنة الجارية', hint: '', required: true },
-        { id: 'prev_success', label: 'شهادة النجاح / كشف نقاط السنة الماضية', hint: '', required: true },
-        { id: 'ccp', label: 'صك بريدي مشطوب (CCP)', hint: '', required: false },
-        { id: 'bac_notes', label: 'نسخة كشف نقاط البكالوريا', hint: '', required: false }
+        { id: 'enrol_cert', label: T('شهادة التسجيل للسنة الجارية'), hint: '', required: true },
+        { id: 'prev_success', label: T('شهادة النجاح / كشف نقاط السنة الماضية'), hint: '', required: true },
+        { id: 'ccp', label: T('صك بريدي مشطوب (CCP)'), hint: '', required: false },
+        { id: 'bac_notes', label: T('نسخة كشف نقاط البكالوريا'), hint: '', required: false }
       );
     } else if (ans.studentType === 'transfer') {
-      title = 'ملف التحويل المجمّع';
+      title = T('ملف التحويل المجمّع');
       items.push(
-        { id: 'ccp', label: 'صك بريدي مشطوب (CCP)', hint: '', required: true },
-        { id: 'enrol_cert', label: 'شهادة التسجيل بالمؤسسة الجديدة', hint: '', required: true },
-        { id: 'transfer_req', label: 'طلب خطي لتحويل ملف المنحة', hint: '', required: true },
-        { id: 'bac_notes', label: 'نسخة كشف نقاط البكالوريا', hint: '', required: false }
+        { id: 'ccp', label: T('صك بريدي مشطوب (CCP)'), hint: '', required: true },
+        { id: 'enrol_cert', label: T('شهادة التسجيل بالمؤسسة الجديدة'), hint: '', required: true },
+        { id: 'transfer_req', label: T('طلب خطي لتحويل ملف المنحة'), hint: '', required: true },
+        { id: 'bac_notes', label: T('نسخة كشف نقاط البكالوريا'), hint: '', required: false }
       );
     } else if (ans.studentType === 'appeal') {
-      title = 'ملف الطعن الإلكتروني';
+      title = T('ملف الطعن الإلكتروني');
       items.push(
-        { id: 'appeal_reason', label: 'الوثيقة المصحّحة سبب الرفض', hint: '', required: true },
-        { id: 'ccp', label: 'صك بريدي مشطوب (CCP)', hint: '', required: false },
-        { id: 'bac_notes', label: 'نسخة كشف نقاط البكالوريا', hint: '', required: false }
+        { id: 'appeal_reason', label: T('الوثيقة المصحّحة سبب الرفض'), hint: '', required: true },
+        { id: 'ccp', label: T('صك بريدي مشطوب (CCP)'), hint: '', required: false },
+        { id: 'bac_notes', label: T('نسخة كشف نقاط البكالوريا'), hint: '', required: false }
       );
     }
 
     if (ans.over28) {
       if (!items.some(it => it.id === 'cnas_free')) {
-        items.push({ id: 'student_cnas', label: 'عدم الانتساب للطالب (CNAS + CASNOS)', hint: '', required: true });
+        items.push({ id: 'student_cnas', label: T('عدم الانتساب للطالب (CNAS + CASNOS)'), hint: '', required: true });
       }
-      items.push({ id: 'student_nonwork', label: 'شهادة عدم العمل للطالب (بالحاسوب)', hint: '', required: true });
+      items.push({ id: 'student_nonwork', label: T('شهادة عدم العمل للطالب (بالحاسوب)'), hint: '', required: true });
     }
 
     if (ans.bornAbroad) {
-      items.push({ id: 'nationality', label: 'شهادة الجنسية الجزائرية', hint: '', required: true });
+      items.push({ id: 'nationality', label: T('شهادة الجنسية الجزائرية'), hint: '', required: true });
     }
 
     return {
@@ -538,7 +540,7 @@
       pdfName,
       required: true,
       isBundle: items.length > 1,
-      bundleNote: portalLabel === 'Autre document' ? 'تُدمج معاً في ملف PDF واحد لخانة Autre document' : 'تُدمج معاً في ملف PDF واحد',
+      bundleNote: portalLabel === 'Autre document' ? T('تُدمج معاً في ملف PDF واحد لخانة Autre document') : T('تُدمج معاً في ملف PDF واحد'),
       items
     };
   }
@@ -550,15 +552,15 @@
     if (ans.hasIncomeOrAnem) {
       alerts.push({
         tone: 'danger',
-        title: 'تنبيه: تعارض مع العمل أو منحة البطالة',
-        text: 'يُمنع الجمع بين المنحة ومنصب عمل (CNAS/CASNOS) أو منحة البطالة (ANEM).'
+        title: T('تنبيه: تعارض مع العمل أو منحة البطالة'),
+        text: T('يُمنع الجمع بين المنحة ومنصب عمل (CNAS/CASNOS) أو منحة البطالة (ANEM).')
       });
     }
     if (ans.over28) {
       alerts.push({
         tone: 'warn',
-        title: 'السن فوق 28 سنة',
-        text: 'تمت إضافة شهادة عدم العمل وعدم الانتساب للطالب ضمن ملفك.'
+        title: T('السن فوق 28 سنة'),
+        text: T('تمت إضافة شهادة عدم العمل وعدم الانتساب للطالب ضمن ملفك.')
       });
     }
 
@@ -567,7 +569,7 @@
     if (ans.married) {
       groups.push(makeSingleGroup({
         id: 'marriage_cert',
-        title: 'نسخة عقد الزواج / الدفتر العائلي',
+        title: T('نسخة عقد الزواج / الدفتر العائلي'),
         portalLabel: 'Acte de mariage',
         pdfName: 'Acte_de_mariage.pdf',
         required: true
@@ -576,14 +578,14 @@
     } else if (ans.parentsStatus === 'both_deceased') {
       groups.push(makeSingleGroup({
         id: 'father_death',
-        title: 'شهادة وفاة الأب',
+        title: T('شهادة وفاة الأب'),
         portalLabel: 'Acte de décès du père',
         pdfName: 'Acte_de_deces_du_pere.pdf',
         required: true
       }));
       groups.push(makeSingleGroup({
         id: 'mother_death',
-        title: 'شهادة وفاة الأم',
+        title: T('شهادة وفاة الأم'),
         portalLabel: 'Acte de décès de la mère',
         pdfName: 'Acte_de_deces_de_la_mere.pdf',
         required: true
@@ -591,7 +593,7 @@
     } else if (ans.parentsStatus === 'divorced') {
       groups.push(makeSingleGroup({
         id: 'divorce_judgment',
-        title: 'نسخة حكم الطلاق (يبيّن الحاضن)',
+        title: T('نسخة حكم الطلاق (يبيّن الحاضن)'),
         portalLabel: 'Copie de jugement',
         pdfName: 'Copie_de_jugement.pdf',
         required: true
@@ -601,7 +603,7 @@
     } else if (ans.parentsStatus === 'father_deceased') {
       groups.push(makeSingleGroup({
         id: 'father_death',
-        title: 'شهادة وفاة الأب',
+        title: T('شهادة وفاة الأب'),
         portalLabel: 'Acte de décès du père',
         pdfName: 'Acte_de_deces_du_pere.pdf',
         required: true
@@ -610,7 +612,7 @@
     } else if (ans.parentsStatus === 'mother_deceased') {
       groups.push(makeSingleGroup({
         id: 'mother_death',
-        title: 'شهادة وفاة الأم',
+        title: T('شهادة وفاة الأم'),
         portalLabel: 'Acte de décès de la mère',
         pdfName: 'Acte_de_deces_de_la_mere.pdf',
         required: true
@@ -683,7 +685,7 @@
 
   function buildA4PdfBytes(jpegPages) {
     if (!Array.isArray(jpegPages) || !jpegPages.length) {
-      throw new Error('لا توجد صور لإنشاء الملف');
+      throw new Error(T('لا توجد صور لإنشاء الملف'));
     }
 
     const A4_W = 595.28;
@@ -771,7 +773,7 @@
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('تعذّر قراءة إحدى الصور'));
+      img.onerror = () => reject(new Error(T('تعذّر قراءة إحدى الصور')));
       img.src = src;
     });
   }
@@ -780,7 +782,7 @@
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result || ''));
-      reader.onerror = () => reject(new Error('تعذّر تحميل الملف'));
+      reader.onerror = () => reject(new Error(T('تعذّر تحميل الملف')));
       reader.readAsDataURL(file);
     });
   }
@@ -929,7 +931,7 @@
           title: item.fileName,
           text: `${item.portalLabel} — Progress Plus`,
           files: [item.cacheUri],
-          dialogTitle: `مشاركة ${item.fileName}`
+          dialogTitle: T('مشاركة {name}', { name: item.fileName })
         });
         return;
       } catch (err) {
@@ -947,7 +949,7 @@
         }
       } catch (_) {}
       downloadPdfInBrowser(item.pdfBytes, item.fileName);
-      showToast(`تم تنزيل ${item.fileName}`, 'ok');
+      showToast(T('تم تنزيل {name}', { name: item.fileName }), 'ok');
     }
   }
 
@@ -962,10 +964,10 @@
     if (uris.length && plugins && plugins.Share && typeof plugins.Share.share === 'function') {
       try {
         await plugins.Share.share({
-          title: 'ملفات المنحة الجامعية PDF',
-          text: `عدد الملفات: ${uris.length} ملفات PDF منفصلة`,
+          title: T('ملفات المنحة الجامعية PDF'),
+          text: T('عدد الملفات: {n} ملفات PDF منفصلة', { n: uris.length }),
           files: uris,
-          dialogTitle: 'مشاركة جميع ملفات PDF'
+          dialogTitle: T('مشاركة جميع ملفات PDF')
         });
         return;
       } catch (err) {
@@ -979,7 +981,7 @@
         setTimeout(() => downloadPdfInBrowser(f.pdfBytes, f.fileName), i * 260);
       }
     }
-    showToast(`جاري تنزيل ${files.length} ملفات PDF منفصلة...`, 'ok');
+    showToast(T('جاري تنزيل {n} ملفات PDF منفصلة...', { n: files.length }), 'ok');
   }
 
   const ALLOWED_PORTAL_HOSTS = new Set([
@@ -1061,12 +1063,12 @@
     if (extraPages.length > 0) {
       pdfJobs.push({
         groupId: 'extra',
-        title: 'وثائق إضافية',
+        title: T('وثائق إضافية'),
         portalLabel: 'Documents supplémentaires',
         fileName: 'Documents_supplementaires.pdf',
         required: false,
         isBundle: false,
-        includedLabels: ['وثائق إضافية'],
+        includedLabels: [T('وثائق إضافية')],
         pages: extraPages
       });
     }
@@ -1079,7 +1081,7 @@
     const inp = App.$('bourseFileInput');
     if (!inp) return;
     builderState.pendingItemId = itemId || 'extra_item';
-    builderState.pendingItemLabel = itemLabel || 'وثيقة إضافية';
+    builderState.pendingItemLabel = itemLabel || T('وثيقة إضافية');
     inp.value = '';
     inp.click();
   }
@@ -1095,14 +1097,14 @@
     const allowed = Math.min(maxTotal - builderState.pages.length, maxPerItem - currentItemCount);
 
     if (allowed <= 0) {
-      App.showToast(maxPerItem - currentItemCount <= 0 ? 'الحد الأقصى 10 صور لهذه الوثيقة' : 'تم بلوغ الحد الأقصى الإجمالي للصور', 'danger');
+      App.showToast(maxPerItem - currentItemCount <= 0 ? T('الحد الأقصى 10 صور لهذه الوثيقة') : T('تم بلوغ الحد الأقصى الإجمالي للصور'), 'danger');
       return;
     }
 
     const toProcess = files.slice(0, allowed);
     for (const file of toProcess) {
       if (file.size && file.size > maxRawBytes) {
-        App.showToast('حجم إحدى الصور كبير جداً (الحد الأقصى 25 ميغابايت)', 'danger');
+        App.showToast(T('حجم إحدى الصور كبير جداً (الحد الأقصى 25 ميغابايت)'), 'danger');
         continue;
       }
       try {
@@ -1119,7 +1121,7 @@
           origH: pre.height
         });
       } catch (_) {
-        App.showToast('تعذّر قراءة إحدى الصور المختارة', 'danger');
+        App.showToast(T('تعذّر قراءة إحدى الصور المختارة'), 'danger');
       }
     }
     builderState.exportedFiles = [];
@@ -1131,12 +1133,12 @@
     const { escapeHtml } = App;
     return `
       <div class="bourse-q-block">
-        <div class="sm bold" style="margin-bottom:7px">${escapeHtml(heading)}</div>
+        <div class="sm bold" style="margin-bottom:7px">${escapeHtml(T(heading))}</div>
         <div class="bourse-opt-grid">
           ${jobsList.map(j => `
             <button type="button" class="bourse-opt-card ${currentVal === j.id ? 'is-selected' : ''}" data-action="bourse-ans" data-key="${fieldKey}" data-val="${j.id}">
-              <span class="sm bold">${escapeHtml(j.label)}</span>
-              <span class="xs muted">${escapeHtml(j.sub)}</span>
+              <span class="sm bold">${escapeHtml(T(j.label))}</span>
+              <span class="xs muted">${escapeHtml(T(j.sub))}</span>
             </button>
           `).join('')}
         </div>
@@ -1145,6 +1147,7 @@
   }
 
   function renderWizardHtml() {
+    const { escapeHtml } = App;
     const a = builderState.answers;
     const step = builderState.step;
     const totalSteps = a.married ? 3 : (a.parentsStatus === 'both_deceased' ? 3 : 4);
@@ -1156,38 +1159,38 @@
     if (step === 1) {
       bodyHtml = `
         <div class="bourse-q-block">
-          <div class="sm bold" style="margin-bottom:7px">وضعيتك الجامعية</div>
+          <div class="sm bold" style="margin-bottom:7px">${escapeHtml(T('وضعيتك الجامعية'))}</div>
           <div class="bourse-opt-grid">
             <button type="button" class="bourse-opt-card ${a.studentType === 'new' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="studentType" data-val="new">
-              <span class="sm bold">طالب جديد (بكالوريا جديدة)</span>
+              <span class="sm bold">${escapeHtml(T('طالب جديد (بكالوريا جديدة)'))}</span>
             </button>
             <button type="button" class="bourse-opt-card ${a.studentType === 'returning' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="studentType" data-val="returning">
-              <span class="sm bold">طالب قديم (تجديد / ماستر 1)</span>
+              <span class="sm bold">${escapeHtml(T('طالب قديم (تجديد / ماستر 1)'))}</span>
             </button>
             <button type="button" class="bourse-opt-card ${a.studentType === 'transfer' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="studentType" data-val="transfer">
-              <span class="sm bold">تحويل جامعي لولاية أخرى</span>
+              <span class="sm bold">${escapeHtml(T('تحويل جامعي لولاية أخرى'))}</span>
             </button>
             <button type="button" class="bourse-opt-card ${a.studentType === 'appeal' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="studentType" data-val="appeal">
-              <span class="sm bold">طعن إلكتروني (Recours)</span>
+              <span class="sm bold">${escapeHtml(T('طعن إلكتروني (Recours)'))}</span>
             </button>
           </div>
         </div>
 
         ${a.studentType === 'new' ? `
           <div class="bourse-q-block">
-            <div class="sm bold" style="margin-bottom:7px">نوع البكالوريا</div>
+            <div class="sm bold" style="margin-bottom:7px">${escapeHtml(T('نوع البكالوريا'))}</div>
             <div class="bourse-yn-row">
-              <button type="button" class="bourse-yn-btn ${a.bacMode === 'regular' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="bacMode" data-val="regular">نظامي (متمدرس)</button>
-              <button type="button" class="bourse-yn-btn ${a.bacMode === 'free' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="bacMode" data-val="free">مترشح حر</button>
+              <button type="button" class="bourse-yn-btn ${a.bacMode === 'regular' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="bacMode" data-val="regular">${escapeHtml(T('نظامي (متمدرس)'))}</button>
+              <button type="button" class="bourse-yn-btn ${a.bacMode === 'free' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="bacMode" data-val="free">${escapeHtml(T('مترشح حر'))}</button>
             </div>
           </div>
 
           ${a.bacMode === 'free' ? `
             <div class="bourse-q-block">
-              <div class="sm bold" style="margin-bottom:7px">هل لديك تسجيل جامعي سابق؟</div>
+              <div class="sm bold" style="margin-bottom:7px">${escapeHtml(T('هل لديك تسجيل جامعي سابق؟'))}</div>
               <div class="bourse-yn-row">
-                <button type="button" class="bourse-yn-btn ${!a.priorUniReg ? 'is-selected' : ''}" data-action="bourse-ans" data-key="priorUniReg" data-val="false">لا</button>
-                <button type="button" class="bourse-yn-btn ${a.priorUniReg ? 'is-selected' : ''}" data-action="bourse-ans" data-key="priorUniReg" data-val="true">نعم</button>
+                <button type="button" class="bourse-yn-btn ${!a.priorUniReg ? 'is-selected' : ''}" data-action="bourse-ans" data-key="priorUniReg" data-val="false">${escapeHtml(T('لا'))}</button>
+                <button type="button" class="bourse-yn-btn ${a.priorUniReg ? 'is-selected' : ''}" data-action="bourse-ans" data-key="priorUniReg" data-val="true">${escapeHtml(T('نعم'))}</button>
               </div>
             </div>
           ` : ''}
@@ -1196,34 +1199,34 @@
     } else if (step === 2) {
       bodyHtml = `
         <div class="bourse-q-block">
-          <div class="sm bold" style="margin-bottom:7px">الحالة الاجتماعية</div>
+          <div class="sm bold" style="margin-bottom:7px">${escapeHtml(T('الحالة الاجتماعية'))}</div>
           <div class="bourse-yn-row">
-            <button type="button" class="bourse-yn-btn ${!a.married ? 'is-selected' : ''}" data-action="bourse-ans" data-key="married" data-val="false">أعزب / عزباء</button>
-            <button type="button" class="bourse-yn-btn ${a.married ? 'is-selected' : ''}" data-action="bourse-ans" data-key="married" data-val="true">متزوج / متزوجة</button>
+            <button type="button" class="bourse-yn-btn ${!a.married ? 'is-selected' : ''}" data-action="bourse-ans" data-key="married" data-val="false">${escapeHtml(T('أعزب / عزباء'))}</button>
+            <button type="button" class="bourse-yn-btn ${a.married ? 'is-selected' : ''}" data-action="bourse-ans" data-key="married" data-val="true">${escapeHtml(T('متزوج / متزوجة'))}</button>
           </div>
         </div>
 
         <div class="bourse-q-block">
-          <div class="sm bold" style="margin-bottom:7px">هل عمرك فوق 28 سنة؟</div>
+          <div class="sm bold" style="margin-bottom:7px">${escapeHtml(T('هل عمرك فوق 28 سنة؟'))}</div>
           <div class="bourse-yn-row">
-            <button type="button" class="bourse-yn-btn ${!a.over28 ? 'is-selected' : ''}" data-action="bourse-ans" data-key="over28" data-val="false">لا</button>
-            <button type="button" class="bourse-yn-btn ${a.over28 ? 'is-selected' : ''}" data-action="bourse-ans" data-key="over28" data-val="true">نعم</button>
+            <button type="button" class="bourse-yn-btn ${!a.over28 ? 'is-selected' : ''}" data-action="bourse-ans" data-key="over28" data-val="false">${escapeHtml(T('لا'))}</button>
+            <button type="button" class="bourse-yn-btn ${a.over28 ? 'is-selected' : ''}" data-action="bourse-ans" data-key="over28" data-val="true">${escapeHtml(T('نعم'))}</button>
           </div>
         </div>
 
         <div class="bourse-q-block">
-          <div class="sm bold" style="margin-bottom:7px">هل لديك عمل مأجور أو منحة البطالة (ANEM)؟</div>
+          <div class="sm bold" style="margin-bottom:7px">${escapeHtml(T('هل لديك عمل مأجور أو منحة البطالة (ANEM)؟'))}</div>
           <div class="bourse-yn-row">
-            <button type="button" class="bourse-yn-btn ${!a.hasIncomeOrAnem ? 'is-selected' : ''}" data-action="bourse-ans" data-key="hasIncomeOrAnem" data-val="false">لا</button>
-            <button type="button" class="bourse-yn-btn ${a.hasIncomeOrAnem ? 'is-selected' : ''}" data-action="bourse-ans" data-key="hasIncomeOrAnem" data-val="true">نعم</button>
+            <button type="button" class="bourse-yn-btn ${!a.hasIncomeOrAnem ? 'is-selected' : ''}" data-action="bourse-ans" data-key="hasIncomeOrAnem" data-val="false">${escapeHtml(T('لا'))}</button>
+            <button type="button" class="bourse-yn-btn ${a.hasIncomeOrAnem ? 'is-selected' : ''}" data-action="bourse-ans" data-key="hasIncomeOrAnem" data-val="true">${escapeHtml(T('نعم'))}</button>
           </div>
         </div>
 
         <div class="bourse-q-block">
-          <div class="sm bold" style="margin-bottom:7px">هل أنت أو أحد والديك مولود بالخارج؟</div>
+          <div class="sm bold" style="margin-bottom:7px">${escapeHtml(T('هل أنت أو أحد والديك مولود بالخارج؟'))}</div>
           <div class="bourse-yn-row">
-            <button type="button" class="bourse-yn-btn ${!a.bornAbroad ? 'is-selected' : ''}" data-action="bourse-ans" data-key="bornAbroad" data-val="false">لا</button>
-            <button type="button" class="bourse-yn-btn ${a.bornAbroad ? 'is-selected' : ''}" data-action="bourse-ans" data-key="bornAbroad" data-val="true">نعم</button>
+            <button type="button" class="bourse-yn-btn ${!a.bornAbroad ? 'is-selected' : ''}" data-action="bourse-ans" data-key="bornAbroad" data-val="false">${escapeHtml(T('لا'))}</button>
+            <button type="button" class="bourse-yn-btn ${a.bornAbroad ? 'is-selected' : ''}" data-action="bourse-ans" data-key="bornAbroad" data-val="true">${escapeHtml(T('نعم'))}</button>
           </div>
         </div>
       `;
@@ -1233,32 +1236,32 @@
       } else {
         bodyHtml = `
           <div class="bourse-q-block">
-            <div class="sm bold" style="margin-bottom:7px">وضعية الوالدين</div>
+            <div class="sm bold" style="margin-bottom:7px">${escapeHtml(T('وضعية الوالدين'))}</div>
             <div class="bourse-opt-grid">
               <button type="button" class="bourse-opt-card ${a.parentsStatus === 'both_alive' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="parentsStatus" data-val="both_alive">
-                <span class="sm bold">على قيد الحياة ومتزوجان</span>
+                <span class="sm bold">${escapeHtml(T('على قيد الحياة ومتزوجان'))}</span>
               </button>
               <button type="button" class="bourse-opt-card ${a.parentsStatus === 'divorced' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="parentsStatus" data-val="divorced">
-                <span class="sm bold">مطلّقان</span>
+                <span class="sm bold">${escapeHtml(T('مطلّقان'))}</span>
               </button>
               <button type="button" class="bourse-opt-card ${a.parentsStatus === 'father_deceased' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="parentsStatus" data-val="father_deceased">
-                <span class="sm bold">الأب متوفى</span>
+                <span class="sm bold">${escapeHtml(T('الأب متوفى'))}</span>
               </button>
               <button type="button" class="bourse-opt-card ${a.parentsStatus === 'mother_deceased' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="parentsStatus" data-val="mother_deceased">
-                <span class="sm bold">الأم متوفاة</span>
+                <span class="sm bold">${escapeHtml(T('الأم متوفاة'))}</span>
               </button>
               <button type="button" class="bourse-opt-card ${a.parentsStatus === 'both_deceased' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="parentsStatus" data-val="both_deceased">
-                <span class="sm bold">الوالدان كلاهما متوفيان</span>
+                <span class="sm bold">${escapeHtml(T('الوالدان كلاهما متوفيان'))}</span>
               </button>
             </div>
           </div>
 
           ${a.parentsStatus === 'divorced' ? `
             <div class="bourse-q-block">
-              <div class="sm bold" style="margin-bottom:7px">الولي الحاضن في حكم الطلاق</div>
+              <div class="sm bold" style="margin-bottom:7px">${escapeHtml(T('الولي الحاضن في حكم الطلاق'))}</div>
               <div class="bourse-yn-row">
-                <button type="button" class="bourse-yn-btn ${a.custodian === 'mother' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="custodian" data-val="mother">الأم</button>
-                <button type="button" class="bourse-yn-btn ${a.custodian === 'father' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="custodian" data-val="father">الأب</button>
+                <button type="button" class="bourse-yn-btn ${a.custodian === 'mother' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="custodian" data-val="mother">${escapeHtml(T('الأم'))}</button>
+                <button type="button" class="bourse-yn-btn ${a.custodian === 'father' ? 'is-selected' : ''}" data-action="bourse-ans" data-key="custodian" data-val="father">${escapeHtml(T('الأب'))}</button>
               </div>
             </div>
           ` : ''}
@@ -1287,9 +1290,9 @@
     const isLastStep = (step >= totalSteps);
 
     return `
-      <div class="sheet-title">مساعد المنحة الجامعية</div>
+      <div class="sheet-title">${escapeHtml(T('مساعد المنحة الجامعية'))}</div>
       <div class="bourse-progress-head">
-        <span class="xs muted">الخطوة ${shownStep} من ${totalSteps}</span>
+        <span class="xs muted">${escapeHtml(T('الخطوة {s} من {t}', { s: shownStep, t: totalSteps }))}</span>
         <span class="xs bold" style="color:var(--accent)">${pct}%</span>
       </div>
       <div class="bourse-progress-bar"><div class="bourse-progress-fill" style="width:${pct}%"></div></div>
@@ -1297,9 +1300,9 @@
       <div class="bourse-wiz-body">${bodyHtml}</div>
 
       <div class="hero-row" style="margin-top:16px">
-        ${step > 1 ? `<button type="button" class="btn btn-soft" style="flex:0.42" data-action="bourse-wiz-prev">${PDF_ICONS.back}<span>السابق</span></button>` : ''}
+        ${step > 1 ? `<button type="button" class="btn btn-soft" style="flex:0.42" data-action="bourse-wiz-prev"><span class="dir-chev">${PDF_ICONS.back}</span><span>${escapeHtml(T('السابق'))}</span></button>` : ''}
         <button type="button" class="btn btn-primary" style="flex:1" data-action="${isLastStep ? 'bourse-wiz-finish' : 'bourse-wiz-next'}">
-          <span>${isLastStep ? 'عرض ملفاتي المطلوبة' : 'التالي'}</span>
+          <span>${escapeHtml(isLastStep ? T('عرض ملفاتي المطلوبة') : T('التالي'))}</span>
         </button>
       </div>
     `;
@@ -1312,9 +1315,9 @@
     const info = getDocSourceInfo(itemId);
     return `
       <div class="bourse-help-drawer">
-        <div class="xs bold" style="color:var(--accent)">من أين أستخرج هذه الوثيقة؟</div>
-        <div class="xs" style="margin-top:3px;line-height:1.55"><strong>المصدر:</strong> ${escapeHtml(info.where)}</div>
-        <div class="xs muted" style="margin-top:2px;line-height:1.55">${escapeHtml(info.how)}</div>
+        <div class="xs bold" style="color:var(--accent)">${escapeHtml(T('من أين أستخرج هذه الوثيقة؟'))}</div>
+        <div class="xs" style="margin-top:3px;line-height:1.55"><strong>${escapeHtml(T('المصدر:'))}</strong> ${escapeHtml(T(info.where))}</div>
+        <div class="xs muted" style="margin-top:2px;line-height:1.55">${escapeHtml(T(info.how))}</div>
         ${info.url ? `
           <button type="button" class="bourse-help-link ltr" data-action="bourse-open-url" data-url="${escapeHtml(info.url)}">
             <span>${escapeHtml(info.url.replace(/^https?:\/\//, ''))}</span>
@@ -1327,14 +1330,15 @@
 
   function renderThumbStrip(itemPages) {
     if (!itemPages.length) return '';
+    const { escapeHtml } = App;
     return `
       <div class="bourse-thumb-strip">
         ${itemPages.map((pg, idx) => `
           <div class="bourse-chip-thumb">
             <img class="bourse-thumb" src="${pg.dataUrl}" alt="" style="transform:rotate(${pg.rotateDeg}deg)" />
             <span class="bourse-chip-num">${idx + 1}</span>
-            <button type="button" class="bourse-chip-btn bourse-chip-rot" data-action="bourse-rotate" data-id="${pg.id}" aria-label="تدوير">${PDF_ICONS.rotate}</button>
-            <button type="button" class="bourse-chip-btn bourse-chip-del" data-action="bourse-del-page" data-id="${pg.id}" aria-label="حذف">${PDF_ICONS.close}</button>
+            <button type="button" class="bourse-chip-btn bourse-chip-rot" data-action="bourse-rotate" data-id="${pg.id}" aria-label="${escapeHtml(T('تدوير'))}">${PDF_ICONS.rotate}</button>
+            <button type="button" class="bourse-chip-btn bourse-chip-del" data-action="bourse-del-page" data-id="${pg.id}" aria-label="${escapeHtml(T('حذف'))}">${PDF_ICONS.close}</button>
           </div>
         `).join('')}
       </div>
@@ -1347,6 +1351,7 @@
     const reqDone = reqItems.filter(it => getPagesForItem(it.id).length > 0).length;
     const totalPages = group.items.reduce((sum, it) => sum + getPagesForItem(it.id).length, 0);
     const isComplete = group.required ? (reqDone === reqItems.length && totalPages > 0) : (totalPages > 0);
+    const curDir = global.I18n ? global.I18n.dir() : 'rtl';
 
     // Single-document PDF card
     if (!group.isBundle && group.items.length === 1) {
@@ -1361,11 +1366,11 @@
             <span class="bourse-num-badge ${done ? 'is-done' : ''}">${done ? PDF_ICONS.check : (orderNum || '•')}</span>
             <div class="bourse-clean-copy">
               <div class="sm bold">${escapeHtml(group.title)}</div>
-              <div class="bourse-clean-sub ltr">${escapeHtml(group.pdfName)}${it.hint ? ` • <span dir="rtl">${escapeHtml(it.hint)}</span>` : ''}</div>
+              <div class="bourse-clean-sub ltr">${escapeHtml(group.pdfName)}${it.hint ? ` • <span dir="${curDir}">${escapeHtml(it.hint)}</span>` : ''}</div>
             </div>
-            <button type="button" class="bourse-qmark-btn ${helpOpen ? 'is-open' : ''}" data-action="bourse-toggle-help" data-item-id="${it.id}" aria-label="من أين أستخرج الوثيقة">${PDF_ICONS.help}</button>
+            <button type="button" class="bourse-qmark-btn ${helpOpen ? 'is-open' : ''}" data-action="bourse-toggle-help" data-item-id="${it.id}" aria-label="${escapeHtml(T('من أين أستخرج الوثيقة'))}">${PDF_ICONS.help}</button>
             <button type="button" class="btn ${done ? 'btn-soft' : 'btn-primary-soft'} btn-xs" data-action="bourse-pick-item" data-item-id="${it.id}" data-item-label="${escapeHtml(it.label)}">
-              ${PDF_ICONS.plus}<span>${done ? `${cnt} ✓` : 'إرفاق'}</span>
+              ${PDF_ICONS.plus}<span>${done ? `${cnt} ✓` : escapeHtml(T('إرفاق'))}</span>
             </button>
           </div>
           ${renderDocHelpDrawer(it.id)}
@@ -1381,9 +1386,9 @@
           <span class="bourse-num-badge ${isComplete ? 'is-done' : ''}">${isComplete ? PDF_ICONS.check : (orderNum || '1')}</span>
           <div class="bourse-clean-copy">
             <div class="sm bold">${escapeHtml(group.title)}</div>
-            <div class="bourse-clean-sub ltr">${escapeHtml(group.pdfName)} • <span dir="rtl">ملف PDF واحد</span></div>
+            <div class="bourse-clean-sub ltr">${escapeHtml(group.pdfName)} • <span dir="${curDir}">${escapeHtml(T('ملف PDF واحد'))}</span></div>
           </div>
-          <span class="tag ${isComplete ? 'tag-ok' : 'tag-req'}">${isComplete ? 'جاهز ✓' : `${reqDone}/${reqItems.length}`}</span>
+          <span class="tag ${isComplete ? 'tag-ok' : 'tag-req'}">${isComplete ? escapeHtml(T('جاهز ✓')) : `${reqDone}/${reqItems.length}`}</span>
         </div>
 
         <div class="bourse-clean-sublist">
@@ -1398,11 +1403,11 @@
                   <span class="bourse-dot-mini ${done ? 'is-done' : (it.required ? 'is-req' : '')}"></span>
                   <div class="bourse-clean-copy">
                     <span class="sm ${done ? 'bold' : ''}">${escapeHtml(it.label)}</span>
-                    ${!it.required ? `<span class="xs muted">اختياري</span>` : (it.hint ? `<span class="xs muted">${escapeHtml(it.hint)}</span>` : '')}
+                    ${!it.required ? `<span class="xs muted">${escapeHtml(T('اختياري'))}</span>` : (it.hint ? `<span class="xs muted">${escapeHtml(it.hint)}</span>` : '')}
                   </div>
-                  <button type="button" class="bourse-qmark-btn ${helpOpen ? 'is-open' : ''}" data-action="bourse-toggle-help" data-item-id="${it.id}" aria-label="من أين أستخرج الوثيقة">${PDF_ICONS.help}</button>
+                  <button type="button" class="bourse-qmark-btn ${helpOpen ? 'is-open' : ''}" data-action="bourse-toggle-help" data-item-id="${it.id}" aria-label="${escapeHtml(T('من أين أستخرج الوثيقة'))}">${PDF_ICONS.help}</button>
                   <button type="button" class="btn ${done ? 'btn-soft' : 'btn-primary-soft'} btn-xs" data-action="bourse-pick-item" data-item-id="${it.id}" data-item-label="${escapeHtml(it.label)}">
-                    ${PDF_ICONS.plus}<span>${done ? `${cnt} ✓` : 'إرفاق'}</span>
+                    ${PDF_ICONS.plus}<span>${done ? `${cnt} ✓` : escapeHtml(T('إرفاق'))}</span>
                   </button>
                 </div>
                 ${renderDocHelpDrawer(it.id)}
@@ -1430,7 +1435,7 @@
     const extraGroup = makeSingleGroup({
       id: 'extra',
       itemId: 'extra_item',
-      title: 'وثائق إضافية',
+      title: T('وثائق إضافية'),
       portalLabel: 'Documents supplémentaires',
       pdfName: 'Documents_supplementaires.pdf',
       required: false
@@ -1441,21 +1446,21 @@
 
     const canExport = allRequiredDone && pdfJobs.length > 0 && !builderState.generating;
     const btnLabel = builderState.generating
-      ? (builderState.generatingText || 'جاري تجهيز الملفات...')
+      ? (builderState.generatingText || T('جاري تجهيز الملفات...'))
       : (!allRequiredDone
-          ? `أكمل الوثائق الأساسية (${completedRequiredItems}/${totalRequiredItems})`
-          : `إنشاء وحفظ ${pdfJobs.length} ${pdfJobs.length === 1 ? 'ملف PDF' : 'ملفات PDF'}`);
+          ? T('أكمل الوثائق الأساسية ({done}/{total})', { done: completedRequiredItems, total: totalRequiredItems })
+          : T(pdfJobs.length === 1 ? 'إنشاء وحفظ {n} ملف PDF' : 'إنشاء وحفظ {n} ملفات PDF', { n: pdfJobs.length }));
 
     return `
       <div class="hero-row" style="margin-bottom:8px">
-        <div class="sheet-title" style="margin:0;text-align:right">ملف المنحة (${requiredGroups.length} PDF)</div>
+        <div class="sheet-title" style="margin:0;text-align:start">${escapeHtml(T('ملف المنحة ({n} PDF)', { n: requiredGroups.length }))}</div>
         <div class="bourse-head-actions">
-          <button type="button" class="btn btn-soft btn-xs" data-action="bourse-edit-quiz">${PDF_ICONS.edit}<span>تعديل</span></button>
+          <button type="button" class="btn btn-soft btn-xs" data-action="bourse-edit-quiz">${PDF_ICONS.edit}<span>${escapeHtml(T('تعديل'))}</span></button>
         </div>
       </div>
 
       <div class="bourse-progress-head">
-        <span class="xs muted">${allRequiredDone ? 'جميع الوثائق الأساسية مكتملة ✓' : `اكتملت ${completedRequiredItems} من ${totalRequiredItems} وثائق أساسية • اضغط ؟ لمصدر كل وثيقة`}</span>
+        <span class="xs muted">${escapeHtml(allRequiredDone ? T('جميع الوثائق الأساسية مكتملة ✓') : T('اكتملت {done} من {total} وثائق أساسية • اضغط ؟ لمصدر كل وثيقة', { done: completedRequiredItems, total: totalRequiredItems }))}</span>
         <span class="xs bold" style="color:var(--accent)">${pct}%</span>
       </div>
       <div class="bourse-progress-bar"><div class="bourse-progress-fill" style="width:${pct}%"></div></div>
@@ -1473,7 +1478,7 @@
 
       <details class="bourse-opt-collapse" ${optHasPages ? 'open' : ''}>
         <summary class="bourse-opt-summary">
-          <span class="xs bold muted">وثائق اختيارية (${optionalGroups.length + 1})</span>
+          <span class="xs bold muted">${escapeHtml(T('وثائق اختيارية ({n})', { n: optionalGroups.length + 1 }))}</span>
           ${PDF_ICONS.chevronDown}
         </summary>
         <div class="bourse-clean-list" style="margin-top:8px">
@@ -1488,10 +1493,10 @@
           <button type="button" class="seg-btn ${builderState.sizePreset === '2mb' ? 'active' : ''}" data-action="bourse-set-size" data-val="2mb">≤ 2 MB</button>
         </div>
         <button type="button" class="bourse-pill-toggle ${builderState.enhanceDoc ? 'is-on' : ''}" data-action="bourse-toggle-enhance">
-          <span>تحسين الوضوح</span>
+          <span>${escapeHtml(T('تحسين الوضوح'))}</span>
           <span class="bourse-pill-dot"></span>
         </button>
-        ${builderState.pages.length ? `<button type="button" class="btn btn-danger-soft btn-xs" data-action="bourse-clear-all">مسح</button>` : ''}
+        ${builderState.pages.length ? `<button type="button" class="btn btn-danger-soft btn-xs" data-action="bourse-clear-all">${escapeHtml(T('مسح'))}</button>` : ''}
       </div>
 
       <button id="btnGenerateBoursePdf" type="button" class="btn btn-primary" data-action="bourse-generate-pdf" ${!canExport ? 'disabled' : ''}>
@@ -1500,13 +1505,13 @@
 
       ${!allRequiredDone ? `
         <div class="xs muted" style="text-align:center;margin-top:7px;line-height:1.5">
-          متبقي: ${escapeHtml(missingRequiredItems[0].label)}${missingRequiredItems.length > 1 ? ` و${missingRequiredItems.length - 1} أخرى` : ''}
+          ${escapeHtml(T('متبقي: {lbl}', { lbl: missingRequiredItems[0].label }))}${missingRequiredItems.length > 1 ? escapeHtml(T(' و{n} أخرى', { n: missingRequiredItems.length - 1 })) : ''}
         </div>
       ` : ''}
 
       ${builderState.exportedFiles.length ? `
         <button type="button" class="btn btn-soft btn-sm" style="margin-top:8px" data-action="bourse-view-done">
-          <span>عرض الملفات الجاهزة (${builderState.exportedFiles.length})</span>
+          <span>${escapeHtml(T('عرض الملفات الجاهزة ({n})', { n: builderState.exportedFiles.length }))}</span>
         </button>
       ` : ''}
     `;
@@ -1517,22 +1522,28 @@
     const { escapeHtml } = App;
     const files = builderState.exportedFiles || [];
     const savedCount = files.filter(f => f.savedToDocuments).length;
+    const savedNote = T(
+      files.length === 1
+        ? 'تم حفظ {n} ملف PDF (بدون ZIP). افتح تبويب Mes documents وارفع كل ملف في خانته المطابقة.'
+        : 'تم حفظ {n} ملفات PDF منفصلة (بدون ZIP). افتح تبويب Mes documents وارفع كل ملف في خانته المطابقة.',
+      { n: files.length }
+    );
 
     return `
       <div class="hero-row" style="margin-bottom:10px">
-        <div class="sheet-title" style="margin:0;text-align:right">ملفاتك جاهزة ✓</div>
+        <div class="sheet-title" style="margin:0;text-align:start">${escapeHtml(T('ملفاتك جاهزة ✓'))}</div>
         <div class="bourse-head-actions">
-          <button type="button" class="bourse-corner-faq" data-action="bourse-open-faq" aria-label="الأسئلة الشائعة" title="الأسئلة الشائعة">
+          <button type="button" class="bourse-corner-faq" data-action="bourse-open-faq" aria-label="${escapeHtml(T('الأسئلة الشائعة'))}" title="${escapeHtml(T('الأسئلة الشائعة'))}">
             ${PDF_ICONS.helpMd}
           </button>
-          <button type="button" class="btn btn-soft btn-xs" data-action="bourse-back-builder">${PDF_ICONS.back}<span>تعديل</span></button>
+          <button type="button" class="btn btn-soft btn-xs" data-action="bourse-back-builder"><span class="dir-chev">${PDF_ICONS.back}</span><span>${escapeHtml(T('تعديل'))}</span></button>
         </div>
       </div>
 
       <div class="bourse-portal-card">
-        <div class="sm bold">ارفع ملفاتك الآن على موقع منحتي</div>
+        <div class="sm bold">${escapeHtml(T('ارفع ملفاتك الآن على موقع منحتي'))}</div>
         <div class="xs muted" style="margin-top:3px;line-height:1.55">
-          تم حفظ ${files.length} ${files.length === 1 ? 'ملف PDF' : 'ملفات PDF منفصلة'} (بدون ZIP). افتح تبويب <span class="ltr">Mes documents</span> وارفع كل ملف في خانته المطابقة.
+          ${escapeHtml(savedNote)}
         </div>
         ${savedCount > 0 ? `
           <div class="bourse-folder-pill">
@@ -1541,10 +1552,10 @@
           </div>
         ` : ''}
         <button type="button" class="btn btn-primary" style="margin-top:10px" data-action="bourse-open-portal">
-          ${PDF_ICONS.external}<span>التوجه لموقع منحتي (progres.mesrs.dz/eminha)</span>
+          ${PDF_ICONS.external}<span>${escapeHtml(T('التوجه لموقع منحتي (progres.mesrs.dz/eminha)'))}</span>
         </button>
         <button type="button" class="btn btn-soft bourse-guide-cta" style="margin-top:8px" data-action="bourse-open-guide">
-          ${PDF_ICONS.image}<span>شرح بالصور لكيفية استعمال موقع منحتي (${EMINHA_GUIDE_STEPS.length} خطوات)</span>
+          ${PDF_ICONS.image}<span>${escapeHtml(T('شرح بالصور لكيفية استعمال موقع منحتي ({n} خطوات)', { n: EMINHA_GUIDE_STEPS.length }))}</span>
         </button>
       </div>
 
@@ -1553,18 +1564,18 @@
           <div class="bourse-done-item">
             <div class="bourse-done-copy">
               <div class="bourse-done-fname ltr">${escapeHtml(f.fileName)}</div>
-              <div class="xs" style="color:var(--accent)">خانة: <span class="ltr">${escapeHtml(f.portalLabel)}</span></div>
-              <div class="xs muted">${f.pageCount} ${f.pageCount === 1 ? 'صفحة' : 'صفحات'} • <span class="ltr">${formatBytesAr(f.sizeBytes)}</span></div>
+              <div class="xs" style="color:var(--accent)">${escapeHtml(T('خانة:'))} <span class="ltr">${escapeHtml(f.portalLabel)}</span></div>
+              <div class="xs muted">${escapeHtml(T(f.pageCount === 1 ? '{n} صفحة' : '{n} صفحات', { n: f.pageCount }))} • <span class="ltr">${formatBytesAr(f.sizeBytes)}</span></div>
             </div>
             <button type="button" class="btn btn-soft btn-xs" data-action="bourse-share-one" data-idx="${idx}">
-              ${PDF_ICONS.shareSm}<span>${f.savedToDocuments ? 'مشاركة' : 'تنزيل'}</span>
+              ${PDF_ICONS.shareSm}<span>${escapeHtml(f.savedToDocuments ? T('مشاركة') : T('تنزيل'))}</span>
             </button>
           </div>
         `).join('')}
       </div>
 
       <button type="button" class="btn btn-soft" style="margin-top:10px" data-action="bourse-share-all">
-        ${PDF_ICONS.shareSm}<span>${savedCount > 0 ? 'مشاركة كل ملفات PDF معاً' : 'تنزيل كل ملفات PDF'}</span>
+        ${PDF_ICONS.shareSm}<span>${escapeHtml(savedCount > 0 ? T('مشاركة كل ملفات PDF معاً') : T('تنزيل كل ملفات PDF'))}</span>
       </button>
     `;
   }
@@ -1574,18 +1585,18 @@
     const { escapeHtml } = App;
     return `
       <div class="hero-row" style="margin-bottom:10px">
-        <div class="sheet-title" style="margin:0;text-align:right">الأسئلة الأكثر طرحاً</div>
-        <button type="button" class="btn btn-soft btn-xs" data-action="bourse-close-subview">${PDF_ICONS.back}<span>رجوع</span></button>
+        <div class="sheet-title" style="margin:0;text-align:start">${escapeHtml(T('الأسئلة الأكثر طرحاً'))}</div>
+        <button type="button" class="btn btn-soft btn-xs" data-action="bourse-close-subview"><span class="dir-chev">${PDF_ICONS.back}</span><span>${escapeHtml(T('رجوع'))}</span></button>
       </div>
 
       <div class="bourse-faq-list">
         ${BOURSE_FAQ.map((item, idx) => `
           <details class="bourse-faq-item" ${idx === 0 ? 'open' : ''}>
             <summary class="bourse-faq-q">
-              <span class="sm bold">${escapeHtml(item.q)}</span>
+              <span class="sm bold">${escapeHtml(T(item.q))}</span>
               ${PDF_ICONS.chevronDown}
             </summary>
-            <div class="bourse-faq-a xs">${escapeHtml(item.a)}</div>
+            <div class="bourse-faq-a xs">${escapeHtml(T(item.a))}</div>
           </details>
         `).join('')}
       </div>
@@ -1603,43 +1614,43 @@
 
     return `
       <div class="hero-row" style="margin-bottom:8px">
-        <div class="sheet-title" style="margin:0;text-align:right">شرح موقع منحتي بالصور</div>
-        <button type="button" class="btn btn-soft btn-xs" data-action="bourse-close-subview">${PDF_ICONS.back}<span>رجوع</span></button>
+        <div class="sheet-title" style="margin:0;text-align:start">${escapeHtml(T('شرح موقع منحتي بالصور'))}</div>
+        <button type="button" class="btn btn-soft btn-xs" data-action="bourse-close-subview"><span class="dir-chev">${PDF_ICONS.back}</span><span>${escapeHtml(T('رجوع'))}</span></button>
       </div>
 
       <div class="bourse-progress-head">
-        <span class="xs muted">الخطوة ${idx + 1} من ${total}</span>
+        <span class="xs muted">${escapeHtml(T('الخطوة {s} من {t}', { s: idx + 1, t: total }))}</span>
         <span class="xs bold" style="color:var(--accent)">${pct}%</span>
       </div>
       <div class="bourse-progress-bar"><div class="bourse-progress-fill" style="width:${pct}%"></div></div>
 
       <div class="bourse-guide-stage">
         <div class="bourse-guide-caption">
-          <div class="sm bold">${escapeHtml(cur.title)}</div>
-          <div class="xs muted" style="margin-top:3px;line-height:1.55">${escapeHtml(cur.desc)}</div>
+          <div class="sm bold">${escapeHtml(T(cur.title))}</div>
+          <div class="xs muted" style="margin-top:3px;line-height:1.55">${escapeHtml(T(cur.desc))}</div>
         </div>
         <div class="bourse-guide-img-wrap">
-          <img class="bourse-guide-img" src="${cur.img}" alt="${escapeHtml(cur.title)}" />
+          <img class="bourse-guide-img" src="${cur.img}" alt="${escapeHtml(T(cur.title))}" />
         </div>
       </div>
 
       <div class="bourse-guide-dots" role="tablist">
         ${EMINHA_GUIDE_STEPS.map((_, i) => `
-          <button type="button" class="bourse-guide-dot ${i === idx ? 'is-active' : ''}" data-action="bourse-guide-jump" data-idx="${i}" aria-label="خطوة ${i + 1}">${i + 1}</button>
+          <button type="button" class="bourse-guide-dot ${i === idx ? 'is-active' : ''}" data-action="bourse-guide-jump" data-idx="${i}" aria-label="${escapeHtml(T('خطوة {n}', { n: i + 1 }))}">${i + 1}</button>
         `).join('')}
       </div>
 
       <div class="hero-row" style="margin-top:12px">
         <button type="button" class="btn btn-soft" style="flex:0.45" data-action="bourse-guide-prev" ${idx === 0 ? 'disabled' : ''}>
-          ${PDF_ICONS.back}<span>السابق</span>
+          <span class="dir-chev">${PDF_ICONS.back}</span><span>${escapeHtml(T('السابق'))}</span>
         </button>
         ${isLast ? `
           <button type="button" class="btn btn-primary" style="flex:1" data-action="bourse-open-portal">
-            ${PDF_ICONS.external}<span>فتح موقع منحتي الآن</span>
+            ${PDF_ICONS.external}<span>${escapeHtml(T('فتح موقع منحتي الآن'))}</span>
           </button>
         ` : `
           <button type="button" class="btn btn-primary" style="flex:1" data-action="bourse-guide-next">
-            <span>التالي</span>${PDF_ICONS.next}
+            <span>${escapeHtml(T('التالي'))}</span><span class="dir-chev">${PDF_ICONS.next}</span>
           </button>
         `}
       </div>
@@ -1666,11 +1677,11 @@
     const { pdfJobs, missingRequiredItems } = getExportPlan(groups);
 
     if (missingRequiredItems.length > 0) {
-      App.showToast(`يجب إرفاق: ${missingRequiredItems[0].label} أولاً`, 'danger');
+      App.showToast(T('يجب إرفاق: {lbl} أولاً', { lbl: missingRequiredItems[0].label }), 'danger');
       return;
     }
     if (!pdfJobs.length) {
-      App.showToast('أضف صورة واحدة على الأقل للبدء', 'danger');
+      App.showToast(T('أضف صورة واحدة على الأقل للبدء'), 'danger');
       return;
     }
 
@@ -1681,7 +1692,7 @@
       const results = [];
       for (let i = 0; i < pdfJobs.length; i++) {
         const job = pdfJobs[i];
-        builderState.generatingText = `جاري تجهيز ${i + 1} من ${pdfJobs.length}...`;
+        builderState.generatingText = T('جاري تجهيز {i} من {n}...', { i: i + 1, n: pdfJobs.length });
         renderBoursePdfSheet();
 
         const pdfBytes = await buildOptimizedPdf(job.pages);
@@ -1707,12 +1718,12 @@
       const savedDocsCount = results.filter(r => r.savedToDocuments).length;
       App.showToast(
         savedDocsCount > 0
-          ? `تم حفظ ${results.length} ملفات PDF منفصلة في المستندات ✓`
-          : `تم تجهيز ${results.length} ملفات PDF منفصلة ✓`,
+          ? T('تم حفظ {n} ملفات PDF منفصلة في المستندات ✓', { n: results.length })
+          : T('تم تجهيز {n} ملفات PDF منفصلة ✓', { n: results.length }),
         'ok'
       );
     } catch (err) {
-      App.showToast((err && err.message) || 'تعذّر إنشاء ملفات PDF', 'danger');
+      App.showToast((err && err.message) || T('تعذّر إنشاء ملفات PDF'), 'danger');
     } finally {
       builderState.generating = false;
       builderState.generatingText = '';

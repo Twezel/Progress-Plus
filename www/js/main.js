@@ -65,6 +65,27 @@
     layer.appendChild(frag);
   }
 
+  const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
+
+  function syncLangChips() {
+    const cur = global.I18n ? global.I18n.getLang() : 'ar';
+    document.querySelectorAll('.lang-chip[data-action="set-lang"]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.val === cur);
+    });
+  }
+
+  function applyLanguageUi() {
+    if (global.I18n) global.I18n.applyDom();
+    syncLangChips();
+    const titleEl = App.$('topbarTitle');
+    if (titleEl && App.TAB_TITLES[App.ui.activeTab]) {
+      titleEl.textContent = T(App.TAB_TITLES[App.ui.activeTab]);
+    }
+    if (App.state && App.state.session && App.state.session.token) {
+      renderActiveView();
+    }
+  }
+
   function renderActiveView() {
     App.renderTopbarAvatar();
     App.updateNotifDot();
@@ -78,7 +99,7 @@
   function switchTab(tab) {
     if (!App.TAB_TITLES[tab]) return;
     App.ui.activeTab = tab;
-    App.$('topbarTitle').textContent = App.TAB_TITLES[tab];
+    App.$('topbarTitle').textContent = T(App.TAB_TITLES[tab]);
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${tab}`));
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.nav === tab));
     renderActiveView();
@@ -139,6 +160,7 @@
       await plug.configure({
         token: String(state.session.token || ''),
         uuid: String(state.session.uuid || ''),
+        lang: global.I18n ? global.I18n.getLang() : 'ar',
         diaId: dia.id != null ? String(dia.id) : '',
         ofId: (dia.ouvertureOffreFormationId || dia.offreFormationId) != null ? String(dia.ouvertureOffreFormationId || dia.offreFormationId) : '',
         nivId: dia.niveauId != null ? String(dia.niveauId) : '',
@@ -212,7 +234,7 @@
     const { state, ui, api, showToast } = App;
     if (!state.session || ui.syncInFlight) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      if (!silent) showToast('لا يوجد اتصال بالإنترنت حالياً', 'danger');
+      if (!silent) showToast(T('لا يوجد اتصال بالإنترنت حالياً'), 'danger');
       return;
     }
     if (!state.syncMeta) state.syncMeta = { profileAt: 0, slowStudyAt: 0, depotsAt: 0, lastSyncAt: 0 };
@@ -221,7 +243,7 @@
     const lastSync = Math.max(Number(ui.lastSyncAt || 0), Number(state.syncMeta.lastSyncAt || 0));
 
     if (manual && lastSync && (now - lastSync) < MANUAL_SYNC_COOLDOWN_MS) {
-      showToast('البيانات محدّثة للتو — انتظر بضع ثوانٍ', '');
+      showToast(T('البيانات محدّثة للتو — انتظر بضع ثوانٍ'), '');
       return;
     }
     if (!force && !manual && lastSync && (now - lastSync) < VISIBILITY_SYNC_MIN_GAP_MS) {
@@ -275,14 +297,14 @@
         await App.runAutoBooking(true);
       }
       await syncNativeBackgroundConfig();
-      if (!silent) showToast('تم تحديث البيانات بنجاح', 'ok');
+      if (!silent) showToast(T('تم تحديث البيانات بنجاح'), 'ok');
     } catch (err) {
       if (err && (err.status === 401 || err.status === 403)) {
         clearSensitiveUserData();
         showLoginScreen();
-        showToast('انتهت الجلسة، يرجى إعادة الدخول', 'danger');
+        showToast(T('انتهت الجلسة، يرجى إعادة الدخول'), 'danger');
       } else if (!silent) {
-        showToast(err.message || 'تعذّر تحديث البيانات', 'danger');
+        showToast(err.message || T('تعذّر تحديث البيانات'), 'danger');
       }
     } finally {
       ui.syncInFlight = false;
@@ -442,6 +464,27 @@
     if (action === 'close-sheet') { App.closeSheet(); return; }
     if (action === 'save-lockscreen-img') { await App.saveLockscreenImage(); return; }
 
+    if (action === 'set-lang') {
+      const nextLang = actEl.dataset.val;
+      if (global.I18n && global.I18n.setLang(nextLang)) {
+        state.lang = nextLang;
+        App.saveState();
+        applyLanguageUi();
+        if (state.session && state.session.token) {
+          syncNativeBackgroundConfig();
+          App.scheduleLocalReminders();
+        }
+        const sheetOpen = !$('sheetBackdrop').classList.contains('hidden');
+        if (sheetOpen && actEl.closest('#sheetContent')) {
+          App.openAccountSheet();
+        }
+        showToast(T('تم تغيير اللغة'), 'ok');
+      } else {
+        syncLangChips();
+      }
+      return;
+    }
+
     if (action === 'set-theme') {
       state.theme = actEl.dataset.val;
       App.saveState();
@@ -486,7 +529,7 @@
     }
 
     if (action === 'logout') {
-      const ok = await App.askConfirm({ title: 'تسجيل الخروج', body: 'هل تريد تسجيل الخروج ومسح بيانات الجلسة من الجهاز؟', confirmLabel: 'خروج', danger: true });
+      const ok = await App.askConfirm({ title: T('تسجيل الخروج'), body: T('هل تريد تسجيل الخروج ومسح بيانات الجلسة من الجهاز؟'), confirmLabel: T('خروج'), danger: true });
       if (!ok) return;
       clearSensitiveUserData();
       showLoginScreen();
@@ -503,7 +546,7 @@
       if (btn) btn.disabled = true;
       try {
         const diaId = state.profile && state.profile.dia && state.profile.dia.id;
-        if (!diaId) throw new Error('بيانات التسجيل غير مكتملة');
+        if (!diaId) throw new Error(T('بيانات التسجيل غير مكتملة'));
         await api.submitGradeAppeal(state.session.token, {
           kind: ui.appealTarget.kind,
           diaId,
@@ -516,9 +559,9 @@
         App.saveState();
         App.closeSheet();
         App.renderGrades();
-        showToast('تم إرسال الطعن بنجاح', 'ok');
+        showToast(T('تم إرسال الطعن بنجاح'), 'ok');
       } catch (err) {
-        showToast(err.message || 'تعذّر إرسال الطعن', 'danger');
+        showToast(err.message || T('تعذّر إرسال الطعن'), 'danger');
         if (btn) btn.disabled = false;
       }
       return;
@@ -535,7 +578,7 @@
     }
 
     if (action === 'calc-add-row') {
-      ui.gpaRows.push({ name: `مقياس ${ui.gpaRows.length + 1}`, coef: 2, exam: 10, cc: 10, wEx: 0.6, wCc: 0.4 });
+      ui.gpaRows.push({ name: T('مقياس {n}', { n: ui.gpaRows.length + 1 }), coef: 2, exam: 10, cc: 10, wEx: 0.6, wCc: 0.4 });
       const wrap = $('calcRowsWrap');
       if (wrap) {
         const i = ui.gpaRows.length - 1;
@@ -549,9 +592,9 @@
             <span id="simMod_${i}" class="grade-pill grade-pass" style="min-width:44px;padding:2px 6px;font-size:11.5px">10.00</span>
           </div>
           <div class="sim-inputs">
-            <div><span class="sim-mini-lbl">الامتحان</span><input class="sim-mini-inp ltr" type="number" step="0.25" min="0" max="20" value="10" data-calc-idx="${i}" data-calc-field="exam" /></div>
-            <div><span class="sim-mini-lbl">المراقبة CC</span><input class="sim-mini-inp ltr" type="number" step="0.25" min="0" max="20" value="10" data-calc-idx="${i}" data-calc-field="cc" /></div>
-            <div><span class="sim-mini-lbl">المعامل</span><input class="sim-mini-inp ltr" type="number" step="0.5" min="1" max="10" value="2" data-calc-idx="${i}" data-calc-field="coef" /></div>
+            <div><span class="sim-mini-lbl">${escapeHtml(T('الامتحان'))}</span><input class="sim-mini-inp ltr" type="number" step="0.25" min="0" max="20" value="10" data-calc-idx="${i}" data-calc-field="exam" /></div>
+            <div><span class="sim-mini-lbl">${escapeHtml(T('المراقبة CC'))}</span><input class="sim-mini-inp ltr" type="number" step="0.25" min="0" max="20" value="10" data-calc-idx="${i}" data-calc-field="cc" /></div>
+            <div><span class="sim-mini-lbl">${escapeHtml(T('المعامل'))}</span><input class="sim-mini-inp ltr" type="number" step="0.5" min="1" max="10" value="2" data-calc-idx="${i}" data-calc-field="coef" /></div>
           </div>`;
         wrap.appendChild(row);
         App.updateCalcResult();
@@ -567,8 +610,8 @@
       state.personalAbsences[key] = next;
       App.saveState();
       App.renderTimetable();
-      if (next === 2) showToast('تنبيه: تبقّى لك غياب واحد فقط قبل الإقصاء', '');
-      else if (next === 3) showToast('تحذير: بلغت 3 غيابات في هذا المقياس', 'danger');
+      if (next === 2) showToast(T('تنبيه: تبقّى لك غياب واحد فقط قبل الإقصاء'), '');
+      else if (next === 3) showToast(T('تحذير: بلغت 3 غيابات في هذا المقياس'), 'danger');
       return;
     }
 
@@ -593,13 +636,13 @@
       App.saveState();
       App.openAccountSheet();
       await App.scheduleLocalReminders();
-      showToast(mins === 60 ? 'سيصلك التذكير قبل ساعة من الحصة' : `سيصلك التذكير قبل ${mins} دقيقة من الحصة`, 'ok');
+      showToast(mins === 60 ? T('سيصلك التذكير قبل ساعة من الحصة') : T('سيصلك التذكير قبل {n} دقيقة من الحصة', { n: mins }), 'ok');
       return;
     }
 
     if (action === 'contact-support') {
-      const subject = encodeURIComponent('Progress Plus — تبليغ عن مشكلة أو اقتراح');
-      const body = encodeURIComponent('مرحباً،\n\nأود مشاركة الملاحظة أو الاقتراح التالي حول تطبيق Progress Plus:\n');
+      const subject = encodeURIComponent(T('Progress Plus — تبليغ عن مشكلة أو اقتراح'));
+      const body = encodeURIComponent(T('مرحباً،\n\nأود مشاركة الملاحظة أو الاقتراح التالي حول تطبيق Progress Plus:\n'));
       window.location.href = `mailto:bamyn.187@gmail.com?subject=${subject}&body=${body}`;
       return;
     }
@@ -609,16 +652,16 @@
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(email);
-          showToast('تم نسخ البريد: bamyn.187@gmail.com', 'ok');
+          showToast(T('تم نسخ البريد: {email}', { email }), 'ok');
           return;
         }
       } catch (_) {}
-      showToast(`البريد: ${email}`, '');
+      showToast(T('البريد: {email}', { email }), '');
       return;
     }
 
     if (action === 'check-app-update') {
-      showToast('جاري التحقق من التحديثات...', '');
+      showToast(T('جاري التحقق من التحديثات...'), '');
       await App.checkForAppUpdates({ manual: true });
       return;
     }
@@ -647,10 +690,10 @@
           await plug.changeExactNotificationSetting();
           setTimeout(App.refreshNotifDiagUI, 800);
         } catch (err) {
-          showToast(App.errToStr(err) || 'افتح إعدادات التطبيق ← المنبهات والتذكيرات', '');
+          showToast(App.errToStr(err) || T('افتح إعدادات التطبيق ← المنبهات والتذكيرات'), '');
         }
       } else {
-        showToast('افتح إعدادات الهاتف ← التطبيقات ← Progress Plus ← المنبهات والتذكيرات', '');
+        showToast(T('افتح إعدادات الهاتف ← التطبيقات ← Progress Plus ← المنبهات والتذكيرات'), '');
       }
       return;
     }
@@ -732,7 +775,7 @@
 
     if (action === 'book-manual') {
       if (!state.profile || (state.profile.wilaya == null && state.profile.residence == null)) {
-        showToast('خدمة الإطعام غير متاحة لهذا الحساب', 'danger');
+        showToast(T('خدمة الإطعام غير متاحة لهذا الحساب'), 'danger');
         return;
       }
       const btn = $('btnConfirmManualMeal');
@@ -741,12 +784,12 @@
       const targetDates = offs.map(off => formatDateISO(addDays(today, off)));
       const defDepot = App.getDefaultDepotId();
       const selected = MEALS.filter(m => ui.manualSelection[m.id] && ui.manualSelection[m.id].enabled);
-      if (!selected.length) { showToast('اختر وجبة واحدة على الأقل', 'danger'); return; }
+      if (!selected.length) { showToast(T('اختر وجبة واحدة على الأقل'), 'danger'); return; }
       btn.disabled = true;
       try {
         for (const m of selected) {
           const depotId = ui.manualSelection[m.id].depotId || defDepot;
-          if (!depotId) throw new Error('اختر المطعم أولاً أو اضغط على تحديث المطاعم');
+          if (!depotId) throw new Error(T('اختر المطعم أولاً أو اضغط على تحديث المطاعم'));
           await App.withOnouRetry(onouToken => api.reserveMealBatch({
             onouToken,
             uuid: state.session.uuid,
@@ -766,9 +809,9 @@
         App.scheduleLocalReminders();
         App.renderMeals();
         spawnSparkleBurst(btn);
-        showToast(`تم تأكيد الحجز (${targetDates.length} ${targetDates.length === 1 ? 'يوم' : 'أيام'})`, 'ok');
+        showToast(T(targetDates.length === 1 ? 'تم تأكيد الحجز ({n} يوم)' : 'تم تأكيد الحجز ({n} أيام)', { n: targetDates.length }), 'ok');
       } catch (err) {
-        showToast(err.message || 'فشل الحجز', 'danger');
+        showToast(err.message || T('فشل الحجز'), 'danger');
       } finally {
         btn.disabled = false;
       }
@@ -783,7 +826,7 @@
       syncNativeBackgroundConfig();
       App.scheduleLocalReminders();
       App.renderMeals();
-      showToast('تم نسخ البرنامج', 'ok');
+      showToast(T('تم نسخ البرنامج'), 'ok');
       return;
     }
 
@@ -798,7 +841,7 @@
     if (action === 'show-meal-qr') {
       const code = `MEAL:${actEl.dataset.id}:${(state.session && state.session.uuid) || ''}`;
       App.openSheet(`
-        <div class="sheet-title">${escapeHtml(actEl.dataset.label || 'تذكرة الوجبة')}</div>
+        <div class="sheet-title">${escapeHtml(actEl.dataset.label || T('تذكرة الوجبة'))}</div>
         <div class="qr-modal-box">${QRGen.toSvg(code)}</div>
       `);
       return;
@@ -806,7 +849,7 @@
 
     if (action === 'cancel-meal') {
       const id = actEl.dataset.id;
-      const ok = await App.askConfirm({ title: 'إلغاء الحجز', body: 'هل تريد إلغاء حجز هذه الوجبة؟', confirmLabel: 'إلغاء الحجز', danger: true });
+      const ok = await App.askConfirm({ title: T('إلغاء الحجز'), body: T('هل تريد إلغاء حجز هذه الوجبة؟'), confirmLabel: T('إلغاء الحجز'), danger: true });
       if (!ok) return;
       try {
         await App.withOnouRetry(onouToken => api.deleteReservation({
@@ -822,9 +865,9 @@
         syncNativeBackgroundConfig();
         App.scheduleLocalReminders();
         App.renderMeals();
-        showToast('تم إلغاء الحجز', 'ok');
+        showToast(T('تم إلغاء الحجز'), 'ok');
       } catch (err) {
-        showToast(err.message || 'تعذّر إلغاء الحجز', 'danger');
+        showToast(err.message || T('تعذّر إلغاء الحجز'), 'danger');
       }
       return;
     }
@@ -866,16 +909,16 @@
       e.preventDefault();
       const user = $('loginUser').value.trim();
       const pass = $('loginPass').value;
-      if (!user || !pass) { showToast('أدخل رقم التسجيل وكلمة المرور', 'danger'); return; }
+      if (!user || !pass) { showToast(T('أدخل رقم التسجيل وكلمة المرور'), 'danger'); return; }
       const policyChk = $('loginPolicyCheck');
       if (policyChk && !policyChk.checked) {
-        showToast('يرجى الموافقة على سياسة التطبيق أولاً', 'danger');
+        showToast(T('يرجى الموافقة على سياسة التطبيق أولاً'), 'danger');
         return;
       }
       state.policyAcceptedVersion = App.POLICY_VERSION;
       const btn = $('loginBtn');
       btn.disabled = true;
-      btn.textContent = 'جاري الدخول...';
+      btn.textContent = T('جاري الدخول...');
       try {
         const sess = await api.login(user, pass);
         $('loginPass').value = '';
@@ -884,10 +927,10 @@
         showAppShell();
         await syncAllData({ silent: true, force: true });
       } catch (err) {
-        showToast(err.message || 'فشل تسجيل الدخول', 'danger');
+        showToast(err.message || T('فشل تسجيل الدخول'), 'danger');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'تسجيل الدخول';
+        btn.textContent = T('تسجيل الدخول');
       }
       return;
     }
@@ -909,7 +952,7 @@
       App.scheduleLocalReminders();
       App.closeSheet();
       App.renderTimetable();
-      showToast('تمت إضافة الحصة', 'ok');
+      showToast(T('تمت إضافة الحصة'), 'ok');
       return;
     }
 
@@ -927,7 +970,7 @@
       App.scheduleLocalReminders();
       App.closeSheet();
       App.renderTransport();
-      showToast('تمت إضافة الخط', 'ok');
+      showToast(T('تمت إضافة الخط'), 'ok');
     }
   });
 
@@ -970,11 +1013,11 @@
       if (t.checked) {
         App.ensureNotifPermission().then(ok => {
           App.scheduleLocalReminders().then(App.refreshNotifDiagUI);
-          showToast(ok ? 'تم تفعيل تنبيهات الهاتف' : 'يرجى السماح بالإشعارات من إعدادات الهاتف', ok ? 'ok' : '');
+          showToast(ok ? T('تم تفعيل تنبيهات الهاتف') : T('يرجى السماح بالإشعارات من إعدادات الهاتف'), ok ? 'ok' : '');
         });
       } else {
         App.scheduleLocalReminders().then(App.refreshNotifDiagUI);
-        showToast('تم إيقاف تنبيهات الهاتف', '');
+        showToast(T('تم إيقاف تنبيهات الهاتف'), '');
       }
       return;
     }
@@ -986,7 +1029,7 @@
       App.renderMeals();
       if (t.checked && state.session && state.session.uuid && typeof App.getAutoMealScheduleSlots === 'function') {
         const slots = App.getAutoMealScheduleSlots(state.session.uuid);
-        showToast(`تم التفعيل • موعد حجزك ${slots.autoBookTime} (تنبيه قبله بـ 15 د الساعة ${slots.antiWasteTime})`, 'ok');
+        showToast(T('تم التفعيل • موعد حجزك {book} (تنبيه قبله بـ 15 د الساعة {warn})', { book: slots.autoBookTime, warn: slots.antiWasteTime }), 'ok');
         App.runAutoBooking(true);
       }
       return;
@@ -1036,6 +1079,7 @@
   });
 
   Object.assign(App, {
+    applyLanguageUi,
     renderActiveView,
     switchTab,
     switchStudyTab,
@@ -1046,12 +1090,21 @@
   // ====== Async Boot (Encrypted Storage + Update Check + Native Background Sync) ======
   async function init() {
     App.state = await global.WebetuStorage.loadPersistedState(App.defaultState);
+    if (global.I18n) {
+      if (App.state.lang && global.I18n.SUPPORTED.includes(App.state.lang) && !localStorage.getItem('pp_lang')) {
+        global.I18n.setLang(App.state.lang);
+      } else {
+        App.state.lang = global.I18n.getLang();
+      }
+    }
     App.applyTheme();
+    applyLanguageUi();
     initSnowLayer();
 
     if (App.state.session && App.state.session.token) {
       await consumeNativeBackgroundUpdates();
       showAppShell();
+      applyLanguageUi();
       syncNativeBackgroundConfig();
       syncAllData({ silent: true, force: false });
       if (App.state.policyAcceptedVersion !== App.POLICY_VERSION) {
@@ -1061,6 +1114,7 @@
       }
     } else {
       showLoginScreen();
+      applyLanguageUi();
       const chk = App.$('loginPolicyCheck');
       if (chk && App.state.policyAcceptedVersion === App.POLICY_VERSION) chk.checked = true;
     }

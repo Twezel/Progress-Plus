@@ -17,7 +17,7 @@
     chevronLeft: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>'
   };
 
-  const APP_VERSION = '3.4.3-beta.15';
+  const APP_VERSION = '3.4.3-beta.16';
   const POLICY_VERSION = '2.6';
   const DAYS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const DAYS_SHORT = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
@@ -193,15 +193,17 @@
     }
   }
 
-  function askConfirm({ title, body, confirmLabel = 'تأكيد', danger = false }) {
+  function askConfirm({ title, body, confirmLabel, danger = false }) {
+    const T = global.I18n ? global.I18n.t : (s => s);
+    const okLabel = confirmLabel || T('تأكيد');
     return new Promise((resolve) => {
       ui.pendingConfirm = resolve;
       openSheet(`
         <div class="sheet-title">${escapeHtml(title)}</div>
         <p class="muted sm" style="margin-bottom:16px">${escapeHtml(body)}</p>
         <div class="hero-row">
-          <button type="button" class="btn btn-soft" style="flex:1" data-action="confirm-no">إلغاء</button>
-          <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" style="flex:1" data-action="confirm-yes">${escapeHtml(confirmLabel)}</button>
+          <button type="button" class="btn btn-soft" style="flex:1" data-action="confirm-no">${escapeHtml(T('إلغاء'))}</button>
+          <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" style="flex:1" data-action="confirm-yes">${escapeHtml(okLabel)}</button>
         </div>
       `);
     });
@@ -209,6 +211,8 @@
 
   // ====== Core Data Helpers ======
   function getStudentDisplay() {
+    const T = global.I18n ? global.I18n.t : (s => s);
+    const pick = global.I18n ? global.I18n.pick : ((a, b) => a || b);
     const ind = (App.state.profile && App.state.profile.individu) || {};
     const dia = (App.state.profile && App.state.profile.dia) || {};
     const nomAr = ind.nomArabe || dia.individuNomArabe || '';
@@ -217,24 +221,31 @@
     const prenomFr = ind.prenomLatin || dia.individuPrenomLatin || '';
     const fullAr = `${nomAr} ${prenomAr}`.trim();
     const fullFr = `${nomFr} ${prenomFr}`.trim();
-    const first = prenomAr || prenomFr || 'طالب';
+    const first = pick(prenomAr, prenomFr) || T('طالب');
+    const displayFull = pick(fullAr, fullFr) || T('طالب جامعي');
     return {
       nomAr: nomAr || nomFr || '—',
       prenomAr: prenomAr || prenomFr || '—',
       nomFr,
       prenomFr,
-      fullAr: fullAr || fullFr || 'طالب جامعي',
+      fullAr: fullAr || fullFr || T('طالب جامعي'),
       fullFr: fullFr || fullAr,
+      displayName: displayFull,
       first,
-      initial: first.charAt(0) || 'ط',
+      initial: (first.charAt(0) || 'P').toUpperCase(),
       birth: ind.dateNaissance || dia.individuDateNaissance || '—',
       birthPlace: ind.lieuNaissanceArabe || dia.individuLieuNaissanceArabe || '',
       etabAr: dia.llEtablissementArabe || 'الجامعة',
       etabFr: dia.llEtablissementLatin || '',
+      displayEtab: pick(dia.llEtablissementArabe, dia.llEtablissementLatin) || T('الجامعة'),
       domaine: dia.ofLlDomaineArabe || dia.ofLlDomaine || '—',
       filiere: dia.ofLlFiliereArabe || dia.ofLlFiliere || '—',
       specialite: dia.ofLlSpecialiteArabe || dia.ofLlSpecialite || '',
       niveau: dia.niveauLibelleLongAr || dia.niveauLibelleLongLt || '',
+      displayDomaine: pick(dia.ofLlDomaineArabe, dia.ofLlDomaine) || '—',
+      displayFiliere: pick(dia.ofLlFiliereArabe, dia.ofLlFiliere) || '—',
+      displaySpecialite: pick(dia.ofLlSpecialiteArabe, dia.ofLlSpecialite) || '',
+      displayNiveau: pick(dia.niveauLibelleLongAr, dia.niveauLibelleLongLt) || '',
       year: (App.state.profile && App.state.profile.annee && App.state.profile.annee.code) || dia.anneeAcademiqueCode || '2025/2026',
       matricule: dia.numeroInscription || (App.state.session && App.state.session.username) || ''
     };
@@ -247,12 +258,13 @@
   }
 
   function formatDepotLabel(d, fallbackId = '') {
-    if (!d || typeof d !== 'object') return fallbackId ? `مطعم #${fallbackId}` : 'مطعم جامعي';
-    return String(
-      d.nameAR || d.nameAr || d.nomAr || d.depot_ar || d.libelleAr || d.designationAr ||
-      d.nameFR || d.nameFr || d.nomFr || d.depot_fr || d.nom || d.libelle || d.designation || d.name ||
-      (fallbackId ? `مطعم #${fallbackId}` : 'مطعم جامعي')
-    ).trim();
+    const T = global.I18n ? global.I18n.t : (s => s);
+    const pick = global.I18n ? global.I18n.pick : ((a, b) => a || b);
+    const fb = fallbackId ? T('مطعم #{id}', { id: fallbackId }) : T('مطعم جامعي');
+    if (!d || typeof d !== 'object') return fb;
+    const ar = d.nameAR || d.nameAr || d.nomAr || d.depot_ar || d.libelleAr || d.designationAr || '';
+    const fr = d.nameFR || d.nameFr || d.nomFr || d.depot_fr || d.nom || d.libelle || d.designation || d.name || '';
+    return String(pick(ar, fr) || fb).trim();
   }
 
   function getDefaultDepotId() {
@@ -260,9 +272,10 @@
   }
 
   function getDepotName(depotId) {
+    const T = global.I18n ? global.I18n.t : (s => s);
     const idStr = String(depotId || '');
     const found = (App.state.depots || []).find(d => getDepotIdVal(d) === idStr);
-    return found ? formatDepotLabel(found, idStr) : (idStr ? `مطعم #${idStr}` : 'مطعم جامعي');
+    return found ? formatDepotLabel(found, idStr) : (idStr ? T('مطعم #{id}', { id: idStr }) : T('مطعم جامعي'));
   }
 
   function getReservationMealId(r) {
@@ -277,8 +290,10 @@
   }
 
   function getReservationDepotName(r) {
-    if (!r) return 'مطعم جامعي';
-    return String(r.depot_ar || r.depot_fr || r.restoName || r.depot_name || getDepotName(r.idDepot ?? r.restoId)).trim();
+    const T = global.I18n ? global.I18n.t : (s => s);
+    const pick = global.I18n ? global.I18n.pick : ((a, b) => a || b);
+    if (!r) return T('مطعم جامعي');
+    return String(pick(r.depot_ar, r.depot_fr) || r.restoName || r.depot_name || getDepotName(r.idDepot ?? r.restoId)).trim();
   }
 
   function parseMinutes(hhmm) {
@@ -333,10 +348,14 @@
     const rawEnd = String(item.plageHoraireHeureFin || item.heureFin || '10:00').trim();
     const startMins = parseMinutes(rawStart);
     const endMins = parseMinutes(rawEnd);
+    const T = global.I18n ? global.I18n.t : (s => s);
+    const pick = global.I18n ? global.I18n.pick : ((a, b) => a || b);
+    const arTitle = item.matiereAr || item.mcLibelleAr || item.apLibelleAr || '';
+    const frTitle = item.matiereFr || item.mcLibelleFr || item.matiere || item.ap || item.apCode || '';
     return {
       id: `off_${item.id || `${day}_${rawStart}`}`,
       day,
-      title: item.matiereAr || item.mcLibelleAr || item.matiere || item.matiereFr || item.apLibelleAr || item.ap || item.apCode || 'حصة',
+      title: pick(arTitle, frTitle) || T('حصة'),
       start: formatMinutesHHMM(startMins, rawStart.slice(0, 5)),
       end: formatMinutesHHMM(endMins, rawEnd.slice(0, 5)),
       room: item.refLieuDesignation || item.salle || item.location || '',
@@ -353,6 +372,7 @@
   }
 
   function getNextClassInfo() {
+    const T = global.I18n ? global.I18n.t : (s => s);
     const now = getAlgeriaToday();
     const curDay = now.getDay();
     const curMin = now.getHours() * 60 + now.getMinutes();
@@ -363,7 +383,8 @@
       for (const c of list) {
         const sm = parseMinutes(c.start);
         if (offset > 0 || (sm !== null && sm >= curMin)) {
-          return { ...c, dayOffset: offset, dayLabel: offset === 0 ? 'اليوم' : (offset === 1 ? 'غداً' : DAYS_AR[d]) };
+          const dLabel = offset === 0 ? T('اليوم') : (offset === 1 ? T('غداً') : (global.I18n ? global.I18n.dayName(d) : DAYS_AR[d]));
+          return { ...c, dayOffset: offset, dayLabel: dLabel };
         }
       }
     }
@@ -401,12 +422,14 @@
   }
 
   function getLatestGpa() {
+    const T = global.I18n ? global.I18n.t : (s => s);
+    const pick = global.I18n ? global.I18n.pick : ((a, b) => a || b);
     const ann = App.state.study.bilanAnnuel;
     const bilans = App.state.study.bilans || [];
     const latest = bilans[bilans.length - 1] || ann;
     if (!latest) return null;
     const val = Number(latest.moyenne ?? latest.moyenneGenerale ?? latest.moyenneSn);
-    return Number.isFinite(val) ? { val, label: latest.periodeLibelleAr || latest.periodeLibelleFr || 'المعدل' } : null;
+    return Number.isFinite(val) ? { val, label: pick(latest.periodeLibelleAr, latest.periodeLibelleFr) || T('المعدل') } : null;
   }
 
   function getAbsenceKey(c) {
