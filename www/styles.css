@@ -2956,6 +2956,177 @@ body {
   background: var(--accent-soft);
   border-color: var(--border);
 }
+.bourse-note-strip {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--text-2);
+  margin-bottom: 10px;
+}
+.bourse-slot-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 15px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  overflow: hidden;
+  transition: border-color .18s ease, background .18s ease;
+}
+.bourse-slot-card.is-done {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.bourse-slot-card.is-missing {
+  border-color: rgba(245, 158, 11, 0.36);
+}
+.bourse-slot-head {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px 9px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+.bourse-slot-card.is-done .bourse-slot-ico {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.bourse-portal-tag {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1.35;
+}
+.bourse-slot-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px 9px;
+  border-top: 1px dashed var(--border);
+  background: rgba(0, 0, 0, 0.08);
+}
+[data-theme="light"] .bourse-slot-foot {
+  background: rgba(15, 23, 42, 0.03);
+}
+.bourse-pdf-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
+}
+.bourse-slot-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.bourse-mini-page {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.bourse-mini-thumb-wrap {
+  position: relative;
+  width: 44px;
+  height: 58px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.bourse-mini-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tag-req {
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--amber);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+}
+.bourse-missing-box {
+  padding: 11px 13px;
+  border-radius: 14px;
+  margin-bottom: 10px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.38);
+  color: var(--text);
+}
+.bourse-portal-card {
+  padding: 14px 14px 13px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, var(--accent-soft), var(--surface-2));
+  border: 1.5px solid var(--accent);
+  margin-bottom: 12px;
+}
+.bourse-folder-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-2);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bourse-done-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bourse-done-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.bourse-done-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bourse-done-fname {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--text);
+  word-break: break-all;
+}
 
 /* Respect Reduced Motion Preferences */
 @media (prefers-reduced-motion: reduce) {

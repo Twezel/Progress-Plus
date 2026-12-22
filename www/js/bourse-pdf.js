@@ -2,15 +2,17 @@
   'use strict';
 
   const App = global.WebetuApp;
+  const EMINHA_PORTAL_URL = 'https://progres.mesrs.dz/';
+  const EXPORT_FOLDER_REL = 'Progress-Plus/Dossier_Bourse';
 
   const PARENT_JOBS = [
-    { id: 'salaried', label: 'أجير / موظف', sub: 'كشف الراتب السنوي' },
-    { id: 'merchant', label: 'تاجر / حرفي / مهنة حرة', sub: 'تصريح الدخل C20' },
-    { id: 'retired', label: 'متقاعد', sub: 'كشف المعاش السنوي CNR/CASNOS' },
+    { id: 'salaried', label: 'أجير / موظف', sub: 'كشف الراتب السنوي (Fiche de paie)' },
+    { id: 'merchant', label: 'تاجر / حرفي / مهنة حرة', sub: 'تصريح الدخل C20 + مستخرج الجداول (Extrait de rôle)' },
+    { id: 'retired', label: 'متقاعد', sub: 'كشف المعاش السنوي (CNR / CASNOS)' },
     { id: 'unemployed', label: 'عاطل / ماكثة بالبيت', sub: 'شهادة عدم العمل مطبوعة بالحاسوب' },
-    { id: 'mesrs', label: 'عامل بقطاع التعليم العالي', sub: 'شهادة عمل سارية (MESRS/ONOU)' },
-    { id: 'farmer', label: 'فلاح', sub: 'بطاقة الفلاح + وثيقة الدخل' },
-    { id: 'abroad', label: 'عامل / مقيم بالخارج', sub: 'تصريح دخل قنصلي / كشف راتب' }
+    { id: 'mesrs', label: 'عامل بقطاع التعليم العالي', sub: 'شهادة عمل سارية (MESRS / ONOU)' },
+    { id: 'farmer', label: 'فلاح', sub: 'بطاقة الفلاح + تصريح الدخل + مستخرج الجداول' },
+    { id: 'abroad', label: 'عامل / مقيم بالخارج', sub: 'تصريح دخل قنصلي / كشف راتب بالخارج' }
   ];
 
   const SPOUSE_JOBS = [
@@ -27,8 +29,11 @@
     trash: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
     check: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
     share: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    shareSm: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    external: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
     back: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
-    edit: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>'
+    edit: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+    folder: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>'
   };
 
   function detectStudentOver28() {
@@ -52,47 +57,55 @@
 
   function defaultWizardAnswers() {
     return {
-      studentType: 'new',       // 'new' | 'returning' | 'transfer' | 'appeal'
-      bacMode: 'regular',       // 'regular' | 'free' (for new students)
+      studentType: 'new',          // 'new' | 'returning' | 'transfer' | 'appeal'
+      bacMode: 'regular',          // 'regular' | 'free' (for new students)
       over28: detectStudentOver28(),
       married: false,
       hasIncomeOrAnem: false,
       bornAbroad: false,
-      spouseJob: 'unemployed',  // used when married === true
+      spouseJob: 'unemployed',     // used when married === true
       parentsStatus: 'both_alive', // 'both_alive' | 'divorced' | 'father_deceased' | 'mother_deceased' | 'both_deceased'
-      custodian: 'mother',      // 'mother' | 'father' (when divorced)
+      custodian: 'mother',         // 'mother' | 'father' (when divorced)
       fatherJob: 'salaried',
       motherJob: 'unemployed'
     };
   }
 
   const builderState = {
-    mode: 'wizard',       // 'wizard' | 'builder'
+    mode: 'wizard',       // 'wizard' | 'builder' | 'done'
     step: 1,              // 1..4 inside wizard
     answers: defaultWizardAnswers(),
     answersInitialized: false,
     pages: [],            // [{ id, slotId, group, label, dataUrl, rotateDeg, origW, origH }]
-    sizePreset: '1mb',    // '1mb' | '2mb'
-    exportScope: 'all',   // 'all' | 'income_only'
+    sizePreset: '1mb',    // '1mb' | '2mb' per PDF
     enhanceDoc: true,
-    fileName: '',
     generating: false,
-    lastPdfSizeBytes: 0,
-    lastPdfPageCount: 0,
+    generatingText: '',
+    exportedFiles: [],    // [{ slotId, label, portalLabel, fileName, pageCount, sizeBytes, pdfBytes, cacheUri, savedToDocuments }]
     pendingSlotId: 'extra',
     pendingSlotGroup: 'other',
-    pendingSlotLabel: 'وثيقة إضافية'
+    pendingSlotLabel: 'وثائق إضافية'
   };
 
-  // ====== Rules Engine: Official Algerian ONOU / E-MINHA Dossier Computation ======
+  // ====== Rules Engine: Official Algerian PROGRES / E-MINHA Dossier Mapping ======
+  function roleMeta(prefixId) {
+    if (prefixId === 'father') return { frOf: 'du père', fileSuffix: 'du_pere' };
+    if (prefixId === 'mother') return { frOf: 'de la mère', fileSuffix: 'de_la_mere' };
+    return { frOf: 'du conjoint', fileSuffix: 'du_conjoint' };
+  }
+
   function docsForPersonJob(jobId, personRoleLabel, prefixId) {
     const out = [];
+    const rm = roleMeta(prefixId);
+
     if (jobId === 'salaried') {
       out.push({
         id: `${prefixId}_salary`,
         group: 'income',
         label: `كشف الراتب السنوي (${personRoleLabel})`,
-        hint: 'Relevé des émoluments من مؤسسة العمل',
+        portalLabel: `Fiche de paie annuelle ${rm.frOf}`,
+        pdfName: `Fiche_de_paie_annuelle_${rm.fileSuffix}.pdf`,
+        hint: 'Relevé des émoluments من مؤسسة العمل (يمكن دمج أكثر من صفحة)',
         required: true
       });
     } else if (jobId === 'merchant') {
@@ -100,21 +113,36 @@
         id: `${prefixId}_c20`,
         group: 'income',
         label: `تصريح الدخل الصافي السنوي C20 (${personRoleLabel})`,
-        hint: 'من مفتشية الضرائب (مصفّى وحديث)',
+        portalLabel: `Attestation de revenus ${rm.frOf} (originale C20)`,
+        pdfName: `Attestation_de_revenus_${rm.fileSuffix}_C20.pdf`,
+        hint: 'النسخة الأصلية C20 من مفتشية الضرائب',
+        required: true
+      });
+      out.push({
+        id: `${prefixId}_role`,
+        group: 'income',
+        label: `مستخرج الجداول الضريبية (${personRoleLabel})`,
+        portalLabel: `Extrait de rôle ${rm.frOf}`,
+        pdfName: `Extrait_de_role_${rm.fileSuffix}.pdf`,
+        hint: 'خانة منفصلة في منحتي — مستخرج الجداول مصفّى من الضرائب',
         required: true
       });
       out.push({
         id: `${prefixId}_rc`,
         group: 'income',
         label: `نسخة السجل التجاري / بطاقة الحرفي (${personRoleLabel})`,
-        hint: 'احتياطي حسب المديرية الولائية',
+        portalLabel: `Registre de commerce / Carte artisan ${rm.frOf}`,
+        pdfName: `Registre_commerce_ou_artisan_${rm.fileSuffix}.pdf`,
+        hint: 'احتياطي إذا طلبته المديرية الولائية',
         required: false
       });
     } else if (jobId === 'retired') {
       out.push({
         id: `${prefixId}_pension`,
         group: 'income',
-        label: `كشف المعاش السنوي (${personRoleLabel})`,
+        label: `كشف المعاش السنوي للتقاعد (${personRoleLabel})`,
+        portalLabel: `Extrait de relevé de revenus annuel (CNR) ${rm.frOf}`,
+        pdfName: `Extrait_releve_revenus_annuel_CNR_${rm.fileSuffix}.pdf`,
         hint: 'من الصندوق الوطني للتقاعد CNR أو CASNOS أو التقاعد العسكري',
         required: true
       });
@@ -123,38 +151,62 @@
         id: `${prefixId}_nonwork`,
         group: 'income',
         label: `شهادة عدم العمل مطبوعة بالحاسوب (${personRoleLabel})`,
-        hint: 'من البلدية — تُرفض الشهادة المكتوبة بخط اليد!',
+        portalLabel: `Attestation non activité ${rm.frOf}`,
+        pdfName: `Attestation_non_activite_${rm.fileSuffix}.pdf`,
+        hint: 'من البلدية — يجب أن تكون مطبوعة بالحاسوب (تُرفض المكتوبة بخط اليد)',
         required: true
       });
       out.push({
         id: `${prefixId}_nonaffil`,
         group: 'income',
-        label: `شهادة عدم الانتساب CNAS/CASNOS أو عدم الخضوع للضريبة (${personRoleLabel})`,
-        hint: 'احتياطي (بعض المديريات تطلبها في الطعون أو التحقق)',
+        label: `شهادة عدم الانتساب CNAS/CASNOS (${personRoleLabel})`,
+        portalLabel: `Attestation non affiliation CNAS/CASNOS ${rm.frOf}`,
+        pdfName: `Attestation_non_affiliation_${rm.fileSuffix}.pdf`,
+        hint: 'احتياطي (تُطلب أحياناً عند التحقق أو في الطعون)',
         required: false
       });
     } else if (jobId === 'mesrs') {
+      const isSpouse = prefixId === 'spouse';
       out.push({
-        id: `${prefixId}_mesrs_work`,
+        id: isSpouse ? 'spouse_mesrs_work' : 'parent_mesrs_work',
         group: 'income',
         label: `شهادة عمل بقطاع التعليم العالي (${personRoleLabel})`,
-        hint: 'سارية المفعول من المؤسسة الجامعية أو المديرية',
+        portalLabel: isSpouse
+          ? 'Attestation de travail du conjoint (MESRS)'
+          : "Attestation de travail de l'un des parents",
+        pdfName: isSpouse
+          ? 'Attestation_de_travail_conjoint_MESRS.pdf'
+          : 'Attestation_de_travail_de_l_un_des_parents.pdf',
+        hint: 'شهادة عمل سارية المفعول من المؤسسة الجامعية أو المديرية',
         required: true
       });
     } else if (jobId === 'farmer') {
       out.push({
-        id: `${prefixId}_farmer_card`,
+        id: `${prefixId}_farmer_c20`,
         group: 'income',
-        label: `بطاقة الفلاح + وثيقة الدخل C20 (${personRoleLabel})`,
-        hint: 'من الغرفة الفلاحية ومفتشية الضرائب',
+        label: `تصريح الدخل + بطاقة الفلاح (${personRoleLabel})`,
+        portalLabel: `Attestation de revenus ${rm.frOf} (C20 / Carte fellah)`,
+        pdfName: `Attestation_de_revenus_fellah_${rm.fileSuffix}.pdf`,
+        hint: 'يمكنك إرفاق صورة بطاقة الفلاح مع تصريح الدخل في نفس ملف PDF',
+        required: true
+      });
+      out.push({
+        id: `${prefixId}_role`,
+        group: 'income',
+        label: `مستخرج الجداول الضريبية (${personRoleLabel})`,
+        portalLabel: `Extrait de rôle ${rm.frOf}`,
+        pdfName: `Extrait_de_role_${rm.fileSuffix}.pdf`,
+        hint: 'مستخرج الجداول من مفتشية الضرائب',
         required: true
       });
     } else if (jobId === 'abroad') {
       out.push({
         id: `${prefixId}_abroad`,
         group: 'income',
-        label: `تصريح بالدخل من القنصلية أو كشف راتب بالخارج (${personRoleLabel})`,
-        hint: 'مرفق بنسخة من بطاقة الإقامة بالخارج',
+        label: `تصريح الدخل القنصلي / كشف راتب بالخارج (${personRoleLabel})`,
+        portalLabel: `Déclaration de revenus à l'étranger ${rm.frOf}`,
+        pdfName: `Declaration_revenus_etranger_${rm.fileSuffix}.pdf`,
+        hint: 'يمكنك إرفاق تصريح الدخل مع بطاقة الإقامة في نفس ملف PDF',
         required: true
       });
     } else if (jobId === 'student') {
@@ -162,6 +214,8 @@
         id: `${prefixId}_student_cert`,
         group: 'income',
         label: `شهادة التسجيل الجامعي (${personRoleLabel})`,
+        portalLabel: "Certificat d'inscription du conjoint",
+        pdfName: 'Certificat_inscription_du_conjoint.pdf',
         hint: 'تُثبت أن الزوج(ة) طالب(ة) أيضاً ولا يتقاضى أجراً',
         required: true
       });
@@ -189,43 +243,62 @@
       });
     }
 
-    // 2. Base student documents by registration status
+    // 2. Student / Base documents (always include CCP + Bac clearly)
     if (ans.studentType === 'new') {
       docs.push({
         id: 'ccp',
         group: 'base',
-        label: 'صك بريدي مشطوب (Chèque CCP barré)',
-        hint: 'باسم الطالب شخصياً حصراً (أو وصل فتح حساب CCP باسم الطالب)',
+        label: 'صك بريدي مشطوب باسم الطالب',
+        portalLabel: 'Copie chèque barré',
+        pdfName: 'Copie_cheque_barre.pdf',
+        hint: 'صورة واضحة لصك CCP مشطوب باسم الطالب شخصياً (ملف PDF مستقل)',
         required: true
       });
       docs.push({
-        id: 'bac_notes',
+        id: 'bac_diploma',
         group: 'base',
-        label: 'كشف نقاط شهادة البكالوريا',
-        hint: 'نسخة واضحة من كشف النقاط الأصلي',
+        label: 'شهادة أو كشف نقاط البكالوريا',
+        portalLabel: 'Diplôme ou Relevé de notes du Bac',
+        pdfName: 'Copie_Bac_Releve_Notes.pdf',
+        hint: 'صورة واضحة لشهادة البكالوريا / كشف النقاط الأصلي',
         required: true
       });
       docs.push({
         id: 'enrol_cert',
         group: 'base',
         label: 'شهادة التسجيل الجامعي للسنة الجارية',
+        portalLabel: "Certificat d'inscription",
+        pdfName: 'Certificat_inscription.pdf',
         hint: 'بعد تأكيد التسجيل ودفع الحقوق في PROGRES',
         required: true
       });
       if (ans.bacMode === 'free') {
         docs.push({
+          id: 'cnas_free',
+          group: 'base',
+          label: 'شهادة عدم الانتساب CNAS (مترشح حر)',
+          portalLabel: 'Attestation non affiliation CNAS (candidat libre)',
+          pdfName: 'Attestation_non_affiliation_CNAS_candidat_libre.pdf',
+          hint: 'تُستخرج من elhanaa.cnas.dz (ويمكن إرفاق CASNOS معها في نفس الـ PDF)',
+          required: true
+        });
+        docs.push({
           id: 'free_honor',
           group: 'base',
           label: 'تصريح شرفي مصادق عليه (مترشح حر)',
+          portalLabel: "Déclaration sur l'honneur (candidat libre)",
+          pdfName: 'Declaration_honneur_candidat_libre.pdf',
           hint: 'يثبت عدم الحصول على بكالوريا سابقة كمتمدرس أو التصريح بها',
           required: true
         });
         docs.push({
-          id: 'student_nonaffil',
+          id: 'casnos_free',
           group: 'base',
-          label: 'شهادة عدم الانتساب للطالب (CNAS + CASNOS)',
-          hint: 'تُستخرج إلكترونياً من elhanaa.cnas.dz و damancom.casnos.dz',
-          required: true
+          label: 'شهادة عدم الانتساب CASNOS (مترشح حر)',
+          portalLabel: 'Attestation non affiliation CASNOS (candidat libre)',
+          pdfName: 'Attestation_non_affiliation_CASNOS_candidat_libre.pdf',
+          hint: 'اختياري — تُطلب في بعض المديريات الولائية (damancom.casnos.dz)',
+          required: false
         });
       }
     } else if (ans.studentType === 'returning') {
@@ -233,6 +306,8 @@
         id: 'enrol_cert',
         group: 'base',
         label: 'شهادة التسجيل / إعادة التسجيل للسنة الجارية',
+        portalLabel: "Certificat d'inscription",
+        pdfName: 'Certificat_inscription.pdf',
         hint: 'الشهادة المدرسية الجديدة بعد تأكيد التسجيل البيداغوجي',
         required: true
       });
@@ -240,63 +315,106 @@
         id: 'prev_success',
         group: 'base',
         label: 'شهادة النجاح / كشف نقاط السنة الماضية',
+        portalLabel: 'Certificat de réussite / Relevé de notes',
+        pdfName: 'Certificat_reussite_annee_precedente.pdf',
         hint: 'مطلوبة خاصةً عند الانتقال للماستر 1 أو بعد سنة إعادة',
         required: true
       });
       docs.push({
         id: 'ccp',
         group: 'base',
-        label: 'صك بريدي مشطوب (CCP) باسم الطالب',
-        hint: 'مطلوب فقط إذا غيّرت حسابك البريدي أو عند الانتقال لطور جديد',
+        label: 'صك بريدي مشطوب باسم الطالب',
+        portalLabel: 'Copie chèque barré',
+        pdfName: 'Copie_cheque_barre.pdf',
+        hint: 'اختياري — أرفقه إذا غيّرت حسابك البريدي أو عند الانتقال للماستر',
+        required: false
+      });
+      docs.push({
+        id: 'bac_diploma',
+        group: 'base',
+        label: 'شهادة أو كشف نقاط البكالوريا',
+        portalLabel: 'Diplôme ou Relevé de notes du Bac',
+        pdfName: 'Copie_Bac_Releve_Notes.pdf',
+        hint: 'اختياري — يُطلب أحياناً عند إعادة تكوين الملف أو الانتقال لطور جديد',
         required: false
       });
     } else if (ans.studentType === 'transfer') {
       docs.push({
-        id: 'transfer_req',
+        id: 'ccp',
         group: 'base',
-        label: 'طلب خطي لتحويل ملف المنحة',
-        hint: 'موجّه إلى مصلحة المنح بمديرية الخدمات الجامعية الجديدة',
+        label: 'صك بريدي مشطوب باسم الطالب',
+        portalLabel: 'Copie chèque barré',
+        pdfName: 'Copie_cheque_barre.pdf',
+        hint: 'لتفادي أي تأخر في صب المنحة بعد التحويل',
         required: true
       });
       docs.push({
         id: 'enrol_cert',
         group: 'base',
         label: 'شهادة التسجيل بالمؤسسة الجامعية الجديدة',
+        portalLabel: "Certificat d'inscription",
+        pdfName: 'Certificat_inscription.pdf',
         hint: 'نسخة مصادق عليها أو مستخرجة من PROGRES',
         required: true
       });
       docs.push({
-        id: 'ccp',
+        id: 'transfer_req',
         group: 'base',
-        label: 'صك بريدي مشطوب (CCP) باسم الطالب',
-        hint: 'لتفادي أي تأخر في صب المنحة بعد التحويل',
+        label: 'طلب خطي لتحويل ملف المنحة',
+        portalLabel: 'Demande de transfert de bourse',
+        pdfName: 'Demande_transfert_bourse.pdf',
+        hint: 'موجّه إلى مصلحة المنح بمديرية الخدمات الجامعية الجديدة',
         required: true
+      });
+      docs.push({
+        id: 'bac_diploma',
+        group: 'base',
+        label: 'شهادة أو كشف نقاط البكالوريا',
+        portalLabel: 'Diplôme ou Relevé de notes du Bac',
+        pdfName: 'Copie_Bac_Releve_Notes.pdf',
+        hint: 'اختياري — احتياطي لملف التحويل في بعض الولايات',
+        required: false
       });
     } else if (ans.studentType === 'appeal') {
       docs.push({
         id: 'appeal_reason',
         group: 'base',
-        label: 'الوثيقة المصحّحة سبب الرفض في E-MINHA',
+        label: 'الوثيقة المصحّحة سبب الرفض في منحتي',
+        portalLabel: 'Document corrigé (Recours E-MINHA)',
+        pdfName: 'Document_corrige_Recours.pdf',
         hint: 'راجع سبب الرفض في «طلباتي» وارفع الوثيقة الصحيحة بوضوح',
         required: true
       });
       docs.push({
         id: 'ccp',
         group: 'base',
-        label: 'صك بريدي مشطوب (CCP) باسم الطالب',
-        hint: 'أرفقه إذا كان سبب الرفض مرتبطاً برقم الحساب البريدي',
+        label: 'صك بريدي مشطوب باسم الطالب',
+        portalLabel: 'Copie chèque barré',
+        pdfName: 'Copie_cheque_barre.pdf',
+        hint: 'اختياري — أرفقه إذا كان سبب الرفض مرتبطاً بالحساب البريدي',
+        required: false
+      });
+      docs.push({
+        id: 'bac_diploma',
+        group: 'base',
+        label: 'شهادة أو كشف نقاط البكالوريا',
+        portalLabel: 'Diplôme ou Relevé de notes du Bac',
+        pdfName: 'Copie_Bac_Releve_Notes.pdf',
+        hint: 'اختياري — أرفقها إذا طُلبت في الطعن',
         required: false
       });
     }
 
     // Extra student-level docs
     if (ans.over28) {
-      if (!docs.some(d => d.id === 'student_nonaffil')) {
+      if (!docs.some(d => d.id === 'cnas_free')) {
         docs.push({
-          id: 'student_nonaffil',
+          id: 'student_cnas',
           group: 'base',
-          label: 'شهادة عدم الانتساب للطالب (CNAS + CASNOS)',
-          hint: 'مطلوبة للطلبة فوق 28 سنة لإثبات عدم ممارسة عمل مأجور',
+          label: 'شهادة عدم الانتساب للطالب (CNAS / CASNOS)',
+          portalLabel: 'Attestation non affiliation CNAS (étudiant)',
+          pdfName: 'Attestation_non_affiliation_CNAS_etudiant.pdf',
+          hint: 'مطلوبة للطلبة فوق 28 سنة (يمكن جمع CNAS و CASNOS في نفس الملف)',
           required: true
         });
       }
@@ -304,6 +422,8 @@
         id: 'student_nonwork',
         group: 'base',
         label: 'شهادة عدم العمل للطالب (مطبوعة بالحاسوب)',
+        portalLabel: "Attestation non activité de l'étudiant",
+        pdfName: 'Attestation_non_activite_etudiant.pdf',
         hint: 'من البلدية — تُثبت عدم وجود دخل خاص للطالب',
         required: true
       });
@@ -314,17 +434,21 @@
         id: 'nationality',
         group: 'base',
         label: 'شهادة الجنسية الجزائرية',
+        portalLabel: 'Certificat de nationalité algérienne',
+        pdfName: 'Certificat_nationalite.pdf',
         hint: 'مطلوبة للمولودين بالخارج أو لأبوين مولودين بالخارج',
         required: true
       });
     }
 
-    // 3. Family & Income documents
+    // 3. Family & Income documents (matching official E-MINHA upload form)
     if (ans.married) {
       docs.push({
         id: 'marriage_cert',
         group: 'income',
         label: 'نسخة من عقد الزواج (أو الدفتر العائلي)',
+        portalLabel: 'Acte de mariage',
+        pdfName: 'Acte_de_mariage.pdf',
         hint: 'تثبت الحالة العائلية للطالب المتزوج/المتزوجة',
         required: true
       });
@@ -341,6 +465,8 @@
         id: 'father_death',
         group: 'income',
         label: 'شهادة وفاة الأب',
+        portalLabel: 'Acte de décès du père',
+        pdfName: 'Acte_de_deces_du_pere.pdf',
         hint: 'من البلدية',
         required: true
       });
@@ -348,6 +474,8 @@
         id: 'mother_death',
         group: 'income',
         label: 'شهادة وفاة الأم',
+        portalLabel: 'Acte de décès de la mère',
+        pdfName: 'Acte_de_deces_de_la_mere.pdf',
         hint: 'من البلدية',
         required: true
       });
@@ -361,7 +489,9 @@
         id: 'divorce_judgment',
         group: 'income',
         label: 'نسخة من الحكم القضائي للطلاق (يبيّن الحاضن)',
-        hint: 'من المحكمة — تُقبل وثيقة دخل الولي الحاضن فقط',
+        portalLabel: 'Copie de jugement',
+        pdfName: 'Copie_de_jugement.pdf',
+        hint: 'يمكنك إضافة كل صفحات الحكم معاً لتُدمج تلقائياً في ملف PDF واحد',
         required: true
       });
       const isMom = ans.custodian === 'mother';
@@ -373,6 +503,8 @@
         id: 'father_death',
         group: 'income',
         label: 'شهادة وفاة الأب',
+        portalLabel: 'Acte de décès du père',
+        pdfName: 'Acte_de_deces_du_pere.pdf',
         hint: 'من البلدية',
         required: true
       });
@@ -382,6 +514,8 @@
         id: 'mother_death',
         group: 'income',
         label: 'شهادة وفاة الأم',
+        portalLabel: 'Acte de décès de la mère',
+        pdfName: 'Acte_de_deces_de_la_mere.pdf',
         hint: 'من البلدية',
         required: true
       });
@@ -393,21 +527,19 @@
         alerts.push({
           tone: 'ok',
           title: 'أبناء عمال قطاع التعليم العالي',
-          text: 'يكفي تقديم شهادة عمل سارية المفعول للولي العامل بقطاع التعليم العالي (MESRS/ONOU)، وتُعفى عادةً من باقي وثائق الدخل الأخرى.'
+          text: 'يكفي تقديم شهادة عمل سارية المفعول لأحد الوالدين العامل بقطاع التعليم العالي (MESRS/ONOU) في خانة Attestation de travail de l\'un des parents.'
         });
-        if (ans.fatherJob === 'mesrs') {
-          docs.push(...docsForPersonJob('mesrs', 'الأب', 'father'));
-        }
-        if (ans.motherJob === 'mesrs') {
-          docs.push(...docsForPersonJob('mesrs', 'الأم', 'mother'));
-        }
+        const mesrsRole = (ans.fatherJob === 'mesrs' && ans.motherJob === 'mesrs')
+          ? 'الأب أو الأم'
+          : (ans.fatherJob === 'mesrs' ? 'الأب' : 'الأم');
+        docs.push(...docsForPersonJob('mesrs', mesrsRole, ans.fatherJob === 'mesrs' ? 'father' : 'mother'));
       } else {
         docs.push(...docsForPersonJob(ans.fatherJob, 'الأب', 'father'));
         docs.push(...docsForPersonJob(ans.motherJob, 'الأم', 'mother'));
       }
     }
 
-    // Always add a helpful reminder about the 2026 official income ceiling unless orphan/MESRS
+    // Helpful 2026 ceiling note unless danger/ok already shown
     if (!alerts.some(a => a.tone === 'danger' || a.tone === 'ok')) {
       alerts.push({
         tone: 'info',
@@ -419,24 +551,17 @@
     return { docs, alerts };
   }
 
-  function getDefaultFileName(scope = 'all') {
-    const info = typeof App.getStudentDisplay === 'function' ? App.getStudentDisplay() : {};
-    const mat = String(info.matricule || '').replace(/[^a-zA-Z0-9_-]/g, '');
-    const prefix = scope === 'income_only' ? 'Revenus_Bourse' : 'Dossier_Bourse';
-    return mat ? `${prefix}_${mat}.pdf` : `${prefix}.pdf`;
-  }
-
-  function sanitizePdfFileName(raw) {
-    let name = String(raw || '').trim().replace(/[\\/:*?"<>|]+/g, '_');
-    if (!name) name = getDefaultFileName(builderState.exportScope);
-    if (!/\.pdf$/i.test(name)) name += '.pdf';
-    return name;
-  }
-
   function formatBytesAr(bytes) {
     if (!bytes || bytes <= 0) return '0 KB';
     if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function sanitizePdfFileName(raw) {
+    let name = String(raw || '').trim().replace(/[\\/:*?"<>|]+/g, '_');
+    if (!name) name = 'Document_Bourse.pdf';
+    if (!/\.pdf$/i.test(name)) name += '.pdf';
+    return name;
   }
 
   // ====== Pure-JS Zero-Dependency Standards-Compliant PDF 1.4 Generator ======
@@ -621,13 +746,6 @@
     };
   }
 
-  function getPagesForCurrentScope() {
-    if (builderState.exportScope === 'income_only') {
-      return builderState.pages.filter(p => p.group === 'income');
-    }
-    return builderState.pages;
-  }
-
   async function buildOptimizedPdf(pagesToExport) {
     const targetBytes = builderState.sizePreset === '2mb'
       ? Math.floor(1.92 * 1024 * 1024)
@@ -668,79 +786,169 @@
     return pdfBytes;
   }
 
-  async function saveOrSharePdf(pdfBytes, fileName) {
-    const { showToast } = App;
-    const base64Data = uint8ArrayToBase64(pdfBytes);
-    const cap = global.Capacitor;
-    const plugins = cap && cap.Plugins;
-
-    if (plugins && plugins.Filesystem && typeof plugins.Filesystem.writeFile === 'function') {
-      try {
-        try {
-          await plugins.Filesystem.writeFile({
-            path: `Progress-Plus/${fileName}`,
-            data: base64Data,
-            directory: 'DOCUMENTS',
-            recursive: true
-          });
-        } catch (_) {}
-
-        const cacheRes = await plugins.Filesystem.writeFile({
-          path: fileName,
-          data: base64Data,
-          directory: 'CACHE'
-        });
-        const fileUri = cacheRes && cacheRes.uri;
-        if (fileUri && plugins.Share && typeof plugins.Share.share === 'function') {
-          await plugins.Share.share({
-            title: fileName,
-            text: 'ملف المنحة الجامعية PDF — Progress Plus',
-            files: [fileUri],
-            dialogTitle: 'حفظ أو مشاركة ملف PDF'
-          });
-          showToast(`تم تجهيز الملف (${formatBytesAr(pdfBytes.length)}) وحفظه في المستندات`, 'ok');
-          return;
-        }
-        showToast(`تم حفظ الملف في Documents/Progress-Plus (${formatBytesAr(pdfBytes.length)})`, 'ok');
-        return;
-      } catch (err) {
-        const msg = String((err && err.message) || '');
-        if (/cancel/i.test(msg)) {
-          showToast(`تم حفظ الملف في المستندات (${formatBytesAr(pdfBytes.length)})`, 'ok');
-          return;
-        }
-      }
-    }
-
+  function downloadPdfInBrowser(pdfBytes, fileName) {
     const blob = new Blob([pdfBytes], { type: 'application/pdf' });
     const url = URL.createObjectURL(blob);
-    try {
-      const file = new File([blob], fileName, { type: 'application/pdf' });
-      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: fileName });
-        showToast(`تمت مشاركة ملف PDF (${formatBytesAr(pdfBytes.length)})`, 'ok');
-        URL.revokeObjectURL(url);
-        return;
-      }
-    } catch (_) {}
-
     const a = document.createElement('a');
     a.href = url;
     a.download = fileName;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-    showToast(`تم تنزيل ${fileName} (${formatBytesAr(pdfBytes.length)})`, 'ok');
+    setTimeout(() => URL.revokeObjectURL(url), 6000);
   }
 
-  // ====== Interactive Wizard + Dossier Builder Rendering ======
+  async function saveSinglePdfToDevice(pdfBytes, fileName) {
+    const cap = global.Capacitor;
+    const plugins = cap && cap.Plugins;
+    let savedToDocuments = false;
+    let cacheUri = '';
+
+    if (plugins && plugins.Filesystem && typeof plugins.Filesystem.writeFile === 'function') {
+      const base64Data = uint8ArrayToBase64(pdfBytes);
+      try {
+        await plugins.Filesystem.writeFile({
+          path: `${EXPORT_FOLDER_REL}/${fileName}`,
+          data: base64Data,
+          directory: 'DOCUMENTS',
+          recursive: true
+        });
+        savedToDocuments = true;
+      } catch (_) {}
+
+      try {
+        const cacheRes = await plugins.Filesystem.writeFile({
+          path: `bourse/${fileName}`,
+          data: base64Data,
+          directory: 'CACHE',
+          recursive: true
+        });
+        cacheUri = (cacheRes && cacheRes.uri) || '';
+      } catch (_) {}
+    }
+
+    return { savedToDocuments, cacheUri };
+  }
+
+  async function shareSingleExportedPdf(item) {
+    if (!item) return;
+    const { showToast } = App;
+    const cap = global.Capacitor;
+    const plugins = cap && cap.Plugins;
+
+    if (item.cacheUri && plugins && plugins.Share && typeof plugins.Share.share === 'function') {
+      try {
+        await plugins.Share.share({
+          title: item.fileName,
+          text: `${item.portalLabel} — Progress Plus`,
+          files: [item.cacheUri],
+          dialogTitle: `مشاركة ${item.fileName}`
+        });
+        return;
+      } catch (err) {
+        if (/cancel/i.test(String((err && err.message) || ''))) return;
+      }
+    }
+
+    if (item.pdfBytes) {
+      try {
+        const blob = new Blob([item.pdfBytes], { type: 'application/pdf' });
+        const file = new File([blob], item.fileName, { type: 'application/pdf' });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: item.fileName });
+          return;
+        }
+      } catch (_) {}
+      downloadPdfInBrowser(item.pdfBytes, item.fileName);
+      showToast(`تم تنزيل ${item.fileName}`, 'ok');
+    }
+  }
+
+  async function shareAllExportedPdfs() {
+    const files = builderState.exportedFiles || [];
+    if (!files.length) return;
+    const { showToast } = App;
+    const cap = global.Capacitor;
+    const plugins = cap && cap.Plugins;
+
+    const uris = files.map(f => f.cacheUri).filter(Boolean);
+    if (uris.length && plugins && plugins.Share && typeof plugins.Share.share === 'function') {
+      try {
+        await plugins.Share.share({
+          title: 'ملفات المنحة الجامعية PDF',
+          text: `عدد الملفات: ${uris.length} ملفات PDF منفصلة جاهزة لمنصة منحتي`,
+          files: uris,
+          dialogTitle: 'مشاركة جميع ملفات PDF (بدون ZIP)'
+        });
+        return;
+      } catch (err) {
+        if (/cancel/i.test(String((err && err.message) || ''))) return;
+      }
+    }
+
+    // Browser fallback: download each PDF individually (never ZIP)
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      if (f.pdfBytes) {
+        setTimeout(() => downloadPdfInBrowser(f.pdfBytes, f.fileName), i * 260);
+      }
+    }
+    showToast(`جاري تنزيل ${files.length} ملفات PDF منفصلة...`, 'ok');
+  }
+
+  function openEminhaPortal() {
+    try {
+      const win = global.open(EMINHA_PORTAL_URL, '_blank', 'noopener,noreferrer');
+      if (!win) global.location.href = EMINHA_PORTAL_URL;
+    } catch (_) {
+      global.location.href = EMINHA_PORTAL_URL;
+    }
+  }
+
+  // ====== Slot Helpers & Enforcement ======
+  function getPagesForSlot(slotId) {
+    return builderState.pages.filter(p => p.slotId === slotId);
+  }
+
+  function getExportPlan(docs) {
+    const slots = [];
+    docs.forEach(doc => {
+      const pages = getPagesForSlot(doc.id);
+      if (pages.length > 0) {
+        slots.push({
+          slotId: doc.id,
+          label: doc.label,
+          portalLabel: doc.portalLabel,
+          fileName: sanitizePdfFileName(doc.pdfName),
+          required: Boolean(doc.required),
+          pages
+        });
+      }
+    });
+
+    const extraPages = getPagesForSlot('extra');
+    if (extraPages.length > 0) {
+      slots.push({
+        slotId: 'extra',
+        label: 'وثائق إضافية',
+        portalLabel: 'Documents supplémentaires',
+        fileName: 'Documents_supplementaires.pdf',
+        required: false,
+        pages: extraPages
+      });
+    }
+
+    const missingRequired = docs.filter(d => d.required && getPagesForSlot(d.id).length === 0);
+    return { slots, missingRequired };
+  }
+
+  // ====== Interactive Wizard + Per-Slot Builder + Portal Ready View ======
   function triggerFilePicker(slotId, slotGroup, slotLabel) {
     const inp = App.$('bourseFileInput');
     if (!inp) return;
     builderState.pendingSlotId = slotId || 'extra';
     builderState.pendingSlotGroup = slotGroup || 'other';
-    builderState.pendingSlotLabel = slotLabel || 'وثيقة إضافية';
+    builderState.pendingSlotLabel = slotLabel || 'وثائق إضافية';
     inp.value = '';
     inp.click();
   }
@@ -748,13 +956,20 @@
   async function handleFilesSelected(fileList) {
     const files = Array.from(fileList || []).filter(f => f && /^image\//i.test(f.type || 'image/jpeg'));
     if (!files.length) return;
-    const maxTotal = 16;
-    const remaining = maxTotal - builderState.pages.length;
-    if (remaining <= 0) {
-      App.showToast('الحد الأقصى 16 صفحة في ملف واحد', 'danger');
+
+    const maxTotal = 40;
+    const maxPerSlot = 12;
+    const currentSlotCount = getPagesForSlot(builderState.pendingSlotId).length;
+    const remainingTotal = maxTotal - builderState.pages.length;
+    const remainingSlot = maxPerSlot - currentSlotCount;
+    const allowed = Math.min(remainingTotal, remainingSlot);
+
+    if (allowed <= 0) {
+      App.showToast(remainingSlot <= 0 ? 'الحد الأقصى 12 صفحة للوثيقة الواحدة' : 'تم بلوغ الحد الأقصى الإجمالي للصور (40 صورة)', 'danger');
       return;
     }
-    const toProcess = files.slice(0, remaining);
+
+    const toProcess = files.slice(0, allowed);
     for (const file of toProcess) {
       try {
         const rawUrl = await readFileAsDataUrl(file);
@@ -774,7 +989,7 @@
         App.showToast('تعذّر قراءة إحدى الصور المختارة', 'danger');
       }
     }
-    builderState.lastPdfSizeBytes = 0;
+    builderState.exportedFiles = [];
     renderBoursePdfSheet();
   }
 
@@ -950,8 +1165,61 @@
       <div class="hero-row" style="margin-top:16px">
         ${step > 1 ? `<button type="button" class="btn btn-soft" style="flex:0.42" data-action="bourse-wiz-prev">${PDF_ICONS.back}<span>السابق</span></button>` : ''}
         <button type="button" class="btn btn-primary" style="flex:1" data-action="${isLastStep ? 'bourse-wiz-finish' : 'bourse-wiz-next'}">
-          <span>${isLastStep ? 'عرض وثائق ملفي وتجهيز PDF' : 'التالي'}</span>
+          <span>${isLastStep ? 'عرض خانات منحتي وتجهيز PDF' : 'التالي'}</span>
         </button>
+      </div>
+    `;
+  }
+
+  function renderSlotCard(doc) {
+    const { escapeHtml } = App;
+    const slotPages = getPagesForSlot(doc.id);
+    const cnt = slotPages.length;
+    const done = cnt > 0;
+    const badgeHtml = done
+      ? `<span class="tag tag-ok">${cnt} ${cnt === 1 ? 'صفحة' : 'صفحات'} ✓</span>`
+      : (doc.required ? `<span class="tag tag-req">أساسي</span>` : `<span class="tag">اختياري</span>`);
+
+    return `
+      <div class="bourse-slot-card ${done ? 'is-done' : (doc.required ? 'is-missing' : '')}">
+        <button type="button" class="bourse-slot-head" data-action="bourse-pick-slot" data-slot-id="${doc.id}" data-slot-group="${doc.group}" data-slot-label="${escapeHtml(doc.label)}">
+          <span class="bourse-slot-ico">${done ? PDF_ICONS.check : PDF_ICONS.plus}</span>
+          <span class="bourse-slot-copy">
+            <span class="sm bold">${escapeHtml(doc.label)}</span>
+            <span class="bourse-portal-tag ltr">${escapeHtml(doc.portalLabel)}</span>
+            <span class="xs muted">${escapeHtml(doc.hint)}</span>
+          </span>
+          ${badgeHtml}
+        </button>
+
+        <div class="bourse-slot-foot">
+          <span class="bourse-pdf-pill ltr">${escapeHtml(doc.pdfName)}</span>
+          <button type="button" class="btn btn-soft btn-xs" data-action="bourse-pick-slot" data-slot-id="${doc.id}" data-slot-group="${doc.group}" data-slot-label="${escapeHtml(doc.label)}">
+            ${PDF_ICONS.plus}<span>${done ? 'إضافة صفحة أخرى' : 'إرفاق صورة'}</span>
+          </button>
+        </div>
+
+        ${done ? `
+          <div class="bourse-slot-pages">
+            ${slotPages.map((pg, idx) => `
+              <div class="bourse-mini-page">
+                <div class="bourse-mini-thumb-wrap">
+                  <img class="bourse-thumb" src="${pg.dataUrl}" alt="" style="transform:rotate(${pg.rotateDeg}deg)" />
+                  <span class="bourse-page-num">${idx + 1}</span>
+                </div>
+                <div class="bourse-mini-meta">
+                  <span class="xs bold">صفحة ${idx + 1} من ${cnt}${pg.rotateDeg ? ` • ${pg.rotateDeg}°` : ''}</span>
+                  <div class="bourse-page-actions">
+                    <button type="button" class="btn btn-soft btn-xs" data-action="bourse-rotate" data-id="${pg.id}" aria-label="تدوير 90 درجة">${PDF_ICONS.rotate}</button>
+                    ${cnt > 1 ? `<button type="button" class="btn btn-soft btn-xs" data-action="bourse-move-up" data-id="${pg.id}" ${idx === 0 ? 'disabled' : ''} aria-label="تقديم">${PDF_ICONS.up}</button>` : ''}
+                    ${cnt > 1 ? `<button type="button" class="btn btn-soft btn-xs" data-action="bourse-move-down" data-id="${pg.id}" ${idx === cnt - 1 ? 'disabled' : ''} aria-label="تأخير">${PDF_ICONS.down}</button>` : ''}
+                    <button type="button" class="btn btn-danger-soft btn-xs" data-action="bourse-del-page" data-id="${pg.id}" aria-label="حذف">${PDF_ICONS.trash}</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
       </div>
     `;
   }
@@ -959,24 +1227,37 @@
   function renderBuilderHtml() {
     const { escapeHtml } = App;
     const { docs, alerts } = computePersonalizedDossier(builderState.answers);
-    const activePages = getPagesForCurrentScope();
-    const totalPages = builderState.pages.length;
-    const incomePagesCount = builderState.pages.filter(p => p.group === 'income').length;
-
-    if (!builderState.fileName) builderState.fileName = getDefaultFileName(builderState.exportScope);
-
-    const slotCounts = {};
-    builderState.pages.forEach(p => { slotCounts[p.slotId] = (slotCounts[p.slotId] || 0) + 1; });
-
     const requiredDocs = docs.filter(d => d.required);
     const optionalDocs = docs.filter(d => !d.required);
-    const reqCompleted = requiredDocs.filter(d => (slotCounts[d.id] || 0) > 0).length;
-    const limitLabel = builderState.sizePreset === '2mb' ? '≤ 2 MB' : '≤ 1 MB';
+    const { slots: exportSlots, missingRequired } = getExportPlan(docs);
+
+    const reqCompleted = requiredDocs.length - missingRequired.length;
+    const allRequiredDone = missingRequired.length === 0;
+    const extraSlot = {
+      id: 'extra',
+      group: 'other',
+      label: 'وثائق إضافية أخرى',
+      portalLabel: 'Documents supplémentaires',
+      pdfName: 'Documents_supplementaires.pdf',
+      hint: 'اختياري — أي وثيقة إضافية تطلبها مديرية ولايتك (تُدمج معاً في PDF مستقل)',
+      required: false
+    };
+
+    const canExport = allRequiredDone && exportSlots.length > 0 && !builderState.generating;
+    const btnLabel = builderState.generating
+      ? (builderState.generatingText || 'جاري إنشاء وحفظ ملفات PDF...')
+      : (!allRequiredDone
+          ? `أكمل الوثائق الأساسية أولاً (${reqCompleted}/${requiredDocs.length})`
+          : `إنشاء وحفظ ${exportSlots.length} ${exportSlots.length === 1 ? 'ملف PDF' : 'ملفات PDF منفصلة'}`);
 
     return `
       <div class="hero-row" style="margin-bottom:8px">
-        <div class="sheet-title" style="margin:0;text-align:right">ملفك المخصّص (PDF)</div>
+        <div class="sheet-title" style="margin:0;text-align:right">خانات ملف منحتي (PDF)</div>
         <button type="button" class="btn btn-soft btn-xs" data-action="bourse-edit-quiz">${PDF_ICONS.edit}<span>تعديل الإجابات</span></button>
+      </div>
+
+      <div class="bourse-note-strip">
+        كل خانة تُصدَّر في <strong>ملف PDF مستقل</strong> مسمّى باسمها في موقع منحتي (بدون ZIP). يمكنك وضع صورة واحدة أو عدة صور داخل نفس الخانة لتُدمج معاً.
       </div>
 
       ${alerts.map(al => `
@@ -988,95 +1269,32 @@
 
       <div class="settings-section">
         <div class="hero-row" style="margin-bottom:8px">
-          <div class="settings-sec-title" style="margin:0">1. الوثائق المطلوبة لحالتك (${reqCompleted}/${requiredDocs.length})</div>
-          ${reqCompleted === requiredDocs.length && requiredDocs.length ? `<span class="tag tag-ok">مكتمل ✓</span>` : ''}
+          <div class="settings-sec-title" style="margin:0">1. الخانات الأساسية المطلوبة (${reqCompleted}/${requiredDocs.length})</div>
+          ${allRequiredDone && requiredDocs.length
+            ? `<span class="tag tag-ok">مكتملة ✓</span>`
+            : `<span class="tag tag-req">متبقي ${missingRequired.length}</span>`}
         </div>
         <div class="bourse-checklist">
-          ${requiredDocs.map(doc => {
-            const cnt = slotCounts[doc.id] || 0;
-            const done = cnt > 0;
-            return `
-              <button type="button" class="bourse-slot ${done ? 'is-done' : ''}" data-action="bourse-pick-slot" data-slot-id="${doc.id}" data-slot-group="${doc.group}" data-slot-label="${escapeHtml(doc.label)}">
-                <span class="bourse-slot-ico">${done ? PDF_ICONS.check : PDF_ICONS.plus}</span>
-                <span class="bourse-slot-copy">
-                  <span class="sm bold">${escapeHtml(doc.label)}</span>
-                  <span class="xs muted">${escapeHtml(doc.hint)}</span>
-                </span>
-                ${done ? `<span class="tag tag-ok">${cnt}</span>` : `<span class="tag">إضافة</span>`}
-              </button>
-            `;
-          }).join('')}
+          ${requiredDocs.map(renderSlotCard).join('')}
         </div>
-
-        ${optionalDocs.length ? `
-          <div class="settings-sec-title" style="margin-top:12px">وثائق احتياطية / اختيارية</div>
-          <div class="bourse-checklist">
-            ${optionalDocs.map(doc => {
-              const cnt = slotCounts[doc.id] || 0;
-              const done = cnt > 0;
-              return `
-                <button type="button" class="bourse-slot ${done ? 'is-done' : ''}" data-action="bourse-pick-slot" data-slot-id="${doc.id}" data-slot-group="${doc.group}" data-slot-label="${escapeHtml(doc.label)}">
-                  <span class="bourse-slot-ico">${done ? PDF_ICONS.check : PDF_ICONS.plus}</span>
-                  <span class="bourse-slot-copy">
-                    <span class="sm bold">${escapeHtml(doc.label)}</span>
-                    <span class="xs muted">${escapeHtml(doc.hint)}</span>
-                  </span>
-                  ${done ? `<span class="tag tag-ok">${cnt}</span>` : `<span class="tag">اختياري</span>`}
-                </button>
-              `;
-            }).join('')}
-          </div>
-        ` : ''}
-
-        <button type="button" class="btn btn-soft btn-sm" style="margin-top:8px" data-action="bourse-pick-slot" data-slot-id="extra" data-slot-group="other" data-slot-label="وثيقة إضافية">
-          ${PDF_ICONS.plus}<span>إضافة وثيقة أخرى (أو عدة صور دفعة واحدة)</span>
-        </button>
       </div>
 
-      ${totalPages ? `
-        <div class="settings-section">
-          <div class="hero-row" style="margin-bottom:8px">
-            <div class="settings-sec-title" style="margin:0">2. صفحات الملف (${totalPages})</div>
-            <button type="button" class="btn btn-danger-soft btn-xs" data-action="bourse-clear-all">مسح الكل</button>
-          </div>
-          <div class="bourse-pages-list">
-            ${builderState.pages.map((pg, idx) => `
-              <div class="bourse-page-card">
-                <div class="bourse-thumb-wrap">
-                  <img class="bourse-thumb" src="${pg.dataUrl}" alt="" style="transform:rotate(${pg.rotateDeg}deg)" />
-                  <span class="bourse-page-num">${idx + 1}</span>
-                </div>
-                <div class="bourse-page-meta">
-                  <div class="sm bold" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(pg.label)}</div>
-                  <div class="xs muted">صفحة A4 رقم ${idx + 1}${pg.rotateDeg ? ` • تدوير ${pg.rotateDeg}°` : ''}</div>
-                  <div class="bourse-page-actions">
-                    <button type="button" class="btn btn-soft btn-xs" data-action="bourse-rotate" data-id="${pg.id}" aria-label="تدوير 90 درجة">${PDF_ICONS.rotate}</button>
-                    <button type="button" class="btn btn-soft btn-xs" data-action="bourse-move-up" data-id="${pg.id}" ${idx === 0 ? 'disabled' : ''} aria-label="تقديم">${PDF_ICONS.up}</button>
-                    <button type="button" class="btn btn-soft btn-xs" data-action="bourse-move-down" data-id="${pg.id}" ${idx === totalPages - 1 ? 'disabled' : ''} aria-label="تأخير">${PDF_ICONS.down}</button>
-                    <button type="button" class="btn btn-danger-soft btn-xs" data-action="bourse-del-page" data-id="${pg.id}" aria-label="حذف">${PDF_ICONS.trash}</button>
-                  </div>
-                </div>
-              </div>
-            `).join('')}
-          </div>
+      <div class="settings-section">
+        <div class="hero-row" style="margin-bottom:8px">
+          <div class="settings-sec-title" style="margin:0">2. خانات اختيارية / احتياطية (لا تمنع التصدير)</div>
+          ${builderState.pages.length ? `<button type="button" class="btn btn-danger-soft btn-xs" data-action="bourse-clear-all">مسح كل الصور</button>` : ''}
         </div>
-      ` : ''}
+        <div class="bourse-checklist">
+          ${optionalDocs.map(renderSlotCard).join('')}
+          ${renderSlotCard(extraSlot)}
+        </div>
+      </div>
 
       <div class="settings-section">
-        <div class="settings-sec-title">إعدادات ملف PDF</div>
+        <div class="settings-sec-title">إعدادات الضغط والجودة لكل PDF</div>
         <div class="settings-group">
-          ${incomePagesCount > 0 ? `
-            <div class="settings-col">
-              <span class="sm bold">محتوى ملف الـ PDF المُصدّر</span>
-              <div class="seg seg-subtle">
-                <button type="button" class="seg-btn ${builderState.exportScope === 'all' ? 'active' : ''}" data-action="bourse-set-scope" data-val="all">كل الوثائق (${totalPages})</button>
-                <button type="button" class="seg-btn ${builderState.exportScope === 'income_only' ? 'active' : ''}" data-action="bourse-set-scope" data-val="income_only">مداخيل الأولياء فقط (${incomePagesCount})</button>
-              </div>
-            </div>
-            <div class="settings-divider"></div>
-          ` : ''}
           <div class="settings-row">
-            <span class="sm bold">الضغط والحجم</span>
+            <span class="sm bold">الحد الأقصى لكل ملف PDF</span>
             <div class="seg seg-subtle" style="width:186px">
               <button type="button" class="seg-btn ${builderState.sizePreset === '1mb' ? 'active' : ''}" data-action="bourse-set-size" data-val="1mb">≤ 1 MB</button>
               <button type="button" class="seg-btn ${builderState.sizePreset === '2mb' ? 'active' : ''}" data-action="bourse-set-size" data-val="2mb">≤ 2 MB</button>
@@ -1085,32 +1303,89 @@
           <div class="settings-divider"></div>
           <div class="settings-row">
             <div>
-              <div class="sm bold">تحسين وضوح الوثيقة</div>
-              <div class="xs muted">تباين وإضاءة شبيهة بالماسح الضوئي</div>
+              <div class="sm bold">تحسين وضوح الوثائق</div>
+              <div class="xs muted">تباين وإضاءة واضحة مثل الماسح الضوئي</div>
             </div>
             <label class="switch">
               <input id="bourseEnhanceToggle" type="checkbox" ${builderState.enhanceDoc ? 'checked' : ''} />
               <span class="switch-track"></span>
             </label>
           </div>
-          <div class="settings-divider"></div>
-          <div class="settings-col">
-            <span class="xs muted">اسم الملف النهائي</span>
-            <input id="bourseFileNameInput" class="input ltr" type="text" value="${escapeHtml(builderState.fileName)}" />
-          </div>
         </div>
       </div>
 
-      ${builderState.lastPdfSizeBytes ? `
-        <div class="bourse-ready-banner">
-          <span>تم إنشاء الملف بنجاح (${builderState.lastPdfPageCount} صفحات)</span>
-          <span class="tag tag-ok ltr">${formatBytesAr(builderState.lastPdfSizeBytes)} • ${limitLabel} ✓</span>
+      ${!allRequiredDone ? `
+        <div class="bourse-missing-box">
+          <div class="sm bold">يجب إرفاق جميع الوثائق الأساسية قبل التصدير (${missingRequired.length})</div>
+          <div class="xs" style="margin-top:4px;line-height:1.6">
+            المتبقي: ${missingRequired.map(d => escapeHtml(d.label)).join(' • ')}
+          </div>
         </div>
       ` : ''}
 
-      <button id="btnGenerateBoursePdf" type="button" class="btn btn-primary" data-action="bourse-generate-pdf" ${(!activePages.length || builderState.generating) ? 'disabled' : ''}>
-        ${PDF_ICONS.share}<span>${builderState.generating ? 'جاري ضغط وإنشاء ملف PDF...' : (activePages.length ? `إنشاء ومشاركة PDF (${activePages.length} ${activePages.length === 1 ? 'صفحة' : 'صفحات'})` : 'أضف صورة واحدة على الأقل للبدء')}</span>
+      <button id="btnGenerateBoursePdf" type="button" class="btn btn-primary" data-action="bourse-generate-pdf" ${!canExport ? 'disabled' : ''}>
+        ${PDF_ICONS.share}<span>${escapeHtml(btnLabel)}</span>
       </button>
+
+      ${builderState.exportedFiles.length ? `
+        <button type="button" class="btn btn-soft btn-sm" style="margin-top:8px" data-action="bourse-view-done">
+          <span>عرض الملفات الجاهزة والتوجه لموقع منحتي (${builderState.exportedFiles.length})</span>
+        </button>
+      ` : ''}
+    `;
+  }
+
+  function renderDoneHtml() {
+    const { escapeHtml } = App;
+    const files = builderState.exportedFiles || [];
+    const savedCount = files.filter(f => f.savedToDocuments).length;
+
+    return `
+      <div class="hero-row" style="margin-bottom:8px">
+        <div class="sheet-title" style="margin:0;text-align:right">ملفاتك جاهزة لمنصة منحتي ✓</div>
+        <button type="button" class="btn btn-soft btn-xs" data-action="bourse-back-builder">${PDF_ICONS.back}<span>تعديل</span></button>
+      </div>
+
+      <div class="bourse-portal-card">
+        <div class="sm bold">الخطوة الأخيرة: ارفع ملفاتك على موقع منحتي</div>
+        <div class="xs" style="margin-top:4px;line-height:1.65">
+          تم تجهيز <strong>${files.length}</strong> ${files.length === 1 ? 'ملف PDF مستقل' : 'ملفات PDF منفصلة'} (بدون ضغط ZIP) ومسمّاة بدقة حسب خانات البوابة.
+          توجّه الآن إلى موقع منحتي الرسمي، افتح تبويب <strong class="ltr">Mes documents</strong> ثم اضغط <strong class="ltr">+ Joindre</strong> أمام كل خانة لإرفاق الملف المطابق لاسمها.
+        </div>
+        ${savedCount > 0 ? `
+          <div class="bourse-folder-pill">
+            ${PDF_ICONS.folder}
+            <span class="ltr">Documents/${EXPORT_FOLDER_REL}</span>
+          </div>
+        ` : ''}
+        <button type="button" class="btn btn-primary" style="margin-top:10px" data-action="bourse-open-portal">
+          ${PDF_ICONS.external}<span>التوجه لموقع منحتي (progres.mesrs.dz)</span>
+        </button>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-sec-title">دليل مطابقة ملفات PDF مع خانات منحتي (${files.length})</div>
+        <div class="bourse-done-list">
+          ${files.map((f, idx) => `
+            <div class="bourse-done-item">
+              <div class="bourse-done-copy">
+                <div class="bourse-done-fname ltr">${escapeHtml(f.fileName)}</div>
+                <div class="xs bold" style="color:var(--accent)">← خانة: <span class="ltr">${escapeHtml(f.portalLabel)}</span></div>
+                <div class="xs muted">${escapeHtml(f.label)} • ${f.pageCount} ${f.pageCount === 1 ? 'صفحة' : 'صفحات'} • <span class="ltr">${formatBytesAr(f.sizeBytes)}</span></div>
+              </div>
+              <button type="button" class="btn btn-soft btn-xs" data-action="bourse-share-one" data-idx="${idx}">
+                ${PDF_ICONS.shareSm}<span>${f.savedToDocuments ? 'مشاركة' : 'تنزيل'}</span>
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="hero-row" style="margin-top:12px">
+        <button type="button" class="btn btn-soft" style="flex:1" data-action="bourse-share-all">
+          ${PDF_ICONS.shareSm}<span>${savedCount > 0 ? 'مشاركة كل ملفات PDF معاً' : 'تنزيل كل ملفات PDF منفردة'}</span>
+        </button>
+      </div>
     `;
   }
 
@@ -1119,31 +1394,87 @@
       builderState.answers = defaultWizardAnswers();
       builderState.answersInitialized = true;
     }
-    const html = builderState.mode === 'wizard' ? renderWizardHtml() : renderBuilderHtml();
+    let html = '';
+    if (builderState.mode === 'wizard') html = renderWizardHtml();
+    else if (builderState.mode === 'done' && builderState.exportedFiles.length) html = renderDoneHtml();
+    else html = renderBuilderHtml();
     App.openSheet(html);
   }
 
-  async function generateAndExportBoursePdf() {
-    const pagesToExport = getPagesForCurrentScope();
-    if (!pagesToExport.length || builderState.generating) return;
+  async function generateAndExportAllPdfs() {
+    if (builderState.generating) return;
+    const { docs } = computePersonalizedDossier(builderState.answers);
+    const { slots, missingRequired } = getExportPlan(docs);
+
+    if (missingRequired.length > 0) {
+      App.showToast(`يجب إرفاق: ${missingRequired[0].label} أولاً`, 'danger');
+      return;
+    }
+    if (!slots.length) {
+      App.showToast('أضف صورة واحدة على الأقل للبدء', 'danger');
+      return;
+    }
+
     builderState.generating = true;
-    const nameInput = App.$('bourseFileNameInput');
-    if (nameInput) builderState.fileName = sanitizePdfFileName(nameInput.value);
-    renderBoursePdfSheet();
+    builderState.exportedFiles = [];
 
     try {
-      const pdfBytes = await buildOptimizedPdf(pagesToExport);
-      builderState.lastPdfSizeBytes = pdfBytes.length;
-      builderState.lastPdfPageCount = pagesToExport.length;
-      const fileName = sanitizePdfFileName(builderState.fileName);
-      builderState.fileName = fileName;
-      await saveOrSharePdf(pdfBytes, fileName);
+      const results = [];
+      for (let i = 0; i < slots.length; i++) {
+        const slot = slots[i];
+        builderState.generatingText = `جاري تجهيز ملف ${i + 1} من ${slots.length}...`;
+        renderBoursePdfSheet();
+
+        const pdfBytes = await buildOptimizedPdf(slot.pages);
+        const { savedToDocuments, cacheUri } = await saveSinglePdfToDevice(pdfBytes, slot.fileName);
+
+        results.push({
+          slotId: slot.slotId,
+          label: slot.label,
+          portalLabel: slot.portalLabel,
+          fileName: slot.fileName,
+          pageCount: slot.pages.length,
+          sizeBytes: pdfBytes.length,
+          pdfBytes,
+          cacheUri,
+          savedToDocuments
+        });
+      }
+
+      builderState.exportedFiles = results;
+      builderState.mode = 'done';
+
+      const savedDocsCount = results.filter(r => r.savedToDocuments).length;
+      if (savedDocsCount > 0) {
+        App.showToast(`تم حفظ ${results.length} ملفات PDF منفصلة في المستندات ✓`, 'ok');
+      } else {
+        App.showToast(`تم تجهيز ${results.length} ملفات PDF منفصلة ✓`, 'ok');
+      }
     } catch (err) {
-      App.showToast((err && err.message) || 'تعذّر إنشاء ملف PDF', 'danger');
+      App.showToast((err && err.message) || 'تعذّر إنشاء ملفات PDF', 'danger');
     } finally {
       builderState.generating = false;
+      builderState.generatingText = '';
       renderBoursePdfSheet();
     }
+  }
+
+  function movePageWithinSlot(pageId, direction) {
+    const idx = builderState.pages.findIndex(p => p.id === pageId);
+    if (idx < 0) return;
+    const slotId = builderState.pages[idx].slotId;
+    const slotIndices = [];
+    for (let i = 0; i < builderState.pages.length; i++) {
+      if (builderState.pages[i].slotId === slotId) slotIndices.push(i);
+    }
+    const posInSlot = slotIndices.indexOf(idx);
+    const targetPos = posInSlot + direction;
+    if (posInSlot < 0 || targetPos < 0 || targetPos >= slotIndices.length) return;
+    const swapIdx = slotIndices[targetPos];
+    const tmp = builderState.pages[idx];
+    builderState.pages[idx] = builderState.pages[swapIdx];
+    builderState.pages[swapIdx] = tmp;
+    builderState.exportedFiles = [];
   }
 
   function handleBourseAction(action, el) {
@@ -1157,6 +1488,7 @@
       if (!k) return true;
       if (raw === 'true' || raw === 'false') builderState.answers[k] = (raw === 'true');
       else builderState.answers[k] = raw;
+      builderState.exportedFiles = [];
       renderBoursePdfSheet();
       return true;
     }
@@ -1175,7 +1507,6 @@
     }
     if (action === 'bourse-wiz-finish') {
       builderState.mode = 'builder';
-      builderState.fileName = getDefaultFileName(builderState.exportScope);
       renderBoursePdfSheet();
       return true;
     }
@@ -1183,6 +1514,18 @@
       builderState.mode = 'wizard';
       builderState.step = 1;
       renderBoursePdfSheet();
+      return true;
+    }
+    if (action === 'bourse-back-builder') {
+      builderState.mode = 'builder';
+      renderBoursePdfSheet();
+      return true;
+    }
+    if (action === 'bourse-view-done') {
+      if (builderState.exportedFiles.length) {
+        builderState.mode = 'done';
+        renderBoursePdfSheet();
+      }
       return true;
     }
     if (action === 'bourse-pick-slot') {
@@ -1193,50 +1536,56 @@
       const pg = builderState.pages.find(p => p.id === el.dataset.id);
       if (pg) {
         pg.rotateDeg = (pg.rotateDeg + 90) % 360;
-        builderState.lastPdfSizeBytes = 0;
+        builderState.exportedFiles = [];
         renderBoursePdfSheet();
       }
       return true;
     }
-    if (action === 'bourse-move-up' || action === 'bourse-move-down') {
-      const idx = builderState.pages.findIndex(p => p.id === el.dataset.id);
-      const target = action === 'bourse-move-up' ? idx - 1 : idx + 1;
-      if (idx >= 0 && target >= 0 && target < builderState.pages.length) {
-        const tmp = builderState.pages[idx];
-        builderState.pages[idx] = builderState.pages[target];
-        builderState.pages[target] = tmp;
-        builderState.lastPdfSizeBytes = 0;
-        renderBoursePdfSheet();
-      }
+    if (action === 'bourse-move-up') {
+      movePageWithinSlot(el.dataset.id, -1);
+      renderBoursePdfSheet();
+      return true;
+    }
+    if (action === 'bourse-move-down') {
+      movePageWithinSlot(el.dataset.id, 1);
+      renderBoursePdfSheet();
       return true;
     }
     if (action === 'bourse-del-page') {
       builderState.pages = builderState.pages.filter(p => p.id !== el.dataset.id);
-      builderState.lastPdfSizeBytes = 0;
+      builderState.exportedFiles = [];
       renderBoursePdfSheet();
       return true;
     }
     if (action === 'bourse-clear-all') {
       builderState.pages = [];
-      builderState.lastPdfSizeBytes = 0;
-      renderBoursePdfSheet();
-      return true;
-    }
-    if (action === 'bourse-set-scope') {
-      builderState.exportScope = el.dataset.val === 'income_only' ? 'income_only' : 'all';
-      builderState.fileName = getDefaultFileName(builderState.exportScope);
-      builderState.lastPdfSizeBytes = 0;
+      builderState.exportedFiles = [];
       renderBoursePdfSheet();
       return true;
     }
     if (action === 'bourse-set-size') {
       builderState.sizePreset = el.dataset.val === '2mb' ? '2mb' : '1mb';
-      builderState.lastPdfSizeBytes = 0;
+      builderState.exportedFiles = [];
       renderBoursePdfSheet();
       return true;
     }
     if (action === 'bourse-generate-pdf') {
-      generateAndExportBoursePdf();
+      generateAndExportAllPdfs();
+      return true;
+    }
+    if (action === 'bourse-share-one') {
+      const idx = Number(el.dataset.idx);
+      if (Number.isInteger(idx) && builderState.exportedFiles[idx]) {
+        shareSingleExportedPdf(builderState.exportedFiles[idx]);
+      }
+      return true;
+    }
+    if (action === 'bourse-share-all') {
+      shareAllExportedPdfs();
+      return true;
+    }
+    if (action === 'bourse-open-portal') {
+      openEminhaPortal();
       return true;
     }
     return false;
@@ -1249,19 +1598,20 @@
       handleFilesSelected(t.files);
     } else if (t.id === 'bourseEnhanceToggle') {
       builderState.enhanceDoc = Boolean(t.checked);
-      builderState.lastPdfSizeBytes = 0;
-    }
-  });
-
-  document.addEventListener('input', (e) => {
-    if (e.target && e.target.id === 'bourseFileNameInput') {
-      builderState.fileName = e.target.value;
+      builderState.exportedFiles = [];
     }
   });
 
   Object.assign(App, {
     openBoursePdfSheet: renderBoursePdfSheet,
     handleBourseAction,
-    BoursePdfEngine: { buildA4PdfBytes, sanitizePdfFileName, formatBytesAr, computePersonalizedDossier }
+    BoursePdfEngine: {
+      EMINHA_PORTAL_URL,
+      buildA4PdfBytes,
+      sanitizePdfFileName,
+      formatBytesAr,
+      computePersonalizedDossier,
+      getExportPlan
+    }
   });
 })(window);
