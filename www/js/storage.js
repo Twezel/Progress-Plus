@@ -185,6 +185,7 @@
       ...parsed,
       session: session || null,
       study: { ...base.study, ...(parsed.study || {}) },
+      syncMeta: { ...base.syncMeta, ...(parsed.syncMeta || {}) },
       autoMeals: {
         ...base.autoMeals,
         ...(parsed.autoMeals || {}),

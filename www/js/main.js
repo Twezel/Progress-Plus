@@ -2,8 +2,11 @@
   'use strict';
 
   const App = global.WebetuApp;
-  const AUTO_SYNC_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes (saves battery & avoids server rate-limits)
-  const VISIBILITY_SYNC_MIN_GAP_MS = 60 * 1000; // Minimum 60s between resume syncs
+  const AUTO_SYNC_INTERVAL_MS = 15 * 60 * 1000;      // 15 minutes in foreground (gentle on MESRS servers)
+  const VISIBILITY_SYNC_MIN_GAP_MS = 5 * 60 * 1000;  // Minimum 5 minutes between resume/auto syncs
+  const MANUAL_SYNC_COOLDOWN_MS = 30 * 1000;         // Minimum 30 seconds between manual refresh taps
+  const PROFILE_TTL_MS = 24 * 60 * 60 * 1000;        // Academic profile & photos cached for 24h
+  const SLOW_STUDY_TTL_MS = 6 * 60 * 60 * 1000;      // Timetable, groups, debts, absences cached for 6h
 
   function renderActiveView() {
     App.renderTopbarAvatar();
@@ -138,28 +141,67 @@
     } catch (_) {}
   }
 
-  async function syncAllData({ silent = true, force = false } = {}) {
+  async function syncAllData({ silent = true, force = false, manual = false } = {}) {
     const { state, ui, api, showToast } = App;
     if (!state.session || ui.syncInFlight) return;
-    if (!force && ui.lastSyncAt && (Date.now() - ui.lastSyncAt) < VISIBILITY_SYNC_MIN_GAP_MS) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (!silent) showToast('لا يوجد اتصال بالإنترنت حالياً', 'danger');
+      return;
+    }
+    if (!state.syncMeta) state.syncMeta = { profileAt: 0, slowStudyAt: 0, depotsAt: 0, lastSyncAt: 0 };
+
+    const now = Date.now();
+    const lastSync = Math.max(Number(ui.lastSyncAt || 0), Number(state.syncMeta.lastSyncAt || 0));
+
+    if (manual && lastSync && (now - lastSync) < MANUAL_SYNC_COOLDOWN_MS) {
+      showToast('البيانات محدّثة للتو — انتظر بضع ثوانٍ', '');
+      return;
+    }
+    if (!force && !manual && lastSync && (now - lastSync) < VISIBILITY_SYNC_MIN_GAP_MS) {
+      return;
+    }
+    if (!manual && api.isServerCoolingDown && api.isServerCoolingDown()) {
+      return;
+    }
 
     ui.syncInFlight = true;
     setSyncSpinning(true);
     try {
       await consumeNativeBackgroundUpdates();
-      await api.fetchConfig();
-      const profile = await api.fetchAcademicProfile(state.session.token, state.session.uuid);
-      state.profile = profile;
+      await api.fetchConfig(false);
 
-      const study = await api.fetchStudyData(state.session.token, state.session.uuid, profile.dia);
+      const needProfile = manual
+        || !state.profile
+        || !state.profile.dia
+        || !state.profile.dia.id
+        || (now - Number(state.syncMeta.profileAt || 0)) >= PROFILE_TTL_MS;
+
+      let profile = state.profile;
+      if (needProfile) {
+        profile = await api.fetchAcademicProfile(state.session.token, state.session.uuid, state.profile);
+        state.profile = profile;
+        state.syncMeta.profileAt = Date.now();
+      }
+
+      const includeSlow = manual
+        || !state.study
+        || (now - Number(state.syncMeta.slowStudyAt || 0)) >= SLOW_STUDY_TTL_MS;
+
+      const study = await api.fetchStudyData(state.session.token, state.session.uuid, profile && profile.dia, {
+        existingStudy: state.study,
+        includeSlow
+      });
+      if (includeSlow) state.syncMeta.slowStudyAt = Date.now();
+
       App.detectNewGrades(study);
       state.study = study;
       ui.lastSyncAt = Date.now();
+      state.syncMeta.lastSyncAt = ui.lastSyncAt;
 
       App.saveState();
       renderActiveView();
 
-      await App.syncMealsData({ silent: true });
+      await App.syncMealsData({ silent: true, forceDepots: false });
       await App.scheduleLocalReminders();
 
       if (state.autoMeals.enabled) {
@@ -193,6 +235,7 @@
     state.gradeFingerprints = {};
     state.appealFingerprints = {};
     state.changeFingerprints = {};
+    state.syncMeta = empty.syncMeta;
     ui.lastNotifError = '';
     ui.notifDiag = null;
     ui.lastSyncAt = 0;
@@ -454,7 +497,7 @@
       return;
     }
 
-    if (action === 'refresh-meals') { await App.syncMealsData({ silent: false }); return; }
+    if (action === 'refresh-meals') { await App.syncMealsData({ silent: false, forceDepots: true }); return; }
 
     if (action === 'open-account') { App.openAccountSheet(); return; }
 
@@ -810,7 +853,7 @@
     }
   });
 
-  App.$('btnSyncNow').addEventListener('click', () => { syncAllData({ silent: false, force: true }); });
+  App.$('btnSyncNow').addEventListener('click', () => { syncAllData({ silent: false, force: true, manual: true }); });
   App.$('btnAccount').addEventListener('click', App.openAccountSheet);
   App.$('btnNotifs').addEventListener('click', App.openNotifsSheet);
   App.$('busSearchInput').addEventListener('keydown', (e) => {
@@ -843,7 +886,7 @@
       await consumeNativeBackgroundUpdates();
       showAppShell();
       syncNativeBackgroundConfig();
-      syncAllData({ silent: true, force: true });
+      syncAllData({ silent: true, force: false });
       if (App.state.policyAcceptedVersion !== App.POLICY_VERSION) {
         App.openPolicySheet(true);
       } else if (App.state.localNotifEnabled) {
@@ -869,7 +912,7 @@
 
     setInterval(() => {
       if (document.visibilityState === 'visible' && App.state.session) {
-        syncAllData({ silent: true, force: true });
+        syncAllData({ silent: true, force: false });
       }
     }, AUTO_SYNC_INTERVAL_MS);
   }

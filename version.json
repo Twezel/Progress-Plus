@@ -1,6 +1,6 @@
 {
-  "latestVersion": "3.4.0",
-  "minRequiredVersion": "3.4.0",
+  "latestVersion": "3.4.1",
+  "minRequiredVersion": "3.4.1",
   "apkUrl": "https://github.com/Twezel/Progress-Plus/releases/latest/download/Progress-Plus.apk",
-  "notes": "دعم الحجز التلقائي للوجبات وتنبيهات النقاط والامتحانات في الخلفية عند إغلاق التطبيق، بالإضافة إلى نظام التحديث الإجباري والاختياري."
+  "notes": "تحسينات شاملة لتخفيف الضغط على خوادم الوزارة و ONOU: ذاكرة مؤقتة ذكية، تحديد الطلبات المتزامنة، تهدئة تلقائية عند الازدحام، وتنظيم ذكي للمزامنة الخلفية."
 }

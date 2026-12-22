@@ -23,7 +23,7 @@ if (fs.existsSync(gradlePath)) {
   }
 }
 
-// 2. Write BackgroundSyncWorker.java (runs every 15 min via WorkManager even when app is closed)
+// 2. Write BackgroundSyncWorker.java (runs gently every 60 min via WorkManager with quiet hours & backoff)
 const workerJava = `package dz.webetu.plus;
 
 import android.app.NotificationChannel;
@@ -72,10 +72,17 @@ import javax.crypto.spec.SecretKeySpec;
 public class BackgroundSyncWorker extends Worker {
     public static final String PREFS_NAME = "progress_plus_bg_sync";
     public static final String WORK_NAME = "progress_plus_bg_sync_work";
+    public static final String WORK_SPEC_VERSION = "60m_gentle_v2";
     private static final String CHANNEL_ID = "webetu_alerts";
     private static final String WEBETU_INFOS = "https://api-webetu.mesrs.dz/api/infos";
     private static final String DEFAULT_ONOU_BASE = "https://gs-api.onou.dz/api";
     private static final String HMAC_SECRET = "pUzHUW2WX54uCzhO8JC2eQ6g1Ol21upw";
+
+    // Gentle rate-limiting & server-protection intervals
+    private static final long BACKOFF_ON_PRESSURE_MS = 2L * 60L * 60L * 1000L;  // 2h pause if 429/5xx
+    private static final long BILANS_CHECK_GAP_MS = 3L * 60L * 60L * 1000L;     // Check bilans every 3h
+    private static final long EXAM_SCHED_CHECK_GAP_MS = 6L * 60L * 60L * 1000L; // Check exam schedule every 6h
+    private static final long MEAL_CHECK_GAP_MS = 4L * 60L * 60L * 1000L;       // Check ONOU at most every 4h
 
     public BackgroundSyncWorker(@NonNull Context context, @NonNull WorkerParameters params) {
         super(context, params);
@@ -97,18 +104,31 @@ public class BackgroundSyncWorker extends Worker {
             return Result.success();
         }
 
+        long now = System.currentTimeMillis();
+        long backoffUntil = prefs.getLong("backoffUntilMs", 0L);
+        if (now < backoffUntil) {
+            return Result.success();
+        }
+
+        // Respect quiet hours (00:00 - 06:59 Algeria time): avoid unnecessary overnight load on MESRS/ONOU
+        TimeZone dzTz = TimeZone.getTimeZone("Africa/Algiers");
+        int dzHour = Calendar.getInstance(dzTz).get(Calendar.HOUR_OF_DAY);
+        if (dzHour < 7) {
+            return Result.success();
+        }
+
         try {
             if (localNotifEnabled) {
-                checkAcademicUpdates(prefs, token, uuid);
+                checkAcademicUpdates(prefs, token, uuid, now);
             }
-        } catch (AuthExpiredException e) {
+        } catch (AuthExpiredException | ServerBusyException e) {
             return Result.success();
         } catch (Exception ignored) {
         }
 
         try {
-            if (autoMealsEnabled) {
-                runAutoMealBooking(prefs, token, uuid);
+            if (autoMealsEnabled && System.currentTimeMillis() >= prefs.getLong("backoffUntilMs", 0L)) {
+                runAutoMealBooking(prefs, token, uuid, now);
             }
         } catch (Exception ignored) {
         }
@@ -117,6 +137,7 @@ public class BackgroundSyncWorker extends Worker {
     }
 
     private static class AuthExpiredException extends Exception {}
+    private static class ServerBusyException extends Exception {}
 
     private static class HttpResp {
         final int status;
@@ -125,6 +146,22 @@ public class BackgroundSyncWorker extends Worker {
             this.status = status;
             this.body = body;
         }
+    }
+
+    private void pauseQuietly(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void markServerPressure(SharedPreferences prefs) {
+        prefs.edit().putLong("backoffUntilMs", System.currentTimeMillis() + BACKOFF_ON_PRESSURE_MS).apply();
+    }
+
+    private boolean isPressureStatus(int status) {
+        return status == 429 || status == 502 || status == 503 || status == 504;
     }
 
     private boolean isTrustedUrl(String urlStr) {
@@ -191,16 +228,20 @@ public class BackgroundSyncWorker extends Worker {
         return new HttpResp(status, sb.toString());
     }
 
-    private JSONArray getJsonArrayOrNull(String urlStr, String authHeader) throws Exception {
+    private JSONArray getJsonArrayOrNull(SharedPreferences prefs, String urlStr, String authHeader) throws Exception {
         HttpResp resp = httpRequest("GET", urlStr, null, authHeader);
         if (resp.status == 401 || resp.status == 403) throw new AuthExpiredException();
+        if (isPressureStatus(resp.status)) {
+            markServerPressure(prefs);
+            throw new ServerBusyException();
+        }
         if (resp.status < 200 || resp.status >= 300 || resp.body == null || resp.body.trim().isEmpty()) return null;
         String trimmed = resp.body.trim();
         if (trimmed.startsWith("[")) return new JSONArray(trimmed);
         return null;
     }
 
-    private void checkAcademicUpdates(SharedPreferences prefs, String token, String uuid) throws Exception {
+    private void checkAcademicUpdates(SharedPreferences prefs, String token, String uuid, long now) throws Exception {
         String diaId = prefs.getString("diaId", "");
         if (diaId == null || diaId.isEmpty()) return;
 
@@ -209,14 +250,28 @@ public class BackgroundSyncWorker extends Worker {
         String encDia = URLEncoder.encode(diaId, "UTF-8");
         String encUuid = URLEncoder.encode(uuid, "UTF-8");
 
-        JSONArray exams = getJsonArrayOrNull(WEBETU_INFOS + "/planningSession/dia/" + encDia + "/noteExamens", token);
-        JSONArray cc = getJsonArrayOrNull(WEBETU_INFOS + "/controleContinue/dia/" + encDia + "/notesCC", token);
-        JSONArray bilans = getJsonArrayOrNull(WEBETU_INFOS + "/bac/" + encUuid + "/dias/" + encDia + "/periode/bilans", token);
+        // Gently space sequential requests (350ms) so we never burst the ministry API
+        JSONArray exams = getJsonArrayOrNull(prefs, WEBETU_INFOS + "/planningSession/dia/" + encDia + "/noteExamens", token);
+        pauseQuietly(350);
+        JSONArray cc = getJsonArrayOrNull(prefs, WEBETU_INFOS + "/controleContinue/dia/" + encDia + "/notesCC", token);
+
+        JSONArray bilans = null;
+        boolean checkedBilans = false;
+        if ((now - prefs.getLong("lastBilansCheckMs", 0L)) >= BILANS_CHECK_GAP_MS) {
+            pauseQuietly(350);
+            bilans = getJsonArrayOrNull(prefs, WEBETU_INFOS + "/bac/" + encUuid + "/dias/" + encDia + "/periode/bilans", token);
+            checkedBilans = true;
+        }
+
         JSONArray examSchedule = null;
-        if (ofId != null && !ofId.isEmpty() && nivId != null && !nivId.isEmpty()) {
+        boolean checkedExamSched = false;
+        if (ofId != null && !ofId.isEmpty() && nivId != null && !nivId.isEmpty()
+            && (now - prefs.getLong("lastExamSchedCheckMs", 0L)) >= EXAM_SCHED_CHECK_GAP_MS) {
+            pauseQuietly(350);
             String encOf = URLEncoder.encode(ofId, "UTF-8");
             String encNiv = URLEncoder.encode(nivId, "UTF-8");
-            examSchedule = getJsonArrayOrNull(WEBETU_INFOS + "/Examens/" + encOf + "/niveau/" + encNiv + "/examens", token);
+            examSchedule = getJsonArrayOrNull(prefs, WEBETU_INFOS + "/Examens/" + encOf + "/niveau/" + encNiv + "/examens", token);
+            checkedExamSched = true;
         }
 
         // 1. Grades diff (Exams + CC)
@@ -287,11 +342,13 @@ public class BackgroundSyncWorker extends Worker {
             }
         }
 
-        prefs.edit()
+        SharedPreferences.Editor ed = prefs.edit()
             .putString("gradeFingerprintsJson", nextGrades.toString())
             .putString("appealFingerprintsJson", nextAppeals.toString())
-            .putString("changeFingerprintsJson", nextChanges.toString())
-            .apply();
+            .putString("changeFingerprintsJson", nextChanges.toString());
+        if (checkedBilans) ed.putLong("lastBilansCheckMs", now);
+        if (checkedExamSched) ed.putLong("lastExamSchedCheckMs", now);
+        ed.apply();
     }
 
     private void scanGrades(JSONArray arr, String prefix, JSONObject prev, JSONObject next, boolean hadPrev, List<String[]> out) throws Exception {
@@ -347,7 +404,7 @@ public class BackgroundSyncWorker extends Worker {
         }
     }
 
-    private void runAutoMealBooking(SharedPreferences prefs, String progresToken, String uuid) throws Exception {
+    private void runAutoMealBooking(SharedPreferences prefs, String progresToken, String uuid, long now) throws Exception {
         String wilaya = prefs.getString("wilaya", "");
         String residence = prefs.getString("residence", "");
         if ((wilaya == null || wilaya.isEmpty()) && (residence == null || residence.isEmpty())) return;
@@ -365,6 +422,13 @@ public class BackgroundSyncWorker extends Worker {
         String lastAutoDate = autoMeals.optString("lastAutoDate", "");
         if (todayISO.equals(lastAutoDate)) return;
 
+        // If we already verified today that enough future days are booked, skip ONOU for the rest of today
+        if (todayISO.equals(prefs.getString("mealVerifiedOkDate", ""))) return;
+
+        // Throttle ONOU checks to at most once every 4 hours
+        if ((now - prefs.getLong("lastMealCheckMs", 0L)) < MEAL_CHECK_GAP_MS) return;
+        prefs.edit().putLong("lastMealCheckMs", now).apply();
+
         String onouBase = prefs.getString("onouBase", DEFAULT_ONOU_BASE);
         if (onouBase == null || onouBase.isEmpty() || !isTrustedUrl(onouBase)) onouBase = DEFAULT_ONOU_BASE;
 
@@ -376,24 +440,27 @@ public class BackgroundSyncWorker extends Worker {
             }
         }
 
-        JSONArray existingRes = fetchOnouReservations(onouBase, uuid, wilaya, residence, progresToken, onouToken);
+        JSONArray existingRes = fetchOnouReservations(prefs, onouBase, uuid, wilaya, residence, progresToken, onouToken);
+        if (existingRes == null) return; // Network error or server busy
+
         Set<String> futureDays = new HashSet<>();
         Set<String> existingKeys = new HashSet<>();
 
-        if (existingRes != null) {
-            for (int i = 0; i < existingRes.length(); i++) {
-                JSONObject r = existingRes.optJSONObject(i);
-                if (r == null) continue;
-                String rawDt = firstNonEmpty(r, "date_reserve", "date");
-                String dt = rawDt.length() >= 10 ? rawDt.substring(0, 10) : rawDt;
-                if (dt.compareTo(todayISO) > 0) futureDays.add(dt);
-                int mealId = extractMealId(r);
-                if (!dt.isEmpty() && mealId > 0) existingKeys.add(dt + "_" + mealId);
-            }
+        for (int i = 0; i < existingRes.length(); i++) {
+            JSONObject r = existingRes.optJSONObject(i);
+            if (r == null) continue;
+            String rawDt = firstNonEmpty(r, "date_reserve", "date");
+            String dt = rawDt.length() >= 10 ? rawDt.substring(0, 10) : rawDt;
+            if (dt.compareTo(todayISO) > 0) futureDays.add(dt);
+            int mealId = extractMealId(r);
+            if (!dt.isEmpty() && mealId > 0) existingKeys.add(dt + "_" + mealId);
         }
 
         int renewThreshold = Math.min(2, Math.max(0, autoMeals.optInt("renewThreshold", 1)));
-        if (futureDays.size() > renewThreshold) return;
+        if (futureDays.size() > renewThreshold) {
+            prefs.edit().putString("mealVerifiedOkDate", todayISO).apply();
+            return;
+        }
 
         int batchDays = Math.min(3, Math.max(1, autoMeals.optInt("batchDays", 3)));
         JSONObject plan = autoMeals.optJSONObject("plan");
@@ -427,7 +494,10 @@ public class BackgroundSyncWorker extends Worker {
             }
         }
 
-        if (groups.isEmpty()) return;
+        if (groups.isEmpty()) {
+            prefs.edit().putString("mealVerifiedOkDate", todayISO).apply();
+            return;
+        }
 
         if (onouToken == null || onouToken.isEmpty()) {
             onouToken = loginOnou(onouBase, uuid, wilaya, residence, progresToken);
@@ -454,11 +524,17 @@ public class BackgroundSyncWorker extends Worker {
             JSONObject body = buildOnouPayload(uuid, wilaya, residence, progresToken);
             body.put("details", details);
 
+            pauseQuietly(350);
             HttpResp resp = httpRequest("POST", onouBase + "/reservemeal", body.toString(), "Bearer " + onouToken);
+            if (isPressureStatus(resp.status)) {
+                markServerPressure(prefs);
+                break;
+            }
             if (resp.status == 401 || resp.status == 403) {
                 onouToken = loginOnou(onouBase, uuid, wilaya, residence, progresToken);
                 if (onouToken != null && !onouToken.isEmpty()) {
                     prefs.edit().putString("onouToken", onouToken).apply();
+                    pauseQuietly(350);
                     resp = httpRequest("POST", onouBase + "/reservemeal", body.toString(), "Bearer " + onouToken);
                 }
             }
@@ -469,7 +545,10 @@ public class BackgroundSyncWorker extends Worker {
 
         if (bookedCount > 0) {
             autoMeals.put("lastAutoDate", todayISO);
-            prefs.edit().putString("autoMealsJson", autoMeals.toString()).apply();
+            prefs.edit()
+                .putString("autoMealsJson", autoMeals.toString())
+                .putString("mealVerifiedOkDate", todayISO)
+                .apply();
             recordAndNotify(prefs, "حجز الوجبات التلقائي", "تم حجز " + bookedCount + " وجبة بنجاح في الخلفية", true);
         }
     }
@@ -507,7 +586,7 @@ public class BackgroundSyncWorker extends Worker {
         return "";
     }
 
-    private JSONArray fetchOnouReservations(String onouBase, String uuid, String wilaya, String residence, String progresToken, String onouToken) {
+    private JSONArray fetchOnouReservations(SharedPreferences prefs, String onouBase, String uuid, String wilaya, String residence, String progresToken, String onouToken) {
         try {
             StringBuilder qs = new StringBuilder();
             qs.append("uuid=").append(URLEncoder.encode(uuid, "UTF-8"));
@@ -519,6 +598,10 @@ public class BackgroundSyncWorker extends Worker {
             for (String tok : tokens) {
                 if (tok == null || tok.isEmpty()) continue;
                 HttpResp resp = httpRequest("GET", onouBase + "/meal-reservations/student?" + qs, null, "Bearer " + tok);
+                if (isPressureStatus(resp.status)) {
+                    markServerPressure(prefs);
+                    return null;
+                }
                 if (resp.status >= 200 && resp.status < 300 && resp.body != null) {
                     String trimmed = resp.body.trim();
                     if (trimmed.startsWith("[")) return new JSONArray(trimmed);
@@ -530,10 +613,11 @@ public class BackgroundSyncWorker extends Worker {
                         }
                         if (obj.optJSONArray("reservations") != null) return obj.optJSONArray("reservations");
                     }
+                    return new JSONArray();
                 }
             }
         } catch (Exception ignored) {}
-        return new JSONArray();
+        return null;
     }
 
     private int extractMealId(JSONObject r) {
@@ -672,6 +756,8 @@ public class BackgroundSyncPlugin extends Plugin {
         String uuid = call.getString("uuid", "");
         boolean localNotifEnabled = Boolean.TRUE.equals(call.getBoolean("localNotifEnabled", true));
         boolean autoMealsEnabled = Boolean.TRUE.equals(call.getBoolean("autoMealsEnabled", false));
+        String prevSpec = prefs.getString("workSpecVersion", "");
+        boolean specChanged = !BackgroundSyncWorker.WORK_SPEC_VERSION.equals(prevSpec);
 
         SharedPreferences.Editor ed = prefs.edit();
         ed.putString("token", token != null ? token : "");
@@ -689,6 +775,7 @@ public class BackgroundSyncPlugin extends Plugin {
         ed.putString("gradeFingerprintsJson", call.getString("gradeFingerprintsJson", "{}"));
         ed.putString("appealFingerprintsJson", call.getString("appealFingerprintsJson", "{}"));
         ed.putString("changeFingerprintsJson", call.getString("changeFingerprintsJson", "{}"));
+        ed.putString("workSpecVersion", BackgroundSyncWorker.WORK_SPEC_VERSION);
         ed.apply();
 
         boolean scheduled = false;
@@ -699,12 +786,14 @@ public class BackgroundSyncPlugin extends Plugin {
                 .build();
             PeriodicWorkRequest req = new PeriodicWorkRequest.Builder(
                 BackgroundSyncWorker.class,
+                60,
+                TimeUnit.MINUTES,
                 15,
                 TimeUnit.MINUTES
             ).setConstraints(constraints).build();
             wm.enqueueUniquePeriodicWork(
                 BackgroundSyncWorker.WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
+                specChanged ? ExistingPeriodicWorkPolicy.UPDATE : ExistingPeriodicWorkPolicy.KEEP,
                 req
             );
             scheduled = true;

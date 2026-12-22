@@ -2,8 +2,8 @@
   'use strict';
 
   const App = global.WebetuApp;
-  const VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/Twezel/Webtu-Plus/main/version.json';
-  const FALLBACK_APK_URL = 'https://github.com/Twezel/Webtu-Plus/releases/latest/download/Progress-Plus.apk';
+  const VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/Twezel/Progress-Plus/main/version.json';
+  const FALLBACK_APK_URL = 'https://github.com/Twezel/Progress-Plus/releases/latest/download/Progress-Plus.apk';
   const ALLOWED_UPDATE_HOSTS = ['github.com', 'raw.githubusercontent.com', 'objects.githubusercontent.com'];
 
   function parseSemver(v) {

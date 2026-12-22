@@ -164,9 +164,20 @@
     }
   }
 
-  async function syncMealsData({ silent = true } = {}) {
+  const DEPOTS_TTL_MS = 24 * 60 * 60 * 1000;
+  const MEALS_MANUAL_COOLDOWN_MS = 20 * 1000;
+  let lastMealsSyncAt = 0;
+
+  async function syncMealsData({ silent = true, forceDepots = false } = {}) {
     const { state, ui, api, showToast } = App;
     if (!state.session || !state.profile) return;
+    if (ui.depotsLoading) return;
+    if (!silent && lastMealsSyncAt && (Date.now() - lastMealsSyncAt) < MEALS_MANUAL_COOLDOWN_MS) {
+      showToast('تم تحديث المطاعم للتو، انتظر بضع ثوانٍ', '');
+      return;
+    }
+    if (silent && api.isServerCoolingDown && api.isServerCoolingDown()) return;
+
     const wilaya = state.profile.wilaya;
     const residence = state.profile.residence ?? null;
     if (wilaya == null && residence == null) {
@@ -175,6 +186,12 @@
       if (ui.activeTab === 'meals') renderMeals();
       return;
     }
+
+    if (!state.syncMeta) state.syncMeta = { profileAt: 0, slowStudyAt: 0, depotsAt: 0, lastSyncAt: 0 };
+    const needDepots = forceDepots
+      || !Array.isArray(state.depots)
+      || !state.depots.length
+      || (Date.now() - Number(state.syncMeta.depotsAt || 0)) >= DEPOTS_TTL_MS;
 
     ui.depotsLoading = true;
     ui.depotsError = '';
@@ -186,28 +203,33 @@
         onouToken = await ensureOnouSession(false);
       } catch (_) {}
 
-      const [depRes, resRes] = await Promise.allSettled([
-        api.fetchDepots(state.session.uuid, wilaya, residence, state.session.token, onouToken),
+      const tasks = [
+        needDepots
+          ? api.fetchDepots(state.session.uuid, wilaya, residence, state.session.token, onouToken)
+          : Promise.resolve(state.depots),
         api.fetchReservations(state.session.uuid, wilaya, residence, state.session.token, onouToken)
-      ]);
+      ];
+      const [depRes, resRes] = await Promise.allSettled(tasks);
 
-      if (depRes.status === 'fulfilled' && Array.isArray(depRes.value)) {
-        state.depots = depRes.value;
-        if (!depRes.value.length) {
-          ui.depotsError = 'لم ترجع خدمة ONOU مطاعم متاحة حالياً لولايتك';
+      if (needDepots) {
+        if (depRes.status === 'fulfilled' && Array.isArray(depRes.value)) {
+          state.depots = depRes.value;
+          if (depRes.value.length) state.syncMeta.depotsAt = Date.now();
+          else ui.depotsError = 'لم ترجع خدمة ONOU مطاعم متاحة حالياً لولايتك';
+        } else if (depRes.status === 'rejected') {
+          ui.depotsError = (depRes.reason && depRes.reason.message) || 'تعذّر جلب قائمة المطاعم من خادم ONOU';
+          if (!silent) showToast(ui.depotsError, 'danger');
         }
-      } else if (depRes.status === 'rejected') {
-        ui.depotsError = (depRes.reason && depRes.reason.message) || 'تعذّر جلب قائمة المطاعم من خادم ONOU';
-        if (!silent) showToast(ui.depotsError, 'danger');
       }
 
       if (resRes.status === 'fulfilled' && Array.isArray(resRes.value)) {
         state.reservations = resRes.value;
       }
 
+      lastMealsSyncAt = Date.now();
       App.saveState();
       if (!silent && state.depots.length) {
-        showToast(`تم تحديث المطاعم (${state.depots.length})`, 'ok');
+        showToast(`تم تحديث الإطعام (${state.depots.length} مطعم)`, 'ok');
       }
     } finally {
       ui.depotsLoading = false;
