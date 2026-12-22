@@ -1034,7 +1034,7 @@ public class BackgroundSyncWorker extends Worker {
         nm.notify(nid, builder.build());
     }
 
-    private String firstNonEmpty(JSONObject obj, String... keys) {
+    private static String firstNonEmpty(JSONObject obj, String... keys) {
         for (String k : keys) {
             if (obj.has(k) && !obj.isNull(k)) {
                 String v = String.valueOf(obj.opt(k)).trim();
