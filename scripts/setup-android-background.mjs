@@ -169,7 +169,11 @@ public class BackgroundSyncWorker extends Worker {
         try {
             URL u = new URL(urlStr);
             if (!"https".equalsIgnoreCase(u.getProtocol())) return false;
-            String host = u.getHost().toLowerCase(Locale.US);
+            if (u.getUserInfo() != null) return false;
+            int port = u.getPort();
+            if (port != -1 && port != 443) return false;
+            String host = u.getHost() != null ? u.getHost().toLowerCase(Locale.US) : "";
+            if (host.isEmpty()) return false;
             return host.equals("mesrs.dz") || host.endsWith(".mesrs.dz")
                 || host.equals("onou.dz") || host.endsWith(".onou.dz");
         } catch (Exception e) {
@@ -196,6 +200,7 @@ public class BackgroundSyncWorker extends Worker {
         String sig = hmacSha256Hex(HMAC_SECRET, ts + "|" + nonce + "|" + payload);
 
         HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+        conn.setInstanceFollowRedirects(false);
         conn.setRequestMethod(method);
         conn.setConnectTimeout(15000);
         conn.setReadTimeout(15000);
@@ -460,6 +465,7 @@ public class BackgroundSyncWorker extends Worker {
                     + (curH != null ? firstNonEmpty(curH, "idResidance") : "") + "|"
                     + (curH != null ? firstNonEmpty(curH, "decisionAr", "decision", "accepte") : "") + "|"
                     + (curH != null ? firstNonEmpty(curH, "situationAr", "etatAr", "etat", "statut") : "") + "|"
+                    + (curH != null ? firstNonEmpty(curH, "llAffectation") : "") + "|"
                     + (curH != null ? firstNonEmpty(curH, "pavillon", "bloc") : "") + "|"
                     + (curH != null ? firstNonEmpty(curH, "chambre", "numeroChambre") : "");
                 String prevHeb = prevChanges.optString("hebSig", "");
@@ -1415,7 +1421,15 @@ import android.content.Intent;
 public class ReminderBootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (context == null) return;
+        if (context == null || intent == null) return;
+        String action = intent.getAction();
+        if (action == null) return;
+        boolean allowed = Intent.ACTION_BOOT_COMPLETED.equals(action)
+            || Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)
+            || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
+            || Intent.ACTION_TIME_CHANGED.equals(action)
+            || Intent.ACTION_TIMEZONE_CHANGED.equals(action);
+        if (!allowed) return;
         try {
             ReminderScheduler.rescheduleAll(context.getApplicationContext());
         } catch (Exception ignored) {}

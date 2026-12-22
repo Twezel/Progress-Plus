@@ -4,19 +4,48 @@
   const App = global.WebetuApp;
   const VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/Twezel/Progress-Plus/main/version.json';
   const FALLBACK_APK_URL = 'https://github.com/Twezel/Progress-Plus/releases/latest/download/Progress-Plus.apk';
-  const ALLOWED_UPDATE_HOSTS = ['github.com', 'raw.githubusercontent.com', 'objects.githubusercontent.com'];
 
   function parseSemver(v) {
-    const clean = String(v || '0.0.0').trim().replace(/^v/i, '').split('-')[0];
-    const parts = clean.split('.').map(n => parseInt(n, 10));
-    return [parts[0] || 0, parts[1] || 0, parts[2] || 0];
+    const raw = String(v || '0.0.0').trim().replace(/^v/i, '').split('+')[0];
+    const dashIdx = raw.indexOf('-');
+    const coreStr = dashIdx >= 0 ? raw.slice(0, dashIdx) : raw;
+    const preStr = dashIdx >= 0 ? raw.slice(dashIdx + 1) : '';
+    const parts = coreStr.split('.').map(n => parseInt(n, 10));
+    const pre = preStr ? preStr.split('.').filter(Boolean) : [];
+    return {
+      core: [parts[0] || 0, parts[1] || 0, parts[2] || 0],
+      pre
+    };
   }
 
   function compareVersions(a, b) {
     const pa = parseSemver(a);
     const pb = parseSemver(b);
     for (let i = 0; i < 3; i++) {
-      if (pa[i] !== pb[i]) return pa[i] > pb[i] ? 1 : -1;
+      if (pa.core[i] !== pb.core[i]) return pa.core[i] > pb.core[i] ? 1 : -1;
+    }
+    // SemVer: a pre-release (e.g. 3.4.3-beta.14) has lower precedence than the stable release (3.4.3)
+    const aHasPre = pa.pre.length > 0;
+    const bHasPre = pb.pre.length > 0;
+    if (!aHasPre && !bHasPre) return 0;
+    if (aHasPre && !bHasPre) return -1;
+    if (!aHasPre && bHasPre) return 1;
+    const len = Math.max(pa.pre.length, pb.pre.length);
+    for (let i = 0; i < len; i++) {
+      if (i >= pa.pre.length) return -1;
+      if (i >= pb.pre.length) return 1;
+      const sa = pa.pre[i];
+      const sb = pb.pre[i];
+      const na = /^\d+$/.test(sa);
+      const nb = /^\d+$/.test(sb);
+      if (na && nb) {
+        const diff = parseInt(sa, 10) - parseInt(sb, 10);
+        if (diff !== 0) return diff > 0 ? 1 : -1;
+      } else if (na !== nb) {
+        return na ? -1 : 1;
+      } else if (sa !== sb) {
+        return sa > sb ? 1 : -1;
+      }
     }
     return 0;
   }
@@ -25,8 +54,17 @@
     try {
       const u = new URL(String(urlStr || ''));
       if (u.protocol !== 'https:') return false;
+      if (u.username || u.password) return false;
+      if (u.port && u.port !== '443') return false;
       const host = u.hostname.toLowerCase();
-      return ALLOWED_UPDATE_HOSTS.some(h => host === h || host.endsWith('.' + h));
+      const pathLower = u.pathname.toLowerCase();
+      if (host === 'github.com' || host === 'raw.githubusercontent.com') {
+        return pathLower.startsWith('/twezel/progress-plus/');
+      }
+      if (host === 'objects.githubusercontent.com') {
+        return pathLower.length > 1;
+      }
+      return false;
     } catch (_) {
       return false;
     }
@@ -197,6 +235,7 @@
 
   Object.assign(App, {
     compareVersions,
+    isSafeUpdateUrl,
     openExternalDownload,
     showForceUpdateOverlay,
     hideForceUpdateOverlay,

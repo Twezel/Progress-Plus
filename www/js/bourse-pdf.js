@@ -801,30 +801,34 @@
     const canvas = document.createElement('canvas');
     canvas.width = outW;
     canvas.height = outH;
-    const ctx = canvas.getContext('2d');
+    try {
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, outW, outH);
 
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, outW, outH);
+      if (enhanceDoc && typeof ctx.filter === 'string') {
+        ctx.filter = 'contrast(1.18) brightness(1.05) saturate(0.82)';
+      }
 
-    if (enhanceDoc && typeof ctx.filter === 'string') {
-      ctx.filter = 'contrast(1.18) brightness(1.05) saturate(0.82)';
+      ctx.save();
+      ctx.translate(outW / 2, outH / 2);
+      if (deg) ctx.rotate((deg * Math.PI) / 180);
+      const drawW = swap ? outH : outW;
+      const drawH = swap ? outW : outH;
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      const b64 = dataUrl.split(',')[1] || '';
+      return {
+        jpegBytes: base64ToUint8Array(b64),
+        width: outW,
+        height: outH
+      };
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
     }
-
-    ctx.save();
-    ctx.translate(outW / 2, outH / 2);
-    if (deg) ctx.rotate((deg * Math.PI) / 180);
-    const drawW = swap ? outH : outW;
-    const drawH = swap ? outW : outH;
-    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
-    ctx.restore();
-
-    const dataUrl = canvas.toDataURL('image/jpeg', quality);
-    const b64 = dataUrl.split(',')[1] || '';
-    return {
-      jpegBytes: base64ToUint8Array(b64),
-      width: outW,
-      height: outH
-    };
   }
 
   async function buildOptimizedPdf(pagesToExport) {
@@ -978,8 +982,30 @@
     showToast(`جاري تنزيل ${files.length} ملفات PDF منفصلة...`, 'ok');
   }
 
+  const ALLOWED_PORTAL_HOSTS = new Set([
+    'progres.mesrs.dz',
+    'ccpnet.poste.dz',
+    'elhanaa.cnas.dz',
+    'damancom.casnos.dz',
+    'jibayatic.mfdgi.gov.dz',
+    'cnr.dz',
+    'etatcivil.interieur.gov.dz'
+  ]);
+
+  function isSafePortalUrl(urlStr) {
+    try {
+      const u = new URL(String(urlStr || ''));
+      if (u.protocol !== 'https:') return false;
+      if (u.username || u.password) return false;
+      if (u.port && u.port !== '443') return false;
+      return ALLOWED_PORTAL_HOSTS.has(u.hostname.toLowerCase());
+    } catch (_) {
+      return false;
+    }
+  }
+
   function openExternalLink(url) {
-    const safe = /^https:\/\//i.test(String(url || '')) ? url : EMINHA_PORTAL_URL;
+    const safe = isSafePortalUrl(url) ? url : EMINHA_PORTAL_URL;
     try {
       const win = global.open(safe, '_blank', 'noopener,noreferrer');
       if (!win) global.location.href = safe;
@@ -1064,6 +1090,7 @@
 
     const maxTotal = 45;
     const maxPerItem = 10;
+    const maxRawBytes = 25 * 1024 * 1024;
     const currentItemCount = getPagesForItem(builderState.pendingItemId).length;
     const allowed = Math.min(maxTotal - builderState.pages.length, maxPerItem - currentItemCount);
 
@@ -1074,6 +1101,10 @@
 
     const toProcess = files.slice(0, allowed);
     for (const file of toProcess) {
+      if (file.size && file.size > maxRawBytes) {
+        App.showToast('حجم إحدى الصور كبير جداً (الحد الأقصى 25 ميغابايت)', 'danger');
+        continue;
+      }
       try {
         const rawUrl = await readFileAsDataUrl(file);
         const pre = await renderPageToJpeg({ dataUrl: rawUrl, rotateDeg: 0 }, { maxDim: 1600, quality: 0.86, enhanceDoc: false });
@@ -1697,7 +1728,7 @@
     if (action === 'bourse-ans') {
       const k = el.dataset.key;
       const raw = el.dataset.val;
-      if (!k) return true;
+      if (!k || !Object.prototype.hasOwnProperty.call(builderState.answers, k)) return true;
       if (raw === 'true' || raw === 'false') builderState.answers[k] = (raw === 'true');
       else builderState.answers[k] = raw;
       builderState.exportedFiles = [];
@@ -1858,6 +1889,7 @@
     handleBourseAction,
     BoursePdfEngine: {
       EMINHA_PORTAL_URL,
+      isSafePortalUrl,
       DOC_SOURCES,
       BOURSE_FAQ,
       EMINHA_GUIDE_STEPS,

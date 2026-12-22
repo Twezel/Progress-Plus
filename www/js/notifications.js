@@ -578,13 +578,14 @@
       || list[list.length - 1]
       || profile.hebergement
       || null;
-    if (!cur && !list.length) return '0|||||';
+    if (!cur && !list.length) return '0||||||';
     const c = cur || {};
     return [
       list.length,
       c.idResidance ?? '',
       c.decisionAr ?? c.decision ?? c.accepte ?? '',
       c.situationAr ?? c.etatAr ?? c.etat ?? c.statut ?? '',
+      c.llAffectation ?? '',
       c.pavillon ?? c.bloc ?? '',
       c.chambre ?? c.numeroChambre ?? ''
     ].map(v => String(v ?? '').trim()).join('|');

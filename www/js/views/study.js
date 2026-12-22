@@ -860,8 +860,9 @@
   function describeHebergement(h) {
     const WILAYAS = App.WILAYAS_DZ || {};
     if (!h || typeof h !== 'object') return null;
-    const resName = h.llResidanceAr || h.libelleResidanceAr || h.llResidenceAr || h.nomResidanceAr
-      || h.llResidanceLt || h.libelleResidanceFr || h.residenceLibelle || h.residence
+    const resName = h.llResidanceArabe || h.llResidanceAr || h.libelleResidanceAr || h.llResidenceAr || h.nomResidanceAr
+      || h.llResidance || h.llResidanceLt || h.libelleResidanceFr || h.residenceLibelle || h.residence
+      || h.llDouArabe || h.llDou
       || (h.idResidance != null ? `إقامة جامعية #${h.idResidance}` : 'طلب إيواء جامعي');
 
     const rawDec = String(h.decisionAr || h.situationAr || h.etatAr || h.decision || h.statut || h.etat || '').trim();
@@ -879,21 +880,28 @@
       statusLabel = rawDec || 'قيد الدراسة';
       statusCls = 'tag-warn';
     } else if (!statusLabel) {
-      statusLabel = h.idResidance != null ? 'مقيم' : 'مسجّل';
-      statusCls = h.idResidance != null ? 'tag-ok' : 'tag-blue';
+      const hasRes = h.idResidance != null || Boolean(h.llResidanceArabe || h.llResidance || h.llAffectation);
+      statusLabel = hasRes ? 'مقيم' : 'مسجّل';
+      statusCls = hasRes ? 'tag-ok' : 'tag-blue';
     }
 
     const year = h.anneeAcademiqueCode || h.anneeAcademique || h.libelleAnneeAcademique
       || (h.idAnneeAcademique != null ? `سنة #${h.idAnneeAcademique}` : '');
+    const aff = String(h.llAffectation || '').trim();
     const pav = h.pavillon || h.bloc || h.batiment || h.nomPavillon || '';
     const room = h.chambre || h.numeroChambre || h.numChambre || '';
+    const dou = h.llDouArabe && h.llDouArabe !== resName ? h.llDouArabe : '';
     const wId = Number(h.idWilaya ?? h.wilayaId);
     const wilayaLbl = h.wilayaLibelleAr || h.wilayaAr || (Number.isInteger(wId) && WILAYAS[wId] ? `ولاية ${WILAYAS[wId].ar}` : '');
 
     const details = [];
     if (year) details.push(year);
-    if (pav) details.push(`جناح ${pav}`);
-    if (room) details.push(`غرفة ${room}`);
+    if (aff) details.push(aff);
+    else {
+      if (pav) details.push(`جناح ${pav}`);
+      if (room) details.push(`غرفة ${room}`);
+    }
+    if (dou) details.push(dou);
     if (wilayaLbl) details.push(wilayaLbl);
 
     return { resName, statusLabel, statusCls, year, details: details.join(' • ') };
@@ -1131,6 +1139,7 @@
     exportTimetableLockscreen,
     saveLockscreenImage,
     renderStatus,
+    describeHebergement,
     openGpaCalcSheet,
     updateCalcResult,
     computeStudyProjection,

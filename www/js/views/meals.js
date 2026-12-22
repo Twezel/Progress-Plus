@@ -423,7 +423,10 @@
     }
 
     if (!groups.size) {
-      if (!silent) showToast('جميع الوجبات للأيام الـ 3 القادمة محجوزة مسبقاً', 'ok');
+      if (!silent) {
+        const spanTxt = batchDays === 1 ? 'لليوم القادم' : (batchDays === 2 ? 'لليومين القادمين' : 'للأيام الـ 3 القادمة');
+        showToast(`جميع الوجبات ${spanTxt} محجوزة مسبقاً`, 'ok');
+      }
       return;
     }
 

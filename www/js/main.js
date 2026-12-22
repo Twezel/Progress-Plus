@@ -310,6 +310,8 @@
     ui.wilayaBusAutoTried = false;
     ui.archiveDiaId = '';
     ui.archiveLoading = false;
+    ui.manualCustomDepots = false;
+    ui.autoCustomDepots = false;
     state.personalAbsences = {};
     ui.cardFlipped = false;
     ui.appealTarget = null;
@@ -656,8 +658,10 @@
     if (action === 'toggle-manual-meal') {
       const mId = Number(actEl.dataset.mealId);
       const cur = ui.manualSelection[mId] || { enabled: false, depotId: App.getDefaultDepotId() };
+      const unifiedEl = $('manualAllDepot');
+      const inheritedDepot = (!ui.manualCustomDepots && unifiedEl && unifiedEl.value) ? unifiedEl.value : (cur.depotId || App.getDefaultDepotId());
       const nextOn = !cur.enabled;
-      ui.manualSelection[mId] = { enabled: nextOn, depotId: cur.depotId || App.getDefaultDepotId() };
+      ui.manualSelection[mId] = { enabled: nextOn, depotId: nextOn ? inheritedDepot : (cur.depotId || App.getDefaultDepotId()) };
       if (nextOn) spawnSparkleBurst(actEl);
       App.renderMeals();
       return;
@@ -665,6 +669,13 @@
 
     if (action === 'toggle-manual-custom-depots') {
       ui.manualCustomDepots = !ui.manualCustomDepots;
+      if (!ui.manualCustomDepots) {
+        const firstOn = MEALS.find(m => ui.manualSelection[m.id] && ui.manualSelection[m.id].enabled);
+        const primary = (firstOn && ui.manualSelection[firstOn.id].depotId) || App.getDefaultDepotId();
+        MEALS.forEach(m => {
+          if (ui.manualSelection[m.id]) ui.manualSelection[m.id].depotId = primary;
+        });
+      }
       App.renderMeals();
       return;
     }
@@ -673,8 +684,10 @@
       const mId = Number(actEl.dataset.mealId);
       if (!state.autoMeals.plan[ui.autoEditDay]) state.autoMeals.plan[ui.autoEditDay] = {};
       const cur = state.autoMeals.plan[ui.autoEditDay][mId] || { enabled: false, depotId: App.getDefaultDepotId() };
+      const unifiedEl = $('autoAllDepot');
+      const inheritedDepot = (!ui.autoCustomDepots && unifiedEl && unifiedEl.value) ? unifiedEl.value : (cur.depotId || App.getDefaultDepotId());
       const nextOn = !cur.enabled;
-      state.autoMeals.plan[ui.autoEditDay][mId] = { enabled: nextOn, depotId: cur.depotId || App.getDefaultDepotId() };
+      state.autoMeals.plan[ui.autoEditDay][mId] = { enabled: nextOn, depotId: nextOn ? inheritedDepot : (cur.depotId || App.getDefaultDepotId()) };
       if (nextOn) spawnSparkleBurst(actEl);
       App.saveState();
       syncNativeBackgroundConfig();
@@ -685,6 +698,16 @@
 
     if (action === 'toggle-auto-custom-depots') {
       ui.autoCustomDepots = !ui.autoCustomDepots;
+      if (!ui.autoCustomDepots) {
+        const dp = state.autoMeals.plan[ui.autoEditDay] || {};
+        const firstOn = MEALS.find(m => dp[m.id] && dp[m.id].enabled);
+        const primary = (firstOn && dp[firstOn.id].depotId) || App.getDefaultDepotId();
+        MEALS.forEach(m => {
+          if (dp[m.id]) dp[m.id].depotId = primary;
+        });
+        App.saveState();
+        syncNativeBackgroundConfig();
+      }
       App.renderMeals();
       return;
     }
@@ -911,16 +934,11 @@
   document.addEventListener('change', (e) => {
     const { ui, state, showToast } = App;
     const t = e.target;
-    if (t.dataset.manualToggle) {
-      const mId = Number(t.dataset.manualToggle);
-      ui.manualSelection[mId] = { enabled: t.checked, depotId: (ui.manualSelection[mId] && ui.manualSelection[mId].depotId) || App.getDefaultDepotId() };
-      App.renderMeals();
-      return;
-    }
     if (t.id === 'manualAllDepot') {
       const val = t.value;
       App.MEALS.forEach(m => {
-        if (ui.manualSelection[m.id]) ui.manualSelection[m.id].depotId = val;
+        if (!ui.manualSelection[m.id]) ui.manualSelection[m.id] = { enabled: false, depotId: val };
+        else ui.manualSelection[m.id].depotId = val;
       });
       return;
     }
@@ -929,7 +947,7 @@
       if (!state.autoMeals.plan[ui.autoEditDay]) state.autoMeals.plan[ui.autoEditDay] = {};
       App.MEALS.forEach(m => {
         const cur = state.autoMeals.plan[ui.autoEditDay][m.id];
-        if (cur && cur.enabled) cur.depotId = val;
+        state.autoMeals.plan[ui.autoEditDay][m.id] = { enabled: Boolean(cur && cur.enabled), depotId: val };
       });
       App.saveState();
       syncNativeBackgroundConfig();
@@ -971,33 +989,6 @@
         showToast(`تم التفعيل • موعد حجزك ${slots.autoBookTime} (تنبيه قبله بـ 15 د الساعة ${slots.antiWasteTime})`, 'ok');
         App.runAutoBooking(true);
       }
-      return;
-    }
-    if (t.id === 'autoBatchDays') {
-      state.autoMeals.batchDays = Math.min(3, Math.max(1, Number(t.value) || 3));
-      App.saveState();
-      syncNativeBackgroundConfig();
-      App.scheduleLocalReminders();
-      return;
-    }
-    if (t.id === 'autoRenewThreshold') {
-      state.autoMeals.renewThreshold = Math.min(2, Math.max(0, Number(t.value) || 0));
-      App.saveState();
-      syncNativeBackgroundConfig();
-      App.scheduleLocalReminders();
-      return;
-    }
-    if (t.dataset.autoToggle) {
-      const mId = Number(t.dataset.autoToggle);
-      if (!state.autoMeals.plan[ui.autoEditDay]) state.autoMeals.plan[ui.autoEditDay] = {};
-      state.autoMeals.plan[ui.autoEditDay][mId] = {
-        enabled: t.checked,
-        depotId: (state.autoMeals.plan[ui.autoEditDay][mId] && state.autoMeals.plan[ui.autoEditDay][mId].depotId) || App.getDefaultDepotId()
-      };
-      App.saveState();
-      syncNativeBackgroundConfig();
-      App.scheduleLocalReminders();
-      App.renderMeals();
       return;
     }
     if (t.dataset.autoDepot) {

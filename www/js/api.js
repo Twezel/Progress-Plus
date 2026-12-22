@@ -532,10 +532,13 @@
     }
 
     async reserveMealBatch({ onouToken, uuid, wilaya, residence, progresToken, dates, menuType, depotId }) {
+      const depStr = String(depotId ?? '').trim();
+      const depNum = Number(depStr);
+      const safeDepot = (depStr !== '' && Number.isFinite(depNum)) ? depNum : depStr;
       const details = dates.map(d => JSON.stringify({
         date_reserve: d,
         menu_type: Number(menuType),
-        idDepot: Number(depotId)
+        idDepot: safeDepot
       }));
       return this.request('POST', `${this.onouBase}/reservemeal`, {
         payload: { uuid, wilaya: wilaya ?? null, residence: residence ?? null, token: progresToken, details },
