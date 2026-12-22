@@ -17,7 +17,7 @@
     chevronLeft: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>'
   };
 
-  const APP_VERSION = '3.4.1';
+  const APP_VERSION = '3.4.2';
   const POLICY_VERSION = '2.6';
   const DAYS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const DAYS_SHORT = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
@@ -274,18 +274,44 @@
   }
 
   function parseMinutes(hhmm) {
-    const m = String(hhmm || '').match(/(\d{1,2}):(\d{2})/);
-    return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : null;
+    if (hhmm === null || hhmm === undefined) return null;
+    const str = String(hhmm).trim();
+    const m = str.match(/(?:^|T|\s)(\d{1,2})\s*[:hH]\s*(\d{2})/);
+    if (!m) return null;
+    const h = parseInt(m[1], 10);
+    const min = parseInt(m[2], 10);
+    if (!Number.isFinite(h) || !Number.isFinite(min) || h < 0 || h > 23 || min < 0 || min > 59) return null;
+    return h * 60 + min;
+  }
+
+  function formatMinutesHHMM(mins, fallback = '08:30') {
+    if (mins === null || mins === undefined || !Number.isFinite(mins)) return fallback;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
 
   function normalizeOfficialClass(item) {
     const dayMap = {
       'dimanche': 0, 'lundi': 1, 'mardi': 2, 'mercredi': 3, 'jeudi': 4, 'vendredi': 5, 'samedi': 6,
       'sunday': 0, 'monday': 1, 'tuesday': 2, 'wednesday': 3, 'thursday': 4, 'friday': 5, 'saturday': 6,
-      'الأحد': 0, 'الاحد': 0, 'الإثنين': 1, 'الاثنين': 1, 'الثلاثاء': 2, 'الأربعاء': 3, 'الاربعاء': 3, 'الخميس': 4, 'الجمعة': 5, 'السبت': 6
+      'الأحد': 0, 'الاحد': 0, 'أحد': 0, 'احد': 0,
+      'الإثنين': 1, 'الاثنين': 1, 'إثنين': 1, 'اثنين': 1,
+      'الثلاثاء': 2, 'ثلاثاء': 2,
+      'الأربعاء': 3, 'الاربعاء': 3, 'أربعاء': 3, 'اربعاء': 3,
+      'الخميس': 4, 'خميس': 4,
+      'الجمعة': 5, 'جمعة': 5,
+      'السبت': 6, 'سبت': 6
     };
     let day = NaN;
-    if (item.jourId !== null && item.jourId !== undefined && String(item.jourId).trim() !== '') {
+    // Prefer unambiguous Arabic/French day names first (jourId numbering varies across universities in PROGRES)
+    const frKey = String(item.jourLibelleFr || item.jourFr || '').trim().toLowerCase();
+    const arKey = String(item.jourLibelleAr || item.jourAr || '').trim();
+    if (frKey && dayMap[frKey] !== undefined) {
+      day = dayMap[frKey];
+    } else if (arKey && dayMap[arKey] !== undefined) {
+      day = dayMap[arKey];
+    } else if (item.jourId !== null && item.jourId !== undefined && String(item.jourId).trim() !== '') {
       const jn = Number(item.jourId);
       if (jn >= 1 && jn <= 7) day = jn - 1;
       else if (jn === 0) day = 0;
@@ -293,19 +319,18 @@
       const dn = Number(item.day);
       if (dn >= 0 && dn <= 6) day = dn;
     }
-    if (Number.isNaN(day) || day < 0 || day > 6) {
-      const frKey = String(item.jourLibelleFr || '').trim().toLowerCase();
-      const arKey = String(item.jourLibelleAr || '').trim();
-      day = dayMap[frKey] ?? dayMap[arKey] ?? 0;
-    }
+    if (Number.isNaN(day) || day < 0 || day > 6) day = 0;
+
     const rawStart = String(item.plageHoraireHeureDebut || item.heureDebut || '08:30').trim();
     const rawEnd = String(item.plageHoraireHeureFin || item.heureFin || '10:00').trim();
+    const startMins = parseMinutes(rawStart);
+    const endMins = parseMinutes(rawEnd);
     return {
       id: `off_${item.id || `${day}_${rawStart}`}`,
       day,
       title: item.matiereAr || item.mcLibelleAr || item.matiere || item.matiereFr || item.apLibelleAr || item.ap || item.apCode || 'حصة',
-      start: rawStart.slice(0, 5),
-      end: rawEnd.slice(0, 5),
+      start: formatMinutesHHMM(startMins, rawStart.slice(0, 5)),
+      end: formatMinutesHHMM(endMins, rawEnd.slice(0, 5)),
       room: item.refLieuDesignation || item.salle || item.location || '',
       type: item.ap || item.apCode || item.type || '',
       remind: false,

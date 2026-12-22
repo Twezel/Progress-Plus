@@ -1,6 +1,6 @@
 {
-  "latestVersion": "3.4.1",
-  "minRequiredVersion": "3.4.1",
+  "latestVersion": "3.4.2",
+  "minRequiredVersion": "3.4.2",
   "apkUrl": "https://github.com/Twezel/Progress-Plus/releases/latest/download/Progress-Plus.apk",
-  "notes": "تحسينات شاملة لتخفيف الضغط على خوادم الوزارة و ONOU: ذاكرة مؤقتة ذكية، تحديد الطلبات المتزامنة، تهدئة تلقائية عند الازدحام، وتنظيم ذكي للمزامنة الخلفية."
+  "notes": "إصلاح جذري لتنبيهات الحصص والحافلات والامتحانات عبر مجدول منبهات أندرويد دقيق أصلي يعمل حتى مع قفل الشاشة وإعادة تشغيل الهاتف، مع دعم صلاحية USE_EXACT_ALARM وإصلاح قراءة أيام وأوقات الحصص."
 }

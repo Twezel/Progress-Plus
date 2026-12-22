@@ -807,6 +807,35 @@ public class BackgroundSyncPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void scheduleReminders(PluginCall call) {
+        Context ctx = getContext();
+        String remindersJson = call.getString("remindersJson", "[]");
+        int count = ReminderScheduler.replaceAll(ctx, remindersJson);
+        boolean exactAllowed = ReminderScheduler.canScheduleExact(ctx);
+        JSObject ret = new JSObject();
+        ret.put("count", count);
+        ret.put("exactAllowed", exactAllowed);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void cancelReminders(PluginCall call) {
+        ReminderScheduler.cancelAll(getContext());
+        JSObject ret = new JSObject();
+        ret.put("count", 0);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void getReminderStatus(PluginCall call) {
+        Context ctx = getContext();
+        JSObject ret = new JSObject();
+        ret.put("count", ReminderScheduler.getActiveCount(ctx));
+        ret.put("exactAllowed", ReminderScheduler.canScheduleExact(ctx));
+        call.resolve(ret);
+    }
+
+    @PluginMethod
     public void consumePendingState(PluginCall call) {
         Context ctx = getContext();
         SharedPreferences prefs = ctx.getSharedPreferences(BackgroundSyncWorker.PREFS_NAME, Context.MODE_PRIVATE);
@@ -824,6 +853,7 @@ public class BackgroundSyncPlugin extends Plugin {
     @PluginMethod
     public void clear(PluginCall call) {
         Context ctx = getContext();
+        ReminderScheduler.cancelAll(ctx);
         ctx.getSharedPreferences(BackgroundSyncWorker.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply();
         WorkManager.getInstance(ctx).cancelUniqueWork(BackgroundSyncWorker.WORK_NAME);
         call.resolve();
@@ -833,7 +863,268 @@ public class BackgroundSyncPlugin extends Plugin {
 
 fs.writeFileSync(path.join(javaPkgDir, 'BackgroundSyncPlugin.java'), pluginJava, 'utf8');
 
-// 4. Register BackgroundSyncPlugin in MainActivity.java
+// 4. Write ReminderAlarmReceiver.java (fires exact heads-up class/bus/exam notifications with zero Parcelables)
+const alarmReceiverJava = `package dz.webetu.plus;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.os.Build;
+import android.os.PowerManager;
+
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
+
+public class ReminderAlarmReceiver extends BroadcastReceiver {
+    public static final String CHANNEL_ID = "webetu_alerts";
+    public static final String EXTRA_ID = "rem_id";
+    public static final String EXTRA_TITLE = "rem_title";
+    public static final String EXTRA_BODY = "rem_body";
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        if (intent == null) return;
+        String title = intent.getStringExtra(EXTRA_TITLE);
+        String body = intent.getStringExtra(EXTRA_BODY);
+        int id = intent.getIntExtra(EXTRA_ID, (int) (45000 + (System.currentTimeMillis() % 10000)));
+        if (title == null || title.trim().isEmpty()) return;
+
+        PowerManager.WakeLock wl = null;
+        try {
+            PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+            if (pm != null) {
+                wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ProgressPlus:ReminderWake");
+                wl.acquire(3000L);
+            }
+            postNotification(context, id, title, body != null ? body : "");
+        } catch (Exception ignored) {
+        } finally {
+            try {
+                if (wl != null && wl.isHeld()) wl.release();
+            } catch (Exception ignored) {}
+        }
+    }
+
+    public static void postNotification(Context ctx, int id, String title, String body) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (ContextCompat.checkSelfPermission(ctx, "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                return;
+            }
+        }
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel existing = nm.getNotificationChannel(CHANNEL_ID);
+            if (existing == null) {
+                NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "تنبيهات Progress Plus", NotificationManager.IMPORTANCE_HIGH);
+                ch.setDescription("تنبيهات الحصص، الحافلات، الامتحانات، النقاط، والحجز التلقائي");
+                ch.enableLights(true);
+                ch.setLightColor(Color.parseColor("#10B981"));
+                ch.enableVibration(true);
+                ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                nm.createNotificationChannel(ch);
+            }
+        }
+
+        Intent openIntent = new Intent(ctx, MainActivity.class);
+        openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+        PendingIntent pi = PendingIntent.getActivity(ctx, id, openIntent, flags);
+
+        int iconRes = ctx.getResources().getIdentifier("ic_stat_webetu", "drawable", ctx.getPackageName());
+        if (iconRes == 0) iconRes = ctx.getApplicationInfo().icon;
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(ctx, CHANNEL_ID)
+            .setSmallIcon(iconRes)
+            .setColor(Color.parseColor("#10B981"))
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setAutoCancel(true)
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(true)
+            .setContentIntent(pi);
+
+        nm.notify(id, builder.build());
+    }
+}
+`;
+
+fs.writeFileSync(path.join(javaPkgDir, 'ReminderAlarmReceiver.java'), alarmReceiverJava, 'utf8');
+
+// 5. Write ReminderScheduler.java (exact AlarmManager scheduling + SharedPreferences persistence)
+const schedulerJava = `package dz.webetu.plus;
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+public class ReminderScheduler {
+    private static final String PREFS_NAME = "progress_plus_reminders";
+    private static final String KEY_ITEMS = "items_json";
+
+    public static boolean canScheduleExact(Context ctx) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return am.canScheduleExactAlarms();
+        }
+        return true;
+    }
+
+    public static synchronized int replaceAll(Context ctx, String remindersJson) {
+        cancelAll(ctx);
+        SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        JSONArray kept = new JSONArray();
+        long now = System.currentTimeMillis();
+        int scheduled = 0;
+
+        try {
+            JSONArray input = new JSONArray(remindersJson != null && !remindersJson.isEmpty() ? remindersJson : "[]");
+            for (int i = 0; i < input.length(); i++) {
+                JSONObject item = input.optJSONObject(i);
+                if (item == null) continue;
+                int id = item.optInt("id", 0);
+                long triggerAtMs = item.optLong("triggerAtMs", 0L);
+                String title = item.optString("title", "").trim();
+                String body = item.optString("body", "").trim();
+                if (id <= 0 || title.isEmpty() || triggerAtMs <= now + 3000L) continue;
+                if (scheduleSingle(ctx, id, triggerAtMs, title, body)) {
+                    kept.put(item);
+                    scheduled++;
+                }
+            }
+        } catch (Exception ignored) {}
+
+        prefs.edit().putString(KEY_ITEMS, kept.toString()).apply();
+        return scheduled;
+    }
+
+    public static synchronized void rescheduleAll(Context ctx) {
+        SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String raw = prefs.getString(KEY_ITEMS, "[]");
+        replaceAll(ctx, raw);
+    }
+
+    public static synchronized void cancelAll(Context ctx) {
+        SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am != null) {
+            try {
+                JSONArray prev = new JSONArray(prefs.getString(KEY_ITEMS, "[]"));
+                for (int i = 0; i < prev.length(); i++) {
+                    JSONObject item = prev.optJSONObject(i);
+                    if (item == null) continue;
+                    int id = item.optInt("id", 0);
+                    if (id <= 0) continue;
+                    PendingIntent pi = buildAlarmIntent(ctx, id, "", "", PendingIntent.FLAG_NO_CREATE);
+                    if (pi != null) {
+                        am.cancel(pi);
+                        pi.cancel();
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        prefs.edit().putString(KEY_ITEMS, "[]").apply();
+    }
+
+    public static int getActiveCount(Context ctx) {
+        SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        int count = 0;
+        try {
+            JSONArray arr = new JSONArray(prefs.getString(KEY_ITEMS, "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject item = arr.optJSONObject(i);
+                if (item != null && item.optLong("triggerAtMs", 0L) > now) count++;
+            }
+        } catch (Exception ignored) {}
+        return count;
+    }
+
+    private static PendingIntent buildAlarmIntent(Context ctx, int id, String title, String body, int extraFlags) {
+        Intent intent = new Intent(ctx, ReminderAlarmReceiver.class);
+        intent.putExtra(ReminderAlarmReceiver.EXTRA_ID, id);
+        intent.putExtra(ReminderAlarmReceiver.EXTRA_TITLE, title);
+        intent.putExtra(ReminderAlarmReceiver.EXTRA_BODY, body);
+        int flags = extraFlags | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+        return PendingIntent.getBroadcast(ctx, id, intent, flags);
+    }
+
+    private static boolean scheduleSingle(Context ctx, int id, long triggerAtMs, String title, String body) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return false;
+        PendingIntent pi = buildAlarmIntent(ctx, id, title, body, PendingIntent.FLAG_UPDATE_CURRENT);
+        if (pi == null) return false;
+
+        try {
+            if (canScheduleExact(ctx)) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
+                } else {
+                    am.setExact(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
+                }
+                return true;
+            }
+        } catch (SecurityException ignored) {
+        } catch (Exception ignored) {
+        }
+
+        // Fallback if exact alarms are restricted by an OEM ROM
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
+            } else {
+                am.set(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
+            }
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+}
+`;
+
+fs.writeFileSync(path.join(javaPkgDir, 'ReminderScheduler.java'), schedulerJava, 'utf8');
+
+// 6. Write ReminderBootReceiver.java (re-arms reminders automatically after reboot/update/time change)
+const bootReceiverJava = `package dz.webetu.plus;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+public class ReminderBootReceiver extends BroadcastReceiver {
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        if (context == null) return;
+        try {
+            ReminderScheduler.rescheduleAll(context.getApplicationContext());
+        } catch (Exception ignored) {}
+    }
+}
+`;
+
+fs.writeFileSync(path.join(javaPkgDir, 'ReminderBootReceiver.java'), bootReceiverJava, 'utf8');
+
+// 7. Register BackgroundSyncPlugin in MainActivity.java
 const mainActivityJava = `package dz.webetu.plus;
 
 import android.os.Bundle;
@@ -849,4 +1140,4 @@ public class MainActivity extends BridgeActivity {
 `;
 
 fs.writeFileSync(path.join(javaPkgDir, 'MainActivity.java'), mainActivityJava, 'utf8');
-console.log('Injected native Android WorkManager background sync (BackgroundSyncWorker + BackgroundSyncPlugin + MainActivity).');
+console.log('Injected native Android WorkManager background sync & exact-alarm reminder scheduler.');

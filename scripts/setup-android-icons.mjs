@@ -53,7 +53,8 @@ if (fs.existsSync(manifestPath)) {
     'android.permission.VIBRATE',
     'android.permission.RECEIVE_BOOT_COMPLETED',
     'android.permission.WAKE_LOCK',
-    'android.permission.SCHEDULE_EXACT_ALARM'
+    'android.permission.SCHEDULE_EXACT_ALARM',
+    'android.permission.USE_EXACT_ALARM'
   ];
 
   const missingTags = requiredPerms
@@ -73,6 +74,30 @@ if (fs.existsSync(manifestPath)) {
     manifest = manifest.replace(/android:usesCleartextTraffic="[^"]*"/, 'android:usesCleartextTraffic="false"');
   } else {
     manifest = manifest.replace('<application', '<application android:usesCleartextTraffic="false"');
+  }
+
+  // Register native exact-alarm reminder receivers (immune to Capacitor Parcelable drops & reboot wipes)
+  if (!manifest.includes('dz.webetu.plus.ReminderAlarmReceiver')) {
+    const receiversXml = `
+        <receiver
+            android:name="dz.webetu.plus.ReminderAlarmReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
+            android:name="dz.webetu.plus.ReminderBootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+    </application>`;
+    manifest = manifest.replace('</application>', receiversXml);
   }
 
   fs.writeFileSync(manifestPath, manifest, 'utf8');

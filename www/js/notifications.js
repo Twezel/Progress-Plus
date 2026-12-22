@@ -4,9 +4,28 @@
   const App = global.WebetuApp;
   const NOTIF_CHANNEL_ID = 'webetu_alerts';
   let notifChannelReady = false;
+  let scheduleChain = Promise.resolve(0);
 
   function getLocalNotifPlugin() {
     return (global.Capacitor && global.Capacitor.Plugins && global.Capacitor.Plugins.LocalNotifications) || null;
+  }
+
+  function getNativeReminderPlugin() {
+    const p = (global.Capacitor && global.Capacitor.Plugins && global.Capacitor.Plugins.BackgroundSync) || null;
+    return (p && typeof p.scheduleReminders === 'function') ? p : null;
+  }
+
+  // Convert an Algeria (UTC+1) calendar date + wall-clock minutes into exact UTC epoch ms
+  function algeriaWallTimeToUtcMs(algeriaDateObj, totalMinutes) {
+    return Date.UTC(
+      algeriaDateObj.getFullYear(),
+      algeriaDateObj.getMonth(),
+      algeriaDateObj.getDate(),
+      0,
+      totalMinutes,
+      0,
+      0
+    ) - 3600000;
   }
 
   function errToStr(err) {
@@ -35,6 +54,15 @@
   }
 
   async function checkExactAlarmStatus() {
+    const nativeRem = getNativeReminderPlugin();
+    if (nativeRem && typeof nativeRem.getReminderStatus === 'function') {
+      try {
+        const st = await nativeRem.getReminderStatus();
+        if (st && typeof st.exactAllowed === 'boolean') {
+          return st.exactAllowed ? 'granted' : 'denied';
+        }
+      } catch (_) {}
+    }
     const plug = getLocalNotifPlugin();
     if (!plug || typeof plug.checkExactNotificationSetting !== 'function') return 'unknown';
     try {
@@ -172,9 +200,8 @@
     return true;
   }
 
-  async function cancelManagedLocalNotifications() {
-    const plug = getLocalNotifPlugin();
-    if (!plug) { App.ui.scheduledNotifCount = 0; return; }
+  async function cancelLegacyCapacitorAlarms(plug) {
+    if (!plug) return;
     try {
       const pending = await plug.getPending();
       if (pending && Array.isArray(pending.notifications) && pending.notifications.length) {
@@ -184,164 +211,194 @@
     } catch (err) {
       App.ui.lastNotifError = `cancel: ${errToStr(err)}`;
     }
+  }
+
+  async function cancelManagedLocalNotifications() {
+    const nativeRem = getNativeReminderPlugin();
+    if (nativeRem && typeof nativeRem.cancelReminders === 'function') {
+      try { await nativeRem.cancelReminders(); } catch (_) {}
+    }
+    const plug = getLocalNotifPlugin();
+    await cancelLegacyCapacitorAlarms(plug);
     App.ui.scheduledNotifCount = 0;
   }
 
-  function parseExamDateTime(ex) {
+  function parseExamTriggerUtcMs(ex) {
     if (!ex) return null;
     const rawDate = ex.dateExamen ?? ex.date ?? '';
-    let baseDate = null;
+    let y = null, m = null, d = null;
     if (typeof rawDate === 'number') {
-      baseDate = new Date(rawDate);
+      const dt = new Date(rawDate + 3600000);
+      y = dt.getUTCFullYear(); m = dt.getUTCMonth(); d = dt.getUTCDate();
     } else {
       const ds = String(rawDate).trim();
       const isoMatch = ds.match(/(\d{4})-(\d{2})-(\d{2})/);
       if (isoMatch) {
-        baseDate = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]), 9, 0, 0);
+        y = Number(isoMatch[1]); m = Number(isoMatch[2]) - 1; d = Number(isoMatch[3]);
       } else {
         const dmyMatch = ds.match(/(\d{2})\/(\d{2})\/(\d{4})/);
         if (dmyMatch) {
-          baseDate = new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]), 9, 0, 0);
+          y = Number(dmyMatch[3]); m = Number(dmyMatch[2]) - 1; d = Number(dmyMatch[1]);
         } else {
           const parsed = new Date(ds);
-          if (!Number.isNaN(parsed.getTime())) baseDate = parsed;
+          if (!Number.isNaN(parsed.getTime())) {
+            const dt = new Date(parsed.getTime() + 3600000);
+            y = dt.getUTCFullYear(); m = dt.getUTCMonth(); d = dt.getUTCDate();
+          }
         }
       }
     }
-    if (!baseDate || Number.isNaN(baseDate.getTime())) return null;
+    if (y === null || m === null || d === null) return null;
     const hm = App.parseMinutes(ex.heureDebut ?? ex.heure ?? '');
-    if (hm !== null) {
-      baseDate.setHours(Math.floor(hm / 60), hm % 60, 0, 0);
-    }
-    return baseDate;
+    const mins = hm !== null ? hm : (9 * 60);
+    const examUtcMs = Date.UTC(y, m, d, 0, mins, 0, 0) - 3600000;
+    const dayBefore19UtcMs = Date.UTC(y, m, d - 1, 19, 0, 0, 0) - 3600000;
+    const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+    const mm = String(mins % 60).padStart(2, '0');
+    return { examUtcMs, dayBefore19UtcMs, hh, mm };
   }
 
-  async function scheduleLocalReminders() {
+  function buildScheduledReminderList() {
+    const nowMs = Date.now();
+    const minFutureMs = nowMs + 5000;
+    const dzToday = App.getAlgeriaToday();
+    const classItems = [];
+    const busItems = [];
+    const examItems = [];
+    let nid = 40001;
+
+    const classLeadMin = Math.max(5, Math.min(120, Number(App.state.classRemindBeforeMin || 15)));
+    const leadLabel = classLeadMin === 60 ? 'ساعة' : `${classLeadMin} دقيقة`;
+
+    // Schedule upcoming classes for the next 14 days (up to 42 alarms)
+    for (let off = 0; off < 14 && classItems.length < 42; off++) {
+      const d = App.addDays(dzToday, off);
+      const classes = App.getAllClassesForDay(d.getDay());
+      for (const c of classes) {
+        if (classItems.length >= 42) break;
+        const mins = App.parseMinutes(c.start);
+        if (mins === null) continue;
+        const triggerAtMs = algeriaWallTimeToUtcMs(d, mins - classLeadMin);
+        if (triggerAtMs > minFutureMs) {
+          classItems.push({
+            id: nid++,
+            triggerAtMs,
+            title: `حصة بعد ${leadLabel}: ${c.title}`,
+            body: `${c.start}${c.room ? ' • ' + c.room : ''}${c.type ? ' • ' + c.type : ''}`
+          });
+        }
+      }
+    }
+
+    // Schedule favorite bus departures (10 min before departure)
+    const favBuses = App.getAllBuses().filter(b => App.state.favBusIds.includes(String(b.id)));
+    const perBusCandidates = favBuses.map(bus => {
+      const arr = [];
+      for (let off = 0; off <= 2; off++) {
+        const d = App.addDays(dzToday, off);
+        const sortedTimes = (bus.times || [])
+          .map(t => ({ t, m: App.parseMinutes(t) }))
+          .filter(x => x.m !== null)
+          .sort((a, b) => a.m - b.m);
+        for (const item of sortedTimes) {
+          const triggerAtMs = algeriaWallTimeToUtcMs(d, item.m - 10);
+          if (triggerAtMs > minFutureMs) {
+            arr.push({ bus, t: item.t, triggerAtMs });
+          }
+        }
+      }
+      return arr;
+    });
+    for (let round = 0; round < 8 && busItems.length < 24; round++) {
+      let added = false;
+      for (const list of perBusCandidates) {
+        if (busItems.length >= 24) break;
+        if (list[round]) {
+          const { bus, t, triggerAtMs } = list[round];
+          busItems.push({
+            id: nid++,
+            triggerAtMs,
+            title: `الحافلة ${bus.code || ''} بعد 10 دقائق`,
+            body: `${bus.name} • الانطلاق ${t}`
+          });
+          added = true;
+        }
+      }
+      if (!added) break;
+    }
+
+    // Schedule exam reminders (evening before at 19:00 + 1 hour before exam)
+    const exams = (App.state.study && App.state.study.examSchedule) || [];
+    for (const ex of exams) {
+      if (examItems.length >= 16) break;
+      const parsed = parseExamTriggerUtcMs(ex);
+      if (!parsed) continue;
+      const name = ex.mcLibelleAr || ex.mcLibelleFr || ex.libelle || 'امتحان';
+      const room = ex.salle || ex.refLieuDesignation || '';
+      if (parsed.dayBefore19UtcMs > minFutureMs && examItems.length < 16) {
+        examItems.push({
+          id: nid++,
+          triggerAtMs: parsed.dayBefore19UtcMs,
+          title: `امتحان غداً: ${name}`,
+          body: `${parsed.hh}:${parsed.mm}${room ? ' • ' + room : ''}`
+        });
+      }
+      const hourBeforeMs = parsed.examUtcMs - 3600000;
+      if (hourBeforeMs > minFutureMs && examItems.length < 16) {
+        examItems.push({
+          id: nid++,
+          triggerAtMs: hourBeforeMs,
+          title: `امتحان بعد ساعة: ${name}`,
+          body: `${parsed.hh}:${parsed.mm}${room ? ' • ' + room : ''}`
+        });
+      }
+    }
+
+    return [...classItems, ...busItems, ...examItems];
+  }
+
+  async function _scheduleLocalRemindersInternal() {
     const plug = getLocalNotifPlugin();
-    if (!plug) return 0;
+    const nativeRem = getNativeReminderPlugin();
+    if (!plug && !nativeRem) return 0;
+
     try {
-      await cancelManagedLocalNotifications();
-      if (!App.state.localNotifEnabled) return 0;
+      if (!App.state.localNotifEnabled) {
+        await cancelManagedLocalNotifications();
+        return 0;
+      }
       const ok = await ensureNotifPermission();
       if (!ok) return 0;
       await ensureNotifChannel();
 
-      const nowMs = Date.now();
-      const now = new Date(nowMs);
-      const classItems = [];
-      const busItems = [];
-      const examItems = [];
-      let nid = 40001;
+      const items = buildScheduledReminderList();
 
-      const classLeadMin = Math.max(5, Math.min(120, Number(App.state.classRemindBeforeMin || 15)));
-      const leadLabel = classLeadMin === 60 ? 'ساعة' : `${classLeadMin} دقيقة`;
-
-      for (let off = 0; off < 7 && classItems.length < 24; off++) {
-        const d = new Date(now.getTime());
-        d.setDate(d.getDate() + off);
-        const classes = App.getAllClassesForDay(d.getDay());
-        for (const c of classes) {
-          if (classItems.length >= 24) break;
-          const mins = App.parseMinutes(c.start);
-          if (mins === null) continue;
-          const fireAt = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(mins / 60), mins % 60, 0);
-          fireAt.setMinutes(fireAt.getMinutes() - classLeadMin);
-          if (fireAt.getTime() > nowMs + 30000) {
-            classItems.push({
-              id: nid++,
-              title: `حصة بعد ${leadLabel}: ${c.title}`,
-              body: `${c.start}${c.room ? ' • ' + c.room : ''}`,
-              channelId: NOTIF_CHANNEL_ID,
-              smallIcon: 'ic_stat_webetu',
-              iconColor: '#10B981',
-              schedule: { at: fireAt, allowWhileIdle: true }
-            });
-          }
-        }
+      // Primary path on Android: native AlarmManager + ReminderAlarmReceiver (no Capacitor Parcelable crash, survives reboots)
+      if (nativeRem) {
+        await cancelLegacyCapacitorAlarms(plug);
+        const res = await nativeRem.scheduleReminders({ remindersJson: JSON.stringify(items) });
+        const count = Number((res && res.count) ?? items.length);
+        App.ui.scheduledNotifCount = count;
+        App.ui.lastNotifError = '';
+        return count;
       }
 
-      const favBuses = App.getAllBuses().filter(b => App.state.favBusIds.includes(String(b.id)));
-      const perBusCandidates = favBuses.map(bus => {
-        const arr = [];
-        for (let off = 0; off <= 1; off++) {
-          const d = new Date(now.getTime());
-          d.setDate(d.getDate() + off);
-          const sortedTimes = (bus.times || [])
-            .map(t => ({ t, m: App.parseMinutes(t) }))
-            .filter(x => x.m !== null)
-            .sort((a, b) => a.m - b.m);
-          for (const item of sortedTimes) {
-            const fireAt = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(item.m / 60), item.m % 60, 0);
-            fireAt.setMinutes(fireAt.getMinutes() - 10);
-            if (fireAt.getTime() > nowMs + 30000) {
-              arr.push({ bus, t: item.t, fireAt });
-            }
-          }
-        }
-        return arr;
-      });
-      for (let round = 0; round < 6 && busItems.length < 20; round++) {
-        let added = false;
-        for (const list of perBusCandidates) {
-          if (busItems.length >= 20) break;
-          if (list[round]) {
-            const { bus, t, fireAt } = list[round];
-            busItems.push({
-              id: nid++,
-              title: `الحافلة ${bus.code || ''} بعد 10 دقائق`,
-              body: `${bus.name} • الانطلاق ${t}`,
-              channelId: NOTIF_CHANNEL_ID,
-              smallIcon: 'ic_stat_webetu',
-              iconColor: '#10B981',
-              schedule: { at: fireAt, allowWhileIdle: true }
-            });
-            added = true;
-          }
-        }
-        if (!added) break;
+      // Fallback path when native reminder scheduler is unavailable
+      await cancelLegacyCapacitorAlarms(plug);
+      if (items.length) {
+        const capNotifs = items.map(it => ({
+          id: it.id,
+          title: it.title,
+          body: it.body,
+          channelId: NOTIF_CHANNEL_ID,
+          smallIcon: 'ic_stat_webetu',
+          iconColor: '#10B981',
+          schedule: { at: new Date(it.triggerAtMs), allowWhileIdle: true }
+        }));
+        await safeSchedulePluginNotifs(plug, capNotifs);
       }
 
-      const exams = (App.state.study && App.state.study.examSchedule) || [];
-      for (const ex of exams) {
-        if (examItems.length >= 12) break;
-        const dt = parseExamDateTime(ex);
-        if (!dt) continue;
-        const name = ex.mcLibelleAr || ex.mcLibelleFr || ex.libelle || 'امتحان';
-        const room = ex.salle || ex.refLieuDesignation || '';
-        const hh = String(dt.getHours()).padStart(2, '0');
-        const mm = String(dt.getMinutes()).padStart(2, '0');
-        const dayBefore = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - 1, 19, 0, 0);
-        if (dayBefore.getTime() > nowMs + 30000 && examItems.length < 12) {
-          examItems.push({
-            id: nid++,
-            title: `امتحان غداً: ${name}`,
-            body: `${hh}:${mm}${room ? ' • ' + room : ''}`,
-            channelId: NOTIF_CHANNEL_ID,
-            smallIcon: 'ic_stat_webetu',
-            iconColor: '#10B981',
-            schedule: { at: dayBefore, allowWhileIdle: true }
-          });
-        }
-        const hourBefore = new Date(dt.getTime() - 3600000);
-        if (hourBefore.getTime() > nowMs + 30000 && examItems.length < 12) {
-          examItems.push({
-            id: nid++,
-            title: `امتحان بعد ساعة: ${name}`,
-            body: `${hh}:${mm}${room ? ' • ' + room : ''}`,
-            channelId: NOTIF_CHANNEL_ID,
-            smallIcon: 'ic_stat_webetu',
-            iconColor: '#10B981',
-            schedule: { at: hourBefore, allowWhileIdle: true }
-          });
-        }
-      }
-
-      const toSchedule = [...classItems, ...busItems, ...examItems];
-      if (toSchedule.length) {
-        await safeSchedulePluginNotifs(plug, toSchedule);
-      }
-
-      let realCount = toSchedule.length;
+      let realCount = items.length;
       try {
         const pending = await plug.getPending();
         if (pending && Array.isArray(pending.notifications)) {
@@ -357,8 +414,17 @@
     }
   }
 
+  // Serialized mutex queue so concurrent calls from init() & syncAllData() never cancel each other
+  function scheduleLocalReminders() {
+    scheduleChain = scheduleChain
+      .catch(() => 0)
+      .then(() => _scheduleLocalRemindersInternal());
+    return scheduleChain;
+  }
+
   async function collectNotifDiagnostics() {
     const plug = getLocalNotifPlugin();
+    const nativeRem = getNativeReminderPlugin();
     let displayPerm = 'browser';
     let exactAlarm = 'unknown';
     let pendingCount = App.ui.scheduledNotifCount || 0;
@@ -368,13 +434,23 @@
         displayPerm = (p && p.display) || 'unknown';
       } catch (_) { displayPerm = 'error'; }
       exactAlarm = await checkExactAlarmStatus();
-      try {
-        const pend = await plug.getPending();
-        if (pend && Array.isArray(pend.notifications)) {
-          pendingCount = pend.notifications.filter(n => n.id >= 40000 && n.id < 60000).length;
-          App.ui.scheduledNotifCount = pendingCount;
-        }
-      } catch (_) {}
+      if (nativeRem && typeof nativeRem.getReminderStatus === 'function') {
+        try {
+          const st = await nativeRem.getReminderStatus();
+          if (st && typeof st.count === 'number') {
+            pendingCount = st.count;
+            App.ui.scheduledNotifCount = pendingCount;
+          }
+        } catch (_) {}
+      } else {
+        try {
+          const pend = await plug.getPending();
+          if (pend && Array.isArray(pend.notifications)) {
+            pendingCount = pend.notifications.filter(n => n.id >= 40000 && n.id < 60000).length;
+            App.ui.scheduledNotifCount = pendingCount;
+          }
+        } catch (_) {}
+      }
     } else if (typeof Notification !== 'undefined') {
       displayPerm = Notification.permission || 'default';
     }
@@ -382,7 +458,7 @@
     const favBusTotal = App.getAllBuses().filter(b => App.state.favBusIds.includes(String(b.id))).length;
     const examTotal = ((App.state.study && App.state.study.examSchedule) || []).length;
     App.ui.notifDiag = {
-      isNative: Boolean(plug),
+      isNative: Boolean(plug || nativeRem),
       displayPerm,
       exactAlarm,
       pendingCount,
