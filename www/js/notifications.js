@@ -270,7 +270,7 @@
     const classLeadMin = Math.max(5, Math.min(120, Number(App.state.classRemindBeforeMin || 15)));
     const leadLabel = classLeadMin === 60 ? 'ساعة' : `${classLeadMin} دقيقة`;
 
-    // Schedule upcoming classes for the next 14 days (up to 42 alarms)
+    // Schedule upcoming classes for the next 14 days (up to 42 reminders)
     for (let off = 0; off < 14 && classItems.length < 42; off++) {
       const d = App.addDays(dzToday, off);
       const classes = App.getAllClassesForDay(d.getDay());
@@ -278,11 +278,15 @@
         if (classItems.length >= 42) break;
         const mins = App.parseMinutes(c.start);
         if (mins === null) continue;
-        const triggerAtMs = algeriaWallTimeToUtcMs(d, mins - classLeadMin);
+        const eventStartMs = algeriaWallTimeToUtcMs(d, mins);
+        const triggerAtMs = eventStartMs - classLeadMin * 60000;
         if (triggerAtMs > minFutureMs) {
           classItems.push({
             id: nid++,
             triggerAtMs,
+            eventStartMs,
+            kind: 'class',
+            subject: c.title,
             title: `حصة بعد ${leadLabel}: ${c.title}`,
             body: `${c.start}${c.room ? ' • ' + c.room : ''}${c.type ? ' • ' + c.type : ''}`
           });
@@ -301,9 +305,10 @@
           .filter(x => x.m !== null)
           .sort((a, b) => a.m - b.m);
         for (const item of sortedTimes) {
-          const triggerAtMs = algeriaWallTimeToUtcMs(d, item.m - 10);
+          const eventStartMs = algeriaWallTimeToUtcMs(d, item.m);
+          const triggerAtMs = eventStartMs - 10 * 60000;
           if (triggerAtMs > minFutureMs) {
-            arr.push({ bus, t: item.t, triggerAtMs });
+            arr.push({ bus, t: item.t, triggerAtMs, eventStartMs });
           }
         }
       }
@@ -314,10 +319,13 @@
       for (const list of perBusCandidates) {
         if (busItems.length >= 24) break;
         if (list[round]) {
-          const { bus, t, triggerAtMs } = list[round];
+          const { bus, t, triggerAtMs, eventStartMs } = list[round];
           busItems.push({
             id: nid++,
             triggerAtMs,
+            eventStartMs,
+            kind: 'bus',
+            subject: bus.code || bus.name || '',
             title: `الحافلة ${bus.code || ''} بعد 10 دقائق`,
             body: `${bus.name} • الانطلاق ${t}`
           });

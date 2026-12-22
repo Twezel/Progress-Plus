@@ -25,20 +25,11 @@
     if (!box) return;
     const permCls = diag.displayPerm === 'granted' ? 'tag-ok' : (diag.displayPerm === 'denied' ? 'tag-danger' : 'tag-warn');
     const permTxt = diag.displayPerm === 'granted' ? 'مسموح' : (diag.displayPerm === 'denied' ? 'مرفوض' : (diag.isNative ? 'غير محدد' : 'متصفح'));
-    const exactKnown = diag.exactAlarm !== 'unknown';
-    const exactOk = diag.exactAlarm === 'granted';
     box.innerHTML = `
       <div class="settings-row">
         <span class="xs muted">إذن الإشعارات</span>
         <span class="tag ${permCls}">${permTxt}</span>
       </div>
-      ${exactKnown && !exactOk ? `
-        <div class="settings-divider"></div>
-        <div class="settings-row">
-          <span class="xs muted">المنبهات الدقيقة (Android 14)</span>
-          <button type="button" class="btn btn-danger-soft btn-xs" data-action="open-exact-alarm">تفعيل الآن</button>
-        </div>
-      ` : ''}
     `;
   }
 
