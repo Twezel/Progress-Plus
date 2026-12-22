@@ -2850,6 +2850,112 @@ body {
   font-weight: 800;
   margin-bottom: 10px;
 }
+.bourse-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px 0 6px;
+}
+.bourse-progress-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.bourse-progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--accent);
+  transition: width .25s ease;
+}
+.bourse-wiz-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bourse-q-block {
+  display: flex;
+  flex-direction: column;
+}
+.bourse-opt-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.bourse-opt-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  text-align: right;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, transform .12s ease;
+}
+.bourse-opt-card:active {
+  transform: scale(0.985);
+}
+.bourse-opt-card.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.bourse-yn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.bourse-yn-btn {
+  padding: 11px 10px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, color .16s ease, transform .12s ease;
+}
+.bourse-yn-btn:active {
+  transform: scale(0.98);
+}
+.bourse-yn-btn.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.bourse-alert {
+  padding: 11px 13px;
+  border-radius: 14px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.bourse-alert-ok {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+.bourse-alert-warn {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+.bourse-alert-danger {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+.bourse-alert-info {
+  background: var(--accent-soft);
+  border-color: var(--border);
+}
 
 /* Respect Reduced Motion Preferences */
 @media (prefers-reduced-motion: reduce) {
