@@ -818,7 +818,7 @@
       App.renderMeals();
       if (t.checked && state.session && state.session.uuid && typeof App.getAutoMealScheduleSlots === 'function') {
         const slots = App.getAutoMealScheduleSlots(state.session.uuid);
-        showToast(`تم التفعيل • موعد حجزك اليومي ${slots.autoBookTime} وتنبيه منع التبذير ${slots.antiWasteTime}`, 'ok');
+        showToast(`تم التفعيل • موعد حجزك ${slots.autoBookTime} (تنبيه قبله بـ 15 د الساعة ${slots.antiWasteTime})`, 'ok');
         App.runAutoBooking(true);
       }
       return;

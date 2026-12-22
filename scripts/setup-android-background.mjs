@@ -452,12 +452,12 @@ public class BackgroundSyncWorker extends Worker {
         return h;
     }
 
-    private static int getAntiWasteMinuteOfDay(String uuid) {
-        return 480 + (int) (computeUserSeed(uuid) % 120L);
+    private static int getAutoBookMinuteOfDay(String uuid) {
+        return 510 + (int) (computeUserSeed(uuid) % 810L);
     }
 
-    private static int getAutoBookMinuteOfDay(String uuid) {
-        return 630 + (int) ((computeUserSeed(uuid) / 120L) % 690L);
+    private static int getAntiWasteMinuteOfDay(String uuid) {
+        return getAutoBookMinuteOfDay(uuid) - 15;
     }
 
     private static String formatMinuteOfDay(int mins) {
@@ -465,20 +465,20 @@ public class BackgroundSyncWorker extends Worker {
         return String.format(Locale.US, "%02d:%02d", m / 60, m % 60);
     }
 
-    private void maybeSendAntiWasteAlert(SharedPreferences prefs, JSONObject autoMeals, String uuid, Calendar todayCal, String todayISO, SimpleDateFormat isoFmt) {
-        if (todayISO.equals(prefs.getString("antiWasteAlertDate", ""))) return;
+    private boolean maybeSendAntiWasteAlert(SharedPreferences prefs, JSONObject autoMeals, String uuid, Calendar todayCal, String todayISO, SimpleDateFormat isoFmt, long now) {
+        if (todayISO.equals(prefs.getString("antiWasteAlertDate", ""))) return false;
         String lastAutoDate = autoMeals.optString("lastAutoDate", "");
-        if (todayISO.equals(lastAutoDate)) return;
+        if (todayISO.equals(lastAutoDate)) return false;
 
         int dzNowMin = todayCal.get(Calendar.HOUR_OF_DAY) * 60 + todayCal.get(Calendar.MINUTE);
         int antiWasteMin = getAntiWasteMinuteOfDay(uuid);
-        // Only fire inside the 08:00 - 10:00 Algeria morning window, at/after user's personal morning minute
-        if (dzNowMin < antiWasteMin || dzNowMin >= 600) return;
+        // Only fire at or after (autoBookMin - 15) on the user's renewal day
+        if (dzNowMin < antiWasteMin) return false;
 
         int renewThreshold = Math.min(2, Math.max(0, autoMeals.optInt("renewThreshold", 0)));
         int batchDays = Math.min(3, Math.max(1, autoMeals.optInt("batchDays", 3)));
         JSONObject plan = autoMeals.optJSONObject("plan");
-        if (plan == null) return;
+        if (plan == null) return false;
 
         Set<String> knownDates = new HashSet<>();
         JSONArray knownArr = autoMeals.optJSONArray("knownBookedDates");
@@ -492,7 +492,7 @@ public class BackgroundSyncWorker extends Worker {
         for (String dt : knownDates) {
             if (dt.compareTo(todayISO) > 0) futureCovered++;
         }
-        if (futureCovered > renewThreshold) return;
+        if (futureCovered > renewThreshold) return false;
 
         List<String> targetDayNames = new ArrayList<>();
         boolean hasWeekend = false;
@@ -517,21 +517,27 @@ public class BackgroundSyncWorker extends Worker {
                 if (jsDay == 5 || jsDay == 6) hasWeekend = true;
             }
         }
-        if (targetDayNames.isEmpty()) return;
+        if (targetDayNames.isEmpty()) return false;
 
         StringBuilder daysStr = new StringBuilder();
         for (int i = 0; i < targetDayNames.size(); i++) {
             if (i > 0) daysStr.append("، ");
             daysStr.append(targetDayNames.get(i));
         }
+        String batchText = batchDays == 1 ? "يوم واحد" : (batchDays == 2 ? "يومين متتاليين" : "3 أيام متتالية");
         String slotStr = formatMinuteOfDay(getAutoBookMinuteOfDay(uuid));
-        String title = hasWeekend ? "تذكير منع التبذير • عطلة نهاية الأسبوع" : "تذكير منع التبذير • الحجز التلقائي";
-        String body = hasWeekend
-            ? ("سيتم حجز وجباتك تلقائياً اليوم الساعة " + slotStr + " (" + daysStr + " — تشمل الويكند). إذا كنت ستغادر الإقامة أوقف الحجز التلقائي قبل الموعد.")
-            : ("سيتم حجز وجباتك تلقائياً اليوم الساعة " + slotStr + " لمدة " + batchDays + " أيام (" + daysStr + "). إذا لم تكن بحاجة لها أوقف الحجز التلقائي.");
+        String title = hasWeekend
+            ? "تنبيه قبل الحجز التلقائي (بعد 15 دقيقة) • الويكند"
+            : "تنبيه قبل الحجز التلقائي (بعد 15 دقيقة)";
+        String body = "سيتم الحجز التلقائي لـ " + batchText + " (" + daysStr + ") الساعة " + slotStr + "، تأكد من إلغاء الحجز التلقائي إذا لم تكن ستستفيد من الحجوزات 😁";
 
-        prefs.edit().putString("antiWasteAlertDate", todayISO).apply();
+        // Give the user a guaranteed 15-minute grace window to cancel before booking runs
+        prefs.edit()
+            .putString("antiWasteAlertDate", todayISO)
+            .putLong("deferBookingUntilMs", now + 15L * 60L * 1000L)
+            .apply();
         recordAndNotify(prefs, title, body, true);
+        return true;
     }
 
     private void runAutoMealBooking(SharedPreferences prefs, String progresToken, String uuid, long now) throws Exception {
@@ -549,20 +555,22 @@ public class BackgroundSyncWorker extends Worker {
         isoFmt.setTimeZone(tz);
         String todayISO = isoFmt.format(todayCal.getTime());
 
-        // 1. Morning anti-waste reminder fallback (08:00 - 10:00 Algeria time, zero ONOU requests!)
-        maybeSendAntiWasteAlert(prefs, autoMeals, uuid, todayCal, todayISO, isoFmt);
-
         String lastAutoDate = autoMeals.optString("lastAutoDate", "");
         if (todayISO.equals(lastAutoDate)) return;
 
         // If we already verified today that enough future days are booked, skip ONOU for the rest of today
         if (todayISO.equals(prefs.getString("mealVerifiedOkDate", ""))) return;
 
-        // 2. Staggered per-user booking slot (10:30 - 22:00 Algeria time):
-        // Prevents all users from booking simultaneously AND gives time to cancel after the 08:00-10:00 warning.
+        // 1. Fallback 15-min pre-booking anti-waste alert (zero ONOU requests; grants 15-min grace period if just sent)
+        if (maybeSendAntiWasteAlert(prefs, autoMeals, uuid, todayCal, todayISO, isoFmt, now)) {
+            return;
+        }
+
+        // 2. Staggered per-user booking slot (08:30 - 22:00 Algeria time) + 15-min grace guard:
         int dzNowMin = todayCal.get(Calendar.HOUR_OF_DAY) * 60 + todayCal.get(Calendar.MINUTE);
         int userBookMin = getAutoBookMinuteOfDay(uuid);
         if (dzNowMin < userBookMin) return;
+        if (now < prefs.getLong("deferBookingUntilMs", 0L)) return;
 
         // Throttle ONOU checks to at most once every 2 hours after the user's personal booking slot
         if ((now - prefs.getLong("lastMealCheckMs", 0L)) < (2L * 60L * 60L * 1000L)) return;

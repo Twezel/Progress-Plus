@@ -79,8 +79,8 @@
           schedBox.className = 'row-item';
           schedBox.style.background = 'var(--accent-soft)';
           schedBox.innerHTML = `
-            <span class="xs bold" style="color:var(--accent)">الحجز التدريجي المخصّص لك: الساعة <span class="ltr">${escapeHtml(slots.autoBookTime)}</span> (خلال اليوم الأخير)</span>
-            <span class="xs muted">تذكير منع التبذير يصلك صباحاً الساعة <span class="ltr">${escapeHtml(slots.antiWasteTime)}</span> (بين 08:00 و 10:00) لتذكيرك قبل الحجز.</span>
+            <span class="xs bold" style="color:var(--accent)">موعد حجزك التدريجي المخصّص: الساعة <span class="ltr">${escapeHtml(slots.autoBookTime)}</span> (خلال اليوم الأخير)</span>
+            <span class="xs muted">سيصلك تنبيه منع التبذير قبل الحجز بـ 15 دقيقة (الساعة <span class="ltr">${escapeHtml(slots.antiWasteTime)}</span>) لتتمكن من إيقافه عند الحاجة.</span>
           `;
         } else {
           schedBox.className = 'row-item hidden';

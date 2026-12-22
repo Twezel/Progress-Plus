@@ -17,7 +17,7 @@
     chevronLeft: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>'
   };
 
-  const APP_VERSION = '3.4.3-beta.10';
+  const APP_VERSION = '3.4.3-beta.11';
   const POLICY_VERSION = '2.6';
   const DAYS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const DAYS_SHORT = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
@@ -429,10 +429,10 @@
 
   function getAutoMealScheduleSlots(uuid) {
     const h = computeUserSeed(uuid);
-    // Anti-waste morning alert: 08:00 (480) .. 09:59 (599) Algeria time
-    const antiWasteMin = 480 + (h % 120);
-    // Staggered per-user auto-booking window: 10:30 (630) .. 21:59 (1319) Algeria time (690 distinct minutes)
-    const autoBookMin = 630 + (Math.floor(h / 120) % 690);
+    // Staggered per-user auto-booking window across the day: 08:30 (510) .. 21:59 (1319) Algeria time (810 distinct minutes)
+    const autoBookMin = 510 + (h % 810);
+    // Anti-waste warning fires EXACTLY 15 minutes before the user's personal auto-booking time
+    const antiWasteMin = autoBookMin - 15;
     return {
       antiWasteMin,
       antiWasteTime: formatMinuteOfDay(antiWasteMin),

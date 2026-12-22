@@ -407,14 +407,15 @@
         const triggerAtMs = algeriaWallTimeToUtcMs(d, slots.antiWasteMin);
         if (triggerAtMs > minFutureMs) {
           const daysListStr = targetDayNames.join('، ');
+          const batchText = batchDays === 1 ? 'يوم واحد' : (batchDays === 2 ? 'يومين متتاليين' : '3 أيام متتالية');
           antiWasteItems.push({
             id: 58000 + off,
             triggerAtMs,
             kind: 'anti_waste',
-            title: hasWeekend ? 'تذكير منع التبذير • عطلة نهاية الأسبوع' : 'تذكير منع التبذير • الحجز التلقائي',
-            body: hasWeekend
-              ? `سيتم حجز وجباتك تلقائياً اليوم الساعة ${slots.autoBookTime} (${daysListStr} — تشمل الويكند). إذا كنت ستغادر الإقامة أوقف الحجز التلقائي قبل الموعد.`
-              : `سيتم حجز وجباتك تلقائياً اليوم الساعة ${slots.autoBookTime} لمدة ${batchDays} أيام (${daysListStr}). إذا لم تكن بحاجة لها أوقف الحجز التلقائي.`
+            title: hasWeekend
+              ? 'تنبيه قبل الحجز التلقائي (بعد 15 دقيقة) • الويكند'
+              : 'تنبيه قبل الحجز التلقائي (بعد 15 دقيقة)',
+            body: `سيتم الحجز التلقائي لـ ${batchText} (${daysListStr}) الساعة ${slots.autoBookTime}، تأكد من إلغاء الحجز التلقائي إذا لم تكن ستستفيد من الحجوزات 😁`
           });
         }
 
