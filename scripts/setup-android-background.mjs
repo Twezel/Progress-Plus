@@ -440,6 +440,100 @@ public class BackgroundSyncWorker extends Worker {
         }
     }
 
+    private static final String[] DAYS_AR = new String[]{"الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"};
+
+    private static long computeUserSeed(String uuid) {
+        String s = (uuid != null && !uuid.isEmpty()) ? uuid : "student";
+        long h = 2166136261L;
+        for (int i = 0; i < s.length(); i++) {
+            h ^= (s.charAt(i) & 0xFFFF);
+            h = (h * 16777619L) & 0xFFFFFFFFL;
+        }
+        return h;
+    }
+
+    private static int getAntiWasteMinuteOfDay(String uuid) {
+        return 480 + (int) (computeUserSeed(uuid) % 120L);
+    }
+
+    private static int getAutoBookMinuteOfDay(String uuid) {
+        return 630 + (int) ((computeUserSeed(uuid) / 120L) % 690L);
+    }
+
+    private static String formatMinuteOfDay(int mins) {
+        int m = Math.max(0, Math.min(1439, mins));
+        return String.format(Locale.US, "%02d:%02d", m / 60, m % 60);
+    }
+
+    private void maybeSendAntiWasteAlert(SharedPreferences prefs, JSONObject autoMeals, String uuid, Calendar todayCal, String todayISO, SimpleDateFormat isoFmt) {
+        if (todayISO.equals(prefs.getString("antiWasteAlertDate", ""))) return;
+        String lastAutoDate = autoMeals.optString("lastAutoDate", "");
+        if (todayISO.equals(lastAutoDate)) return;
+
+        int dzNowMin = todayCal.get(Calendar.HOUR_OF_DAY) * 60 + todayCal.get(Calendar.MINUTE);
+        int antiWasteMin = getAntiWasteMinuteOfDay(uuid);
+        // Only fire inside the 08:00 - 10:00 Algeria morning window, at/after user's personal morning minute
+        if (dzNowMin < antiWasteMin || dzNowMin >= 600) return;
+
+        int renewThreshold = Math.min(2, Math.max(0, autoMeals.optInt("renewThreshold", 0)));
+        int batchDays = Math.min(3, Math.max(1, autoMeals.optInt("batchDays", 3)));
+        JSONObject plan = autoMeals.optJSONObject("plan");
+        if (plan == null) return;
+
+        Set<String> knownDates = new HashSet<>();
+        JSONArray knownArr = autoMeals.optJSONArray("knownBookedDates");
+        if (knownArr != null) {
+            for (int i = 0; i < knownArr.length(); i++) {
+                String dt = knownArr.optString(i, "");
+                if (!dt.isEmpty()) knownDates.add(dt);
+            }
+        }
+        int futureCovered = 0;
+        for (String dt : knownDates) {
+            if (dt.compareTo(todayISO) > 0) futureCovered++;
+        }
+        if (futureCovered > renewThreshold) return;
+
+        List<String> targetDayNames = new ArrayList<>();
+        boolean hasWeekend = false;
+        for (int off = 1; off <= batchDays; off++) {
+            Calendar d = (Calendar) todayCal.clone();
+            d.add(Calendar.DAY_OF_MONTH, off);
+            String iso = isoFmt.format(d.getTime());
+            if (knownDates.contains(iso)) continue;
+            int jsDay = d.get(Calendar.DAY_OF_WEEK) - 1;
+            JSONObject dayPlan = plan.optJSONObject(String.valueOf(jsDay));
+            if (dayPlan == null) continue;
+            boolean hasAny = false;
+            for (int mId = 1; mId <= 3; mId++) {
+                JSONObject slot = dayPlan.optJSONObject(String.valueOf(mId));
+                if (slot != null && slot.optBoolean("enabled", false)) {
+                    hasAny = true;
+                    break;
+                }
+            }
+            if (hasAny) {
+                targetDayNames.add(DAYS_AR[jsDay]);
+                if (jsDay == 5 || jsDay == 6) hasWeekend = true;
+            }
+        }
+        if (targetDayNames.isEmpty()) return;
+
+        StringBuilder daysStr = new StringBuilder();
+        for (int i = 0; i < targetDayNames.size(); i++) {
+            if (i > 0) daysStr.append("، ");
+            daysStr.append(targetDayNames.get(i));
+        }
+        String slotStr = formatMinuteOfDay(getAutoBookMinuteOfDay(uuid));
+        String title = hasWeekend ? "تذكير منع التبذير • عطلة نهاية الأسبوع" : "تذكير منع التبذير • الحجز التلقائي";
+        String body = hasWeekend
+            ? ("سيتم حجز وجباتك تلقائياً اليوم الساعة " + slotStr + " (" + daysStr + " — تشمل الويكند). إذا كنت ستغادر الإقامة أوقف الحجز التلقائي قبل الموعد.")
+            : ("سيتم حجز وجباتك تلقائياً اليوم الساعة " + slotStr + " لمدة " + batchDays + " أيام (" + daysStr + "). إذا لم تكن بحاجة لها أوقف الحجز التلقائي.");
+
+        prefs.edit().putString("antiWasteAlertDate", todayISO).apply();
+        recordAndNotify(prefs, title, body, true);
+    }
+
     private void runAutoMealBooking(SharedPreferences prefs, String progresToken, String uuid, long now) throws Exception {
         String wilaya = prefs.getString("wilaya", "");
         String residence = prefs.getString("residence", "");
@@ -455,14 +549,23 @@ public class BackgroundSyncWorker extends Worker {
         isoFmt.setTimeZone(tz);
         String todayISO = isoFmt.format(todayCal.getTime());
 
+        // 1. Morning anti-waste reminder fallback (08:00 - 10:00 Algeria time, zero ONOU requests!)
+        maybeSendAntiWasteAlert(prefs, autoMeals, uuid, todayCal, todayISO, isoFmt);
+
         String lastAutoDate = autoMeals.optString("lastAutoDate", "");
         if (todayISO.equals(lastAutoDate)) return;
 
         // If we already verified today that enough future days are booked, skip ONOU for the rest of today
         if (todayISO.equals(prefs.getString("mealVerifiedOkDate", ""))) return;
 
-        // Throttle ONOU checks to at most once every 4 hours
-        if ((now - prefs.getLong("lastMealCheckMs", 0L)) < MEAL_CHECK_GAP_MS) return;
+        // 2. Staggered per-user booking slot (10:30 - 22:00 Algeria time):
+        // Prevents all users from booking simultaneously AND gives time to cancel after the 08:00-10:00 warning.
+        int dzNowMin = todayCal.get(Calendar.HOUR_OF_DAY) * 60 + todayCal.get(Calendar.MINUTE);
+        int userBookMin = getAutoBookMinuteOfDay(uuid);
+        if (dzNowMin < userBookMin) return;
+
+        // Throttle ONOU checks to at most once every 2 hours after the user's personal booking slot
+        if ((now - prefs.getLong("lastMealCheckMs", 0L)) < (2L * 60L * 60L * 1000L)) return;
         prefs.edit().putLong("lastMealCheckMs", now).apply();
 
         String onouBase = prefs.getString("onouBase", DEFAULT_ONOU_BASE);
@@ -492,9 +595,15 @@ public class BackgroundSyncWorker extends Worker {
             if (!dt.isEmpty() && mealId > 0) existingKeys.add(dt + "_" + mealId);
         }
 
-        int renewThreshold = Math.min(2, Math.max(0, autoMeals.optInt("renewThreshold", 1)));
+        int renewThreshold = Math.min(2, Math.max(0, autoMeals.optInt("renewThreshold", 0)));
         if (futureDays.size() > renewThreshold) {
-            prefs.edit().putString("mealVerifiedOkDate", todayISO).apply();
+            JSONArray knownArr = new JSONArray();
+            for (String dt : futureDays) knownArr.put(dt);
+            autoMeals.put("knownBookedDates", knownArr);
+            prefs.edit()
+                .putString("autoMealsJson", autoMeals.toString())
+                .putString("mealVerifiedOkDate", todayISO)
+                .apply();
             return;
         }
 
@@ -542,6 +651,7 @@ public class BackgroundSyncWorker extends Worker {
         }
 
         int bookedCount = 0;
+        Set<String> newlyBookedDates = new HashSet<>(futureDays);
         for (Map.Entry<String, List<String>> entry : groups.entrySet()) {
             Object[] meta = groupMeta.get(entry.getKey());
             if (meta == null) continue;
@@ -576,11 +686,15 @@ public class BackgroundSyncWorker extends Worker {
             }
             if (resp.status >= 200 && resp.status < 300) {
                 bookedCount += limit;
+                for (int i = 0; i < limit; i++) newlyBookedDates.add(dates.get(i));
             }
         }
 
         if (bookedCount > 0) {
+            JSONArray knownArr = new JSONArray();
+            for (String dt : newlyBookedDates) knownArr.put(dt);
             autoMeals.put("lastAutoDate", todayISO);
+            autoMeals.put("knownBookedDates", knownArr);
             prefs.edit()
                 .putString("autoMealsJson", autoMeals.toString())
                 .putString("mealVerifiedOkDate", todayISO)
@@ -909,6 +1023,7 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.media.AudioAttributes;
@@ -919,6 +1034,11 @@ import android.os.PowerManager;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
+
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Locale;
+import java.util.TimeZone;
 
 public class ReminderAlarmReceiver extends BroadcastReceiver {
     public static final String CHANNEL_ID = "progress_alerts_v2";
@@ -933,6 +1053,20 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         String body = intent.getStringExtra(EXTRA_BODY);
         int id = intent.getIntExtra(EXTRA_ID, (int) (45000 + (System.currentTimeMillis() % 10000)));
         if (title == null || title.trim().isEmpty()) return;
+
+        if (id >= 58000 && id < 59000) {
+            try {
+                SharedPreferences bgPrefs = context.getApplicationContext()
+                    .getSharedPreferences(BackgroundSyncWorker.PREFS_NAME, Context.MODE_PRIVATE);
+                if (!bgPrefs.getBoolean("autoMealsEnabled", false)) return;
+                TimeZone tz = TimeZone.getTimeZone("Africa/Algiers");
+                SimpleDateFormat isoFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                isoFmt.setTimeZone(tz);
+                String todayISO = isoFmt.format(Calendar.getInstance(tz).getTime());
+                if (todayISO.equals(bgPrefs.getString("antiWasteAlertDate", ""))) return;
+                bgPrefs.edit().putString("antiWasteAlertDate", todayISO).apply();
+            } catch (Exception ignored) {}
+        }
 
         PowerManager.WakeLock wl = null;
         try {

@@ -64,13 +64,30 @@
       }).join('');
     } else {
       const safeBatch = Math.min(3, Math.max(1, Number(state.autoMeals.batchDays || 3)));
-      const safeThresh = Math.min(2, Math.max(0, Number(state.autoMeals.renewThreshold ?? 1)));
+      const safeThresh = Math.min(2, Math.max(0, Number(state.autoMeals.renewThreshold ?? 0)));
       state.autoMeals.batchDays = safeBatch;
       state.autoMeals.renewThreshold = safeThresh;
 
       $('autoMealToggle').checked = Boolean(state.autoMeals.enabled);
       $('autoBatchDays').value = String(safeBatch);
       $('autoRenewThreshold').value = String(safeThresh);
+
+      const schedBox = $('autoScheduleInfo');
+      if (schedBox) {
+        if (state.autoMeals.enabled && state.session && state.session.uuid && typeof App.getAutoMealScheduleSlots === 'function') {
+          const slots = App.getAutoMealScheduleSlots(state.session.uuid);
+          schedBox.className = 'row-item';
+          schedBox.style.background = 'var(--accent-soft)';
+          schedBox.innerHTML = `
+            <span class="xs bold" style="color:var(--accent)">الحجز التدريجي المخصّص لك: الساعة <span class="ltr">${escapeHtml(slots.autoBookTime)}</span> (خلال اليوم الأخير)</span>
+            <span class="xs muted">تذكير منع التبذير يصلك صباحاً الساعة <span class="ltr">${escapeHtml(slots.antiWasteTime)}</span> (بين 08:00 و 10:00) لتذكيرك قبل الحجز.</span>
+          `;
+        } else {
+          schedBox.className = 'row-item hidden';
+          schedBox.style.background = '';
+          schedBox.innerHTML = '';
+        }
+      }
 
       $('autoWeekStrip').innerHTML = DAYS_SHORT.map((lbl, idx) => {
         const dp = state.autoMeals.plan[idx] || {};
@@ -264,8 +281,16 @@
           .map(r => String(r.date_reserve || r.date || '').slice(0, 10))
           .filter(d => d > todayISO)
       ).size;
-      if (futureDays > Number(state.autoMeals.renewThreshold ?? 1)) return;
+      if (futureDays > Number(state.autoMeals.renewThreshold ?? 0)) return;
       if (state.autoMeals.lastAutoDate === todayISO) return;
+
+      // Respect staggered personal booking time (10:30 - 22:00) so:
+      // 1) Users never hammer ONOU at the exact same minute.
+      // 2) Opening the app after the 08:00-10:00 anti-waste alert won't prematurely book before they turn it off!
+      if (typeof App.getAutoMealScheduleSlots === 'function' && typeof App.getAlgeriaNowMinutes === 'function') {
+        const slots = App.getAutoMealScheduleSlots(state.session.uuid);
+        if (App.getAlgeriaNowMinutes() < slots.autoBookMin) return;
+      }
     }
 
     const batchDays = Math.min(3, Math.max(1, Number(state.autoMeals.batchDays || 3)));
@@ -314,6 +339,7 @@
       state.reservations = resList;
       App.saveState();
       if (typeof App.syncNativeBackgroundConfig === 'function') App.syncNativeBackgroundConfig();
+      if (typeof App.scheduleLocalReminders === 'function') App.scheduleLocalReminders();
       App.renderActiveView();
       if (bookedCount > 0) {
         App.pushNotif('حجز الوجبات التلقائي', `تم حجز ${bookedCount} وجبة بنجاح`);

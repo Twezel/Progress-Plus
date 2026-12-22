@@ -362,7 +362,68 @@
       }
     }
 
-    return [...classItems, ...busItems, ...examItems];
+    // Schedule anti-waste auto-meal reminders (08:00 - 10:00 Algeria time on upcoming renewal days, highlighting weekends)
+    const antiWasteItems = [];
+    if (App.state.autoMeals && App.state.autoMeals.enabled && App.state.session && App.state.session.uuid && typeof App.getAutoMealScheduleSlots === 'function') {
+      const slots = App.getAutoMealScheduleSlots(App.state.session.uuid);
+      const batchDays = Math.min(3, Math.max(1, Number(App.state.autoMeals.batchDays || 3)));
+      const renewThreshold = Math.min(2, Math.max(0, Number(App.state.autoMeals.renewThreshold ?? 0)));
+      const plan = App.state.autoMeals.plan || {};
+      const lastAutoDate = String(App.state.autoMeals.lastAutoDate || '');
+      const simBookedDates = new Set(
+        (App.state.reservations || [])
+          .map(r => String(r.date_reserve || r.date || '').slice(0, 10))
+          .filter(Boolean)
+      );
+
+      for (let off = 0; off <= 6; off++) {
+        const d = App.addDays(dzToday, off);
+        const dayISO = App.formatDateISO(d);
+        if (off === 0 && lastAutoDate === dayISO) continue;
+
+        let futureCovered = 0;
+        simBookedDates.forEach(dt => { if (dt > dayISO) futureCovered++; });
+        if (futureCovered > renewThreshold) continue;
+
+        const targetDayNames = [];
+        const targetIsos = [];
+        let hasWeekend = false;
+        for (let k = 1; k <= batchDays; k++) {
+          const td = App.addDays(d, k);
+          const tIso = App.formatDateISO(td);
+          if (simBookedDates.has(tIso)) continue;
+          const dw = td.getDay();
+          const dayPlan = plan[dw] || {};
+          const hasAnyMeal = App.MEALS.some(m => dayPlan[m.id] && dayPlan[m.id].enabled);
+          if (hasAnyMeal) {
+            targetIsos.push(tIso);
+            targetDayNames.push(App.DAYS_AR[dw]);
+            if (dw === 5 || dw === 6) hasWeekend = true;
+          }
+        }
+
+        if (!targetIsos.length) continue;
+
+        const triggerAtMs = algeriaWallTimeToUtcMs(d, slots.antiWasteMin);
+        if (triggerAtMs > minFutureMs) {
+          const daysListStr = targetDayNames.join('، ');
+          antiWasteItems.push({
+            id: 58000 + off,
+            triggerAtMs,
+            kind: 'anti_waste',
+            title: hasWeekend ? 'تذكير منع التبذير • عطلة نهاية الأسبوع' : 'تذكير منع التبذير • الحجز التلقائي',
+            body: hasWeekend
+              ? `سيتم حجز وجباتك تلقائياً اليوم الساعة ${slots.autoBookTime} (${daysListStr} — تشمل الويكند). إذا كنت ستغادر الإقامة أوقف الحجز التلقائي قبل الموعد.`
+              : `سيتم حجز وجباتك تلقائياً اليوم الساعة ${slots.autoBookTime} لمدة ${batchDays} أيام (${daysListStr}). إذا لم تكن بحاجة لها أوقف الحجز التلقائي.`
+          });
+        }
+
+        // Advance simulation assuming auto-booking runs at slots.autoBookTime on day d
+        targetIsos.forEach(iso => simBookedDates.add(iso));
+      }
+    }
+
+    return [...classItems, ...busItems, ...examItems, ...antiWasteItems];
   }
 
   async function _scheduleLocalRemindersInternal() {

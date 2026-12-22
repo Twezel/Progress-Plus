@@ -61,11 +61,18 @@
     }
     const prof = state.profile || {};
     const dia = prof.dia || {};
+    const todayISO = App.formatDateISO(App.getAlgeriaToday());
+    const knownBookedDates = Array.from(new Set(
+      (state.reservations || [])
+        .map(r => String(r.date_reserve || r.date || '').slice(0, 10))
+        .filter(dt => dt && dt >= todayISO)
+    )).sort();
     const autoMealsPayload = {
       batchDays: Math.min(3, Math.max(1, Number((state.autoMeals && state.autoMeals.batchDays) || 3))),
-      renewThreshold: Math.min(2, Math.max(0, Number((state.autoMeals && state.autoMeals.renewThreshold) ?? 1))),
+      renewThreshold: Math.min(2, Math.max(0, Number((state.autoMeals && state.autoMeals.renewThreshold) ?? 0))),
       lastAutoDate: (state.autoMeals && state.autoMeals.lastAutoDate) || '',
       defaultDepotId: App.getDefaultDepotId(),
+      knownBookedDates,
       plan: (state.autoMeals && state.autoMeals.plan) || {}
     };
     try {
@@ -605,6 +612,8 @@
           state.session.uuid, state.profile.wilaya, state.profile.residence ?? null, state.session.token, state.session.onouToken
         );
         App.saveState();
+        syncNativeBackgroundConfig();
+        App.scheduleLocalReminders();
         App.renderMeals();
         showToast(`تم تأكيد الحجز (${targetDates.length} ${targetDates.length === 1 ? 'يوم' : 'أيام'})`, 'ok');
       } catch (err) {
@@ -621,6 +630,7 @@
       targets.forEach(d => { state.autoMeals.plan[d] = JSON.parse(JSON.stringify(src)); });
       App.saveState();
       syncNativeBackgroundConfig();
+      App.scheduleLocalReminders();
       App.renderMeals();
       showToast('تم نسخ البرنامج', 'ok');
       return;
@@ -658,6 +668,8 @@
         }));
         state.reservations = (state.reservations || []).filter(r => String(r.id) !== String(id));
         App.saveState();
+        syncNativeBackgroundConfig();
+        App.scheduleLocalReminders();
         App.renderMeals();
         showToast('تم إلغاء الحجز', 'ok');
       } catch (err) {
@@ -802,19 +814,27 @@
       state.autoMeals.enabled = t.checked;
       App.saveState();
       syncNativeBackgroundConfig();
-      if (t.checked) App.runAutoBooking(true);
+      App.scheduleLocalReminders();
+      App.renderMeals();
+      if (t.checked && state.session && state.session.uuid && typeof App.getAutoMealScheduleSlots === 'function') {
+        const slots = App.getAutoMealScheduleSlots(state.session.uuid);
+        showToast(`تم التفعيل • موعد حجزك اليومي ${slots.autoBookTime} وتنبيه منع التبذير ${slots.antiWasteTime}`, 'ok');
+        App.runAutoBooking(true);
+      }
       return;
     }
     if (t.id === 'autoBatchDays') {
       state.autoMeals.batchDays = Math.min(3, Math.max(1, Number(t.value) || 3));
       App.saveState();
       syncNativeBackgroundConfig();
+      App.scheduleLocalReminders();
       return;
     }
     if (t.id === 'autoRenewThreshold') {
       state.autoMeals.renewThreshold = Math.min(2, Math.max(0, Number(t.value) || 0));
       App.saveState();
       syncNativeBackgroundConfig();
+      App.scheduleLocalReminders();
       return;
     }
     if (t.dataset.autoToggle) {
@@ -826,6 +846,7 @@
       };
       App.saveState();
       syncNativeBackgroundConfig();
+      App.scheduleLocalReminders();
       App.renderMeals();
       return;
     }

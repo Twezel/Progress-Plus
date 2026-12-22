@@ -17,7 +17,7 @@
     chevronLeft: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>'
   };
 
-  const APP_VERSION = '3.4.3-beta.9';
+  const APP_VERSION = '3.4.3-beta.10';
   const POLICY_VERSION = '2.6';
   const DAYS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const DAYS_SHORT = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
@@ -117,7 +117,7 @@
       autoMeals: {
         enabled: false,
         batchDays: 3,
-        renewThreshold: 1,
+        renewThreshold: 0,
         lastAutoDate: '',
         plan: defaultWeeklyPlan()
       }
@@ -405,6 +405,42 @@
     return `${String(c.title || '').trim()}__${String(c.type || '').trim()}`;
   }
 
+  function computeUserSeed(uuid) {
+    const s = String(uuid || 'student');
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function formatMinuteOfDay(mins) {
+    const m = Math.max(0, Math.min(1439, Math.floor(Number(mins) || 0)));
+    const hh = String(Math.floor(m / 60)).padStart(2, '0');
+    const mm = String(m % 60).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
+  function getAlgeriaNowMinutes() {
+    const dz = new Date(Date.now() + 3600000);
+    return dz.getUTCHours() * 60 + dz.getUTCMinutes();
+  }
+
+  function getAutoMealScheduleSlots(uuid) {
+    const h = computeUserSeed(uuid);
+    // Anti-waste morning alert: 08:00 (480) .. 09:59 (599) Algeria time
+    const antiWasteMin = 480 + (h % 120);
+    // Staggered per-user auto-booking window: 10:30 (630) .. 21:59 (1319) Algeria time (690 distinct minutes)
+    const autoBookMin = 630 + (Math.floor(h / 120) % 690);
+    return {
+      antiWasteMin,
+      antiWasteTime: formatMinuteOfDay(antiWasteMin),
+      autoBookMin,
+      autoBookTime: formatMinuteOfDay(autoBookMin)
+    };
+  }
+
   Object.assign(App, {
     APP_VERSION,
     ICONS,
@@ -445,6 +481,10 @@
     getNextBusDeparture,
     getNextSavedBus,
     getLatestGpa,
-    getAbsenceKey
+    getAbsenceKey,
+    computeUserSeed,
+    formatMinuteOfDay,
+    getAlgeriaNowMinutes,
+    getAutoMealScheduleSlots
   });
 })(window);
