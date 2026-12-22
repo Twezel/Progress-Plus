@@ -241,6 +241,23 @@ public class BackgroundSyncWorker extends Worker {
         return null;
     }
 
+    private JSONObject getJsonObjectOrFirst(SharedPreferences prefs, String urlStr, String authHeader) throws Exception {
+        HttpResp resp = httpRequest("GET", urlStr, null, authHeader);
+        if (resp.status == 401 || resp.status == 403) throw new AuthExpiredException();
+        if (isPressureStatus(resp.status)) {
+            markServerPressure(prefs);
+            throw new ServerBusyException();
+        }
+        if (resp.status < 200 || resp.status >= 300 || resp.body == null || resp.body.trim().isEmpty()) return null;
+        String trimmed = resp.body.trim();
+        if (trimmed.startsWith("{")) return new JSONObject(trimmed);
+        if (trimmed.startsWith("[")) {
+            JSONArray arr = new JSONArray(trimmed);
+            return arr.length() > 0 ? arr.optJSONObject(0) : null;
+        }
+        return null;
+    }
+
     private void checkAcademicUpdates(SharedPreferences prefs, String token, String uuid, long now) throws Exception {
         String diaId = prefs.getString("diaId", "");
         if (diaId == null || diaId.isEmpty()) return;
@@ -256,10 +273,13 @@ public class BackgroundSyncWorker extends Worker {
         JSONArray cc = getJsonArrayOrNull(prefs, WEBETU_INFOS + "/controleContinue/dia/" + encDia + "/notesCC", token);
 
         JSONArray bilans = null;
+        JSONObject bilanAnnuel = null;
         boolean checkedBilans = false;
         if ((now - prefs.getLong("lastBilansCheckMs", 0L)) >= BILANS_CHECK_GAP_MS) {
             pauseQuietly(350);
             bilans = getJsonArrayOrNull(prefs, WEBETU_INFOS + "/bac/" + encUuid + "/dias/" + encDia + "/periode/bilans", token);
+            pauseQuietly(350);
+            bilanAnnuel = getJsonObjectOrFirst(prefs, WEBETU_INFOS + "/bac/" + encUuid + "/dia/" + encDia + "/annuel/bilan", token);
             checkedBilans = true;
         }
 
@@ -274,9 +294,11 @@ public class BackgroundSyncWorker extends Worker {
             checkedExamSched = true;
         }
 
+        boolean baselineReady = prefs.getBoolean("academicBaselineReady", false);
+
         // 1. Grades diff (Exams + CC)
         JSONObject prevGrades = parseJsonObject(prefs.getString("gradeFingerprintsJson", "{}"));
-        boolean hadPrevGrades = prevGrades.length() > 0;
+        boolean hadPrevGrades = baselineReady || prevGrades.length() > 0;
         JSONObject nextGrades = copyJsonObject(prevGrades);
         List<String[]> gradeChanges = new ArrayList<>();
 
@@ -287,19 +309,19 @@ public class BackgroundSyncWorker extends Worker {
 
         // 2. Appeals diff
         JSONObject prevAppeals = parseJsonObject(prefs.getString("appealFingerprintsJson", "{}"));
-        boolean hadPrevAppeals = prevAppeals.length() > 0;
+        boolean hadPrevAppeals = baselineReady || prevAppeals.length() > 0;
         JSONObject nextAppeals = copyJsonObject(prevAppeals);
 
         if (exams != null) scanAppeals(prefs, exams, "ex", prevAppeals, nextAppeals, hadPrevAppeals);
         if (cc != null) scanAppeals(prefs, cc, "cc", prevAppeals, nextAppeals, hadPrevAppeals);
 
-        // 3. Bilans & Exam Schedule diff
+        // 3. Bilans (Semester + Annual) & Exam Schedule diff
         JSONObject prevChanges = parseJsonObject(prefs.getString("changeFingerprintsJson", "{}"));
-        boolean hadPrevChanges = prevChanges.length() > 0;
+        boolean hadPrevChanges = baselineReady || prevChanges.length() > 0;
         JSONObject nextChanges = copyJsonObject(prevChanges);
 
+        List<String[]> bilanChanges = new ArrayList<>();
         if (bilans != null) {
-            List<String[]> bilanChanges = new ArrayList<>();
             for (int i = 0; i < bilans.length(); i++) {
                 JSONObject b = bilans.optJSONObject(i);
                 if (b == null) continue;
@@ -318,8 +340,21 @@ public class BackgroundSyncWorker extends Worker {
                     bilanChanges.add(new String[]{"تحديث كشف النقاط", body});
                 }
             }
-            emitGroupedNotifications(prefs, bilanChanges, "تحديث في كشوف النقاط");
         }
+        if (bilanAnnuel != null) {
+            String moy = firstNonEmpty(bilanAnnuel, "moyenne", "moyenneGenerale");
+            if (!moy.isEmpty()) {
+                String cred = firstNonEmpty(bilanAnnuel, "creditAcquis", "credit");
+                String dec = bilanAnnuel.optString("typeDecisionLibelleAr", "");
+                String sig = moy + "|" + cred + "|" + dec;
+                nextChanges.put("bilanAnn", sig);
+                if (hadPrevChanges && !sig.equals(prevChanges.optString("bilanAnn", ""))) {
+                    String body = "المعدل " + moy + (!dec.isEmpty() ? (" • " + dec) : "");
+                    bilanChanges.add(new String[]{"صدور/تحديث الكشف السنوي", body});
+                }
+            }
+        }
+        emitGroupedNotifications(prefs, bilanChanges, "تحديث في كشوف النقاط");
 
         if (examSchedule != null && examSchedule.length() > 0) {
             JSONArray sigArr = new JSONArray();
@@ -343,6 +378,7 @@ public class BackgroundSyncWorker extends Worker {
         }
 
         SharedPreferences.Editor ed = prefs.edit()
+            .putBoolean("academicBaselineReady", true)
             .putString("gradeFingerprintsJson", nextGrades.toString())
             .putString("appealFingerprintsJson", nextAppeals.toString())
             .putString("changeFingerprintsJson", nextChanges.toString());

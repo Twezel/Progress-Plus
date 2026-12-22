@@ -2705,6 +2705,152 @@ body {
   margin-bottom: 6px;
 }
 
+/* ====== Bourse Scholarship PDF Helper ====== */
+.bourse-entry-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bourse-entry-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.bourse-entry-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.bourse-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.bourse-slot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  text-align: right;
+  cursor: pointer;
+  transition: transform .14s ease, border-color .18s ease, background .18s ease;
+}
+.bourse-slot:active {
+  transform: scale(0.985);
+}
+.bourse-slot.is-done {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.bourse-slot-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text-2);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.bourse-slot.is-done .bourse-slot-ico {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.bourse-slot-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.bourse-pages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bourse-page-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 10px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.bourse-thumb-wrap {
+  position: relative;
+  width: 56px;
+  height: 74px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+.bourse-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .2s ease;
+}
+.bourse-page-num {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: rgba(11, 15, 23, 0.82);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.bourse-page-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bourse-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.bourse-page-actions .btn-xs {
+  padding: 6px 8px;
+}
+.bourse-ready-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
 /* Respect Reduced Motion Preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

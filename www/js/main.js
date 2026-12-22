@@ -334,6 +334,10 @@
     if (!actEl) return;
     const action = actEl.dataset.action;
 
+    if (typeof App.handleBourseAction === 'function' && App.handleBourseAction(action, actEl)) {
+      return;
+    }
+
     if (action === 'close-sheet-backdrop') {
       if (e.target === $('sheetBackdrop')) App.closeSheet();
       return;
