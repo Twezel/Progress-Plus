@@ -2,7 +2,7 @@
   'use strict';
 
   const App = global.WebetuApp;
-  const EMINHA_PORTAL_URL = 'https://progres.mesrs.dz/';
+  const EMINHA_PORTAL_URL = 'https://progres.mesrs.dz/eminha';
   const EXPORT_FOLDER_REL = 'Progress-Plus/Dossier_Bourse';
 
   const PARENT_JOBS = [
@@ -20,6 +20,229 @@
     ...PARENT_JOBS
   ];
 
+  // ====== Verified Official Algerian Sources for Every Scholarship Document ======
+  const DOC_SOURCES = {
+    ccp: {
+      where: 'مكتب بريد الجزائر (Algérie Poste) التابع لمحل إقامتك.',
+      how: 'إذا لم تفتح حساباً بعد، سجّل أولاً عبر منصة ccpnet.poste.dz ثم توجّه لمكتب البريد ببطاقة التعريف وشهادة الإقامة وكشف البكالوريا. اشطب الصك بخطين مائلين باسمك الشخصي حصراً (أو أرفق وصل فتح الحساب).',
+      url: 'https://ccpnet.poste.dz'
+    },
+    enrol_cert: {
+      where: 'فضاء الطالب الرقمي في PROGRES أو مصلحة التدريس بكليتك.',
+      how: 'تصبح متاحة فور دفع حقوق التسجيل الجامعي (200 دج بالبطاقة الذهبية) وتأكيد التسجيل للسنة الجارية.'
+    },
+    bac_notes: {
+      where: 'الثانوية التي درست بها (للنظاميين) أو مديرية التربية / مركز ONEC (للأحرار).',
+      how: 'صوّر كشف النقاط الأصلي بوضوح مع ظهور الاسم والمعدل والرقم السري والختم.'
+    },
+    cnas_free: {
+      where: 'أونلاين مجاناً عبر فضاء الهناء (CNAS) أو أقرب وكالة ضمان اجتماعي للأجراء.',
+      how: 'افتح الرابط وأدخل معلوماتك الشخصية وبريدك الإلكتروني لتصلك شهادة عدم الانتساب فوراً بصيغة PDF بدون تنقل.',
+      url: 'https://elhanaa.cnas.dz/attestation_no_affiliation.xhtml'
+    },
+    casnos_free: {
+      where: 'أونلاين مجاناً عبر منصة ضمانكم (CASNOS) أو أقرب وكالة لغير الأجراء.',
+      how: 'املأ استمارة عدم الانتساب ببريد إلكتروني صحيح لتصلك الشهادة رقمياً في بضع دقائق.',
+      url: 'https://damancom.casnos.dz/non-affiliation'
+    },
+    student_cnas: {
+      where: 'أونلاين عبر فضاء الهناء (elhanaa.cnas.dz) ومنصة ضمانكم (damancom.casnos.dz).',
+      how: 'يمكن استخراج شهادتي عدم الانتساب CNAS و CASNOS مجاناً عبر الإنترنت وإرفاقهما معاً هنا.',
+      url: 'https://elhanaa.cnas.dz/attestation_no_affiliation.xhtml'
+    },
+    bourse_stop: {
+      where: 'مصلحة المنح بمديرية الخدمات الجامعية (DOU) التي كنت مسجلاً بها سابقاً.',
+      how: 'اطلب شهادة توقيف المنحة أو شهادة عدم تقاضي المنحة لإثبات عدم استفادتك حالياً من التسجيل الجامعي القديم.'
+    },
+    free_honor: {
+      where: 'مصلحة الحالة المدنية بالبلدية (APC) للمصادقة على الإمضاء.',
+      how: 'احصل على نموذج «تصريح شرفي للمترشح الحر» من المكتبة، املأه ثم صادق على توقيعك في البلدية ببطاقة التعريف.'
+    },
+    prev_success: {
+      where: 'مصلحة البيداغوجيا (التدريس) بكليتك أو فضاء PROGRES.',
+      how: 'اطلب شهادة النجاح أو كشف نقاط السنة الجامعية الماضية (مهمة خاصة عند الانتقال للماستر 1 أو بعد سنة إعادة).'
+    },
+    transfer_req: {
+      where: 'يُحرّرها الطالب شخصياً (بخط اليد أو بالحاسوب).',
+      how: 'اكتب طلباً موجهاً لمدير الخدمات الجامعية (مصلحة المنح) بالولاية الجديدة مع ذكر رقم التسجيل ومبرر التحويل.'
+    },
+    appeal_reason: {
+      where: 'راجع سبب الرفض أولاً من موقع منحتي (تبويب Application status / État de traitement).',
+      how: 'اقرأ الملاحظة في عمود Motif de rejet، ثم استخرج الوثيقة الصحيحة وصوّرها بوضوح تام.'
+    },
+    student_nonwork: {
+      where: 'مصلحة الحالة المدنية بالبلدية (APC) التابع لها مقر إقامتك.',
+      how: 'احضر ببطاقة التعريف الوطنية واطلب شهادة عدم عمل مطبوعة بالحاسوب ومختومة (تُرفض المكتوبة بخط اليد).'
+    },
+    nationality: {
+      where: 'المحكمة التابع لها مقر إقامتك (أو عبر بوابة وزارة العدل portail.mjustice.dz).',
+      how: 'تُطلب للمولودين خارج الجزائر أو لأبوين مولودين بالخارج مع إرفاق عقود الميلاد اللازمة.'
+    },
+    salary: {
+      where: 'مصلحة المستخدمين أو المحاسبة في مؤسسة عمل الولي (أو مديرية التربية/الوظيف العمومي).',
+      how: 'اطلب «كشف الراتب السنوي» (Relevé des émoluments annuel) المبيّن لصافي الدخل السنوي وليس كشف شهر واحد فقط.'
+    },
+    c20: {
+      where: 'مفتشية الضرائب أو المركز الجواري للضرائب التابع له نشاط الولي (أو منصة جبايتك Jibayatic).',
+      how: 'اطلب النسخة الأصلية لتصريح الدخل السنوي C20 للسنة المرجعية الأخيرة مختومة من مصلحة الضرائب.',
+      url: 'https://jibayatic.mfdgi.gov.dz'
+    },
+    role: {
+      where: 'قابضة الضرائب (مفتشية أو مركز الضرائب التابع للملف الجبائي) أو عن بُعد عبر Jibayatic.',
+      how: 'اطلب «مستخرج من الجدول الضريبي» (Extrait de rôle) حديث الصلاحية ومصفّى.',
+      url: 'https://jibayatic.mfdgi.gov.dz'
+    },
+    rc: {
+      where: 'المركز الوطني للسجل التجاري (CNRC) للتجار، أو غرفة الصناعة التقليدية (CAM) للحرفيين.',
+      how: 'صوّر نسخة واضحة وسارية المفعول من السجل التجاري الإلكتروني أو بطاقة الحرفي.'
+    },
+    pension: {
+      where: 'تطبيق «تقاعدي» (RetraiteDZ) أو بوابة cnr.dz، أو الوكالة المحلية لـ CNR / CASNOS / التقاعد العسكري.',
+      how: 'من تطبيق RetraiteDZ أو فضاء المتقاعد، اختر «شهادة الدخل» مع إظهار مبلغ المعاش لتحميلها فوراً بصيغة PDF.',
+      url: 'https://cnr.dz'
+    },
+    nonwork: {
+      where: 'مصلحة الحالة المدنية بالبلدية (APC) التابع لها مقر إقامة الولي.',
+      how: 'بحضور المعني مع بطاقة التعريف الوطنية (والدفتر العائلي للماكثة بالبيت). يجب أن تكون مطبوعة بالحاسوب ومختومة.'
+    },
+    nonaffil: {
+      where: 'أونلاين مجاناً عبر بوابتي فضاء الهناء (CNAS) وضمانكم (CASNOS) أو من الوكالات المحلية.',
+      how: 'يمكن استخراج شهادة عدم الانتساب للولي إلكترونياً عبر إدخال بياناته في الموقع الرسمي.',
+      url: 'https://damancom.casnos.dz/non-affiliation'
+    },
+    mesrs: {
+      where: 'مصلحة المستخدمين بالمؤسسة الجامعية أو مديرية الخدمات الجامعية (MESRS / ONOU) التي يعمل بها الولي.',
+      how: 'اطلب شهادة عمل سارية المفعول للسنة الجامعية الجارية (مع رقم الضمان الاجتماعي لملئه في الاستمارة).'
+    },
+    farmer_card: {
+      where: 'الغرفة الفلاحية الولائية التابع لها النشاط الفلاحي للولي.',
+      how: 'صوّر بطاقة الفلاح سارية المفعول بوضوح من الوجهين إذا لزم الأمر.'
+    },
+    abroad_rev: {
+      where: 'القنصلية الجزائرية في بلد الإقامة أو هيئة العمل بالخارج.',
+      how: 'تصريح بالدخل أو كشف راتب سنوي مصادق عليه من القنصلية الجزائرية.'
+    },
+    abroad_res: {
+      where: 'النسخة الشخصية من بطاقة الإقامة السارية ببلد المهجر.',
+      how: 'صوّر بطاقة الإقامة بوضوح لإرفاقها مع تصريح الدخل في نفس ملف PDF.'
+    },
+    student_cert: {
+      where: 'فضاء PROGRES الخاص بالزوج/الزوجة أو مصلحة التدريس بكليته.',
+      how: 'شهادة التسجيل الجامعي للسنة الجارية لإثبات أن الزوج(ة) طالب(ة) بدون دخل.'
+    },
+    marriage_cert: {
+      where: 'مصلحة الحالة المدنية بالبلدية (APC) أو عبر بوابة الحالة المدنية الرقمية.',
+      how: 'استخرج نسخة حديثة من عقد الزواج (أو صوّر صفحة الزواج من الدفتر العائلي).',
+      url: 'https://etatcivil.interieur.gov.dz'
+    },
+    divorce_judgment: {
+      where: 'أمانة الضبط بالمحكمة (قسم شؤون الأسرة) التي أصدرت حكم الطلاق.',
+      how: 'صوّر جميع صفحات الحكم القضائي التي تبيّن الطلاق وهوية الولي الحاضن بوضوح لتُدمج معاً في PDF واحد.'
+    },
+    death: {
+      where: 'مصلحة الحالة المدنية بالبلدية (APC) أو إلكترونياً عبر بوابة الحالة المدنية.',
+      how: 'استخرج شهادة الوفاة (أو صوّرها بوضوح من السجل الرقمي).',
+      url: 'https://etatcivil.interieur.gov.dz'
+    },
+    extra: {
+      where: 'أي جهة معنية بالوثيقة الإضافية المطلوبة من مديرية الخدمات الجامعية لولايتك.',
+      how: 'صوّر الوثيقة بوضوح لتُحفظ في ملف PDF مستقل بعنوان Documents_supplementaires.pdf.'
+    }
+  };
+
+  // ====== Frequently Asked Questions (Algerian E-MINHA 2026) ======
+  const BOURSE_FAQ = [
+    {
+      q: 'كم تبلغ قيمة المنحة الجامعية ومتى تُصب في الحساب؟',
+      a: 'تبلغ قيمة المنحة 2000 دج شهرياً وتُصب كل 3 أشهر بمبلغ 6000 دج للثلاثي (المرسوم 23-380). تتأخر الدفعة الأولى عادةً ريثما تدرس المديرية الملف وتصدر القبول، ثم تُصب بأثر رجعي في حسابك البريدي CCP.'
+    },
+    {
+      q: 'ما هو سقف الدخل المسموح به للأولياء للاستفادة من المنحة؟',
+      a: 'يشترط ألا يتجاوز صافي الدخل المجمّع للوالدين 10 مرات الأجر الوطني الأدنى المضمون (240,000 دج شهرياً أي 2,880,000 دج سنوياً وفق مرسوم 26-01). يُستثنى من شرط الدخل أيتام الأبوين وأبناء عمال قطاع التعليم العالي.'
+    },
+    {
+      q: 'لماذا جمعنا الصك المشطوب + شهادة التسجيل + كشف البكالوريا في ملف واحد Autre_document.pdf؟',
+      a: 'لأن بوابة E-MINHA المحدّثة تخصص خانة واحدة مجمّعة باسم «Autres documents (scannés dans un seul document)» لرفع وثائق الطالب القاعدية في ملف PDF واحد، بينما تُرفع وثائق دخل الأولياء كل واحدة في خانتها الخاصة.'
+    },
+    {
+      q: 'هل يُقبل رقم حساب بريدي (CCP) باسم الأب أو الأم؟',
+      a: 'لا، يُشترط قانوناً أن يكون الحساب البريدي باسم الطالب شخصياً حصراً. أي خطأ في رقم الحساب أو المفتاح (Clé) يؤدي لرفض الملف أو تعطّل صب المنحة.'
+    },
+    {
+      q: 'ماذا أكتب في خانة «المدخول الصافي السنوي المجمّع للوالدين» في الموقع؟',
+      a: 'تكتب مجموع الدخل الصافي السنوي للوالدين معاً بالدينار الجزائري كما يظهر في كشف الراتب السنوي أو المعاش أو C20 (مثلاً 40,000 دج/شهر = 480000). وإذا كان كلا الوالدين عاطلين تكتب 0.'
+    },
+    {
+      q: 'هل أستفيد من المنحة إذا كنت أتقاضى منحة البطالة (ANEM) أو أعمل (CNAS/CASNOS)؟',
+      a: 'لا، يمنع القانون الجمع بين المنحة الجامعية وأي عمل مأجور أو منحة بطالة. التحقق يتم آلياً عبر الربط الرقمي مع صناديق الضمان الاجتماعي ووكالة التشغيل.'
+    },
+    {
+      q: 'ظهرت لي عبارة «Demande non traitée» بعد التسجيل، هل هناك خطأ؟',
+      a: 'لا، هذا طبيعي تماماً. تعني أن طلبك سُجّل بنجاح (Enregistrée) وهو في انتظار المراجعة من طرف مصلحة المنح بمديرية الخدمات الجامعية (DOU).'
+    },
+    {
+      q: 'ماذا أفعل إذا تم رفض ملفي في نتيجة دراسة الملف؟',
+      a: 'راجع عمود «Motif de rejet» في تبويب Application status لمعرفة سبب الرفض الدقيق، ثم استخرج الوثيقة الصحيحة وأعد رفعها خلال فترة الطعون (Recours).'
+    },
+    {
+      q: 'ماذا عن حالة طلاق الوالدين أو الطالب المتزوج؟',
+      a: 'في حالة الطلاق تُرفق نسخة حكم الطلاق + وثيقة دخل الولي الحاضن فقط. أما الطالب المتزوج فيُرفق عقد الزواج + وثيقة دخل الزوج/الزوجة بدلاً من الوالدين (ويمكن للزوجين الطالبين الاستفادة معاً).'
+    },
+    {
+      q: 'هل أعيد تكوين ملف المنحة كل سنة جامعية؟',
+      a: 'لا، يودع الطالب الجديد الملف مرة واحدة، وتُجدد المنحة تلقائياً كل سنة بعد تأكيد التسجيل البيداغوجي. يُطلب ملف جديد فقط عند الانتقال للماستر 1، التحويل لولاية أخرى، أو بعد سنة إعادة.'
+    }
+  ];
+
+  // ====== 9-Step Visual Walkthrough of progres.mesrs.dz/eminha ======
+  const EMINHA_GUIDE_STEPS = [
+    {
+      img: 'assets/eminha-guide/step-1.jpg',
+      title: '1. تسجيل الدخول إلى منصة منحتي',
+      desc: 'ادخل إلى progres.mesrs.dz/eminha، اكتب سنة البكالوريا متبوعة برقم التسجيل، ثم الرقم السري الموجود في كشف النقاط واضغط Se connecter.'
+    },
+    {
+      img: 'assets/eminha-guide/step-2.jpg',
+      title: '2. فتح القائمة الجانبية للمنحة',
+      desc: 'بعد الدخول، اضغط على أيقونة الورقة النقدية في القائمة الجانبية اليسرى.'
+    },
+    {
+      img: 'assets/eminha-guide/step-3.jpg',
+      title: '3. الدخول إلى طلب المنحة',
+      desc: 'من قائمة MINHA، اضغط على خيار Demande de bourse لفتح استمارة التسجيل.'
+    },
+    {
+      img: 'assets/eminha-guide/step-4.jpg',
+      title: '4. الحالة الاجتماعية للوالدين',
+      desc: 'في تبويب Informations، حدّد وضعية الأب ووضعية الأم (على قيد الحياة / متوفى / مطلّق).'
+    },
+    {
+      img: 'assets/eminha-guide/step-5.jpg',
+      title: '5. وظيفة الوالدين والحساب البريدي',
+      desc: 'اختر مهنة كل ولي، أجب بـ NO/NON على المساعدات المالية، أدخل رقم حسابك البريدي CCP والمفتاح (Clé) ثم الدخل السنوي الصافي المجمّع للوالدين.'
+    },
+    {
+      img: 'assets/eminha-guide/step-6.jpg',
+      title: '6. رقم الهاتف وتأكيد التعهد',
+      desc: 'أدخل رقم هاتفك وبريدك الإلكتروني (اترك رقم الضمان الاجتماعي فارغاً إلا لأبناء عمال التعليم العالي)، ثم اضغط على «نعم ✓» لتأكيد صحة الوثائق.'
+    },
+    {
+      img: 'assets/eminha-guide/step-7.jpg',
+      title: '7. رفع ملفات الـ PDF الجاهزة',
+      desc: 'انتقل إلى تبويب My documents / Mes documents واضغط زر (+) أمام كل خانة لرفع ملف الـ PDF المطابق لها (وارفع Autre_document.pdf في خانة Autres documents).'
+    },
+    {
+      img: 'assets/eminha-guide/step-8.jpg',
+      title: '8. التأكد من الملفات المرفوعة',
+      desc: 'تحقّق في جدول Récap document déposés من ظهور جميع ملفاتك بشكل صحيح (ويمكنك معاينتها أو حذف أي ملف لتصحيحه قبل المعالجة).'
+    },
+    {
+      img: 'assets/eminha-guide/step-9.jpg',
+      title: '9. متابعة نتيجة دراسة الملف',
+      desc: 'افتح تبويب Application status / État de traitement لمتابعة حالة طلبك؛ يظهر Enregistrée ثم Demande non traitée إلى غاية صدور قرار المديرية.'
+    }
+  ];
+
   const PDF_ICONS = {
     plus: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
     rotate: '<svg class="svg-ico xs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
@@ -29,10 +252,33 @@
     shareSm: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
     external: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
     back: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+    next: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
     edit: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
     folder: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>',
-    chevronDown: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>'
+    chevronDown: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+    help: '<svg class="svg-ico xs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    helpMd: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    image: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>'
   };
+
+  function getDocSourceInfo(itemId) {
+    if (!itemId) return DOC_SOURCES.extra;
+    if (DOC_SOURCES[itemId]) return DOC_SOURCES[itemId];
+    if (/_salary$/.test(itemId)) return DOC_SOURCES.salary;
+    if (/_c20$/.test(itemId)) return DOC_SOURCES.c20;
+    if (/_role$/.test(itemId)) return DOC_SOURCES.role;
+    if (/_rc$/.test(itemId)) return DOC_SOURCES.rc;
+    if (/_pension$/.test(itemId)) return DOC_SOURCES.pension;
+    if (/_nonwork$/.test(itemId)) return DOC_SOURCES.nonwork;
+    if (/_nonaffil$/.test(itemId)) return DOC_SOURCES.nonaffil;
+    if (/_mesrs_work$/.test(itemId)) return DOC_SOURCES.mesrs;
+    if (/_farmer_card$/.test(itemId)) return DOC_SOURCES.farmer_card;
+    if (/_abroad_rev$/.test(itemId)) return DOC_SOURCES.abroad_rev;
+    if (/_abroad_res$/.test(itemId)) return DOC_SOURCES.abroad_res;
+    if (/_student_cert$/.test(itemId)) return DOC_SOURCES.student_cert;
+    if (/_death$/.test(itemId)) return DOC_SOURCES.death;
+    return DOC_SOURCES.extra;
+  }
 
   function detectStudentOver28() {
     try {
@@ -55,15 +301,15 @@
 
   function defaultWizardAnswers() {
     return {
-      studentType: 'new',          // 'new' | 'returning' | 'transfer' | 'appeal'
-      bacMode: 'regular',          // 'regular' | 'free'
-      priorUniReg: false,          // true if free candidate has a previous university registration
+      studentType: 'new',
+      bacMode: 'regular',
+      priorUniReg: false,
       over28: detectStudentOver28(),
       married: false,
       hasIncomeOrAnem: false,
       bornAbroad: false,
       spouseJob: 'unemployed',
-      parentsStatus: 'both_alive', // 'both_alive' | 'divorced' | 'father_deceased' | 'mother_deceased' | 'both_deceased'
+      parentsStatus: 'both_alive',
       custodian: 'mother',
       fatherJob: 'salaried',
       motherJob: 'unemployed'
@@ -71,8 +317,11 @@
   }
 
   const builderState = {
-    mode: 'wizard',       // 'wizard' | 'builder' | 'done'
+    mode: 'wizard',       // 'wizard' | 'builder' | 'done' | 'faq' | 'guide'
+    returnMode: 'done',   // where faq/guide returns to
     step: 1,
+    guideIdx: 0,
+    openHelpItemId: '',   // currently expanded inline "?" doc-source card
     answers: defaultWizardAnswers(),
     answersInitialized: false,
     pages: [],            // [{ id, itemId, label, dataUrl, rotateDeg, origW, origH }]
@@ -208,8 +457,8 @@
         isBundle: true,
         bundleNote: 'تُدمج في PDF واحد',
         items: [
-          { id: `${prefixId}_abroad_rev`, label: `تصريح الدخل القنصلي / الراتب`, hint: '', required: true },
-          { id: `${prefixId}_abroad_res`, label: `بطاقة الإقامة بالخارج`, hint: '', required: false }
+          { id: `${prefixId}_abroad_rev`, label: 'تصريح الدخل القنصلي / الراتب', hint: '', required: true },
+          { id: `${prefixId}_abroad_res`, label: 'بطاقة الإقامة بالخارج', hint: '', required: false }
         ]
       });
     } else if (jobId === 'student') {
@@ -313,10 +562,8 @@
       });
     }
 
-    // 1. Bundled Student PDF (Autre document -> Autre_document.pdf)
     groups.push(buildStudentBaseBundle(ans));
 
-    // 2. Family & Income PDFs
     if (ans.married) {
       groups.push(makeSingleGroup({
         id: 'marriage_cert',
@@ -731,12 +978,13 @@
     showToast(`جاري تنزيل ${files.length} ملفات PDF منفصلة...`, 'ok');
   }
 
-  function openEminhaPortal() {
+  function openExternalLink(url) {
+    const safe = /^https:\/\//i.test(String(url || '')) ? url : EMINHA_PORTAL_URL;
     try {
-      const win = global.open(EMINHA_PORTAL_URL, '_blank', 'noopener,noreferrer');
-      if (!win) global.location.href = EMINHA_PORTAL_URL;
+      const win = global.open(safe, '_blank', 'noopener,noreferrer');
+      if (!win) global.location.href = safe;
     } catch (_) {
-      global.location.href = EMINHA_PORTAL_URL;
+      global.location.href = safe;
     }
   }
 
@@ -800,7 +1048,7 @@
     return { pdfJobs, missingRequiredItems };
   }
 
-  // ====== File Picker & Page Operations ======
+  // ====== File Picker ======
   function triggerFilePicker(itemId, itemLabel) {
     const inp = App.$('bourseFileInput');
     if (!inp) return;
@@ -847,7 +1095,7 @@
     renderBoursePdfSheet();
   }
 
-  // ====== Clean Wizard Rendering ======
+  // ====== Wizard Rendering ======
   function renderJobSelector(fieldKey, currentVal, jobsList, heading) {
     const { escapeHtml } = App;
     return `
@@ -866,7 +1114,6 @@
   }
 
   function renderWizardHtml() {
-    const { escapeHtml } = App;
     const a = builderState.answers;
     const step = builderState.step;
     const totalSteps = a.married ? 3 : (a.parentsStatus === 'both_deceased' ? 3 : 4);
@@ -1027,7 +1274,26 @@
     `;
   }
 
-  // ====== Ultra-Clean, Organized Builder Rendering ======
+  // ====== Clean Builder Rendering with Inline "?" Source Help ======
+  function renderDocHelpDrawer(itemId) {
+    if (builderState.openHelpItemId !== itemId) return '';
+    const { escapeHtml } = App;
+    const info = getDocSourceInfo(itemId);
+    return `
+      <div class="bourse-help-drawer">
+        <div class="xs bold" style="color:var(--accent)">من أين أستخرج هذه الوثيقة؟</div>
+        <div class="xs" style="margin-top:3px;line-height:1.55"><strong>المصدر:</strong> ${escapeHtml(info.where)}</div>
+        <div class="xs muted" style="margin-top:2px;line-height:1.55">${escapeHtml(info.how)}</div>
+        ${info.url ? `
+          <button type="button" class="bourse-help-link ltr" data-action="bourse-open-url" data-url="${escapeHtml(info.url)}">
+            <span>${escapeHtml(info.url.replace(/^https?:\/\//, ''))}</span>
+            ${PDF_ICONS.external}
+          </button>
+        ` : ''}
+      </div>
+    `;
+  }
+
   function renderThumbStrip(itemPages) {
     if (!itemPages.length) return '';
     return `
@@ -1051,12 +1317,13 @@
     const totalPages = group.items.reduce((sum, it) => sum + getPagesForItem(it.id).length, 0);
     const isComplete = group.required ? (reqDone === reqItems.length && totalPages > 0) : (totalPages > 0);
 
-    // Single-document PDF card (minimal, single row + horizontal thumbnails)
+    // Single-document PDF card
     if (!group.isBundle && group.items.length === 1) {
       const it = group.items[0];
       const itemPages = getPagesForItem(it.id);
       const cnt = itemPages.length;
       const done = cnt > 0;
+      const helpOpen = builderState.openHelpItemId === it.id;
       return `
         <div class="bourse-clean-card ${done ? 'is-done' : ''}">
           <div class="bourse-clean-row">
@@ -1065,10 +1332,12 @@
               <div class="sm bold">${escapeHtml(group.title)}</div>
               <div class="bourse-clean-sub ltr">${escapeHtml(group.pdfName)}${it.hint ? ` • <span dir="rtl">${escapeHtml(it.hint)}</span>` : ''}</div>
             </div>
+            <button type="button" class="bourse-qmark-btn ${helpOpen ? 'is-open' : ''}" data-action="bourse-toggle-help" data-item-id="${it.id}" aria-label="من أين أستخرج الوثيقة">${PDF_ICONS.help}</button>
             <button type="button" class="btn ${done ? 'btn-soft' : 'btn-primary-soft'} btn-xs" data-action="bourse-pick-item" data-item-id="${it.id}" data-item-label="${escapeHtml(it.label)}">
               ${PDF_ICONS.plus}<span>${done ? `${cnt} ✓` : 'إرفاق'}</span>
             </button>
           </div>
+          ${renderDocHelpDrawer(it.id)}
           ${renderThumbStrip(itemPages)}
         </div>
       `;
@@ -1091,6 +1360,7 @@
             const itemPages = getPagesForItem(it.id);
             const cnt = itemPages.length;
             const done = cnt > 0;
+            const helpOpen = builderState.openHelpItemId === it.id;
             return `
               <div class="bourse-clean-subitem">
                 <div class="bourse-clean-subrow">
@@ -1099,10 +1369,12 @@
                     <span class="sm ${done ? 'bold' : ''}">${escapeHtml(it.label)}</span>
                     ${!it.required ? `<span class="xs muted">اختياري</span>` : (it.hint ? `<span class="xs muted">${escapeHtml(it.hint)}</span>` : '')}
                   </div>
+                  <button type="button" class="bourse-qmark-btn ${helpOpen ? 'is-open' : ''}" data-action="bourse-toggle-help" data-item-id="${it.id}" aria-label="من أين أستخرج الوثيقة">${PDF_ICONS.help}</button>
                   <button type="button" class="btn ${done ? 'btn-soft' : 'btn-primary-soft'} btn-xs" data-action="bourse-pick-item" data-item-id="${it.id}" data-item-label="${escapeHtml(it.label)}">
                     ${PDF_ICONS.plus}<span>${done ? `${cnt} ✓` : 'إرفاق'}</span>
                   </button>
                 </div>
+                ${renderDocHelpDrawer(it.id)}
                 ${renderThumbStrip(itemPages)}
               </div>
             `;
@@ -1146,11 +1418,13 @@
     return `
       <div class="hero-row" style="margin-bottom:8px">
         <div class="sheet-title" style="margin:0;text-align:right">ملف المنحة (${requiredGroups.length} PDF)</div>
-        <button type="button" class="btn btn-soft btn-xs" data-action="bourse-edit-quiz">${PDF_ICONS.edit}<span>تعديل</span></button>
+        <div class="bourse-head-actions">
+          <button type="button" class="btn btn-soft btn-xs" data-action="bourse-edit-quiz">${PDF_ICONS.edit}<span>تعديل</span></button>
+        </div>
       </div>
 
       <div class="bourse-progress-head">
-        <span class="xs muted">${allRequiredDone ? 'جميع الوثائق الأساسية مكتملة ✓' : `اكتملت ${completedRequiredItems} من ${totalRequiredItems} وثائق أساسية`}</span>
+        <span class="xs muted">${allRequiredDone ? 'جميع الوثائق الأساسية مكتملة ✓' : `اكتملت ${completedRequiredItems} من ${totalRequiredItems} وثائق أساسية • اضغط ؟ لمصدر كل وثيقة`}</span>
         <span class="xs bold" style="color:var(--accent)">${pct}%</span>
       </div>
       <div class="bourse-progress-bar"><div class="bourse-progress-fill" style="width:${pct}%"></div></div>
@@ -1207,6 +1481,7 @@
     `;
   }
 
+  // ====== Final Step: Portal Link + Visual 9-Step Guide + Corner "?" FAQ ======
   function renderDoneHtml() {
     const { escapeHtml } = App;
     const files = builderState.exportedFiles || [];
@@ -1215,7 +1490,12 @@
     return `
       <div class="hero-row" style="margin-bottom:10px">
         <div class="sheet-title" style="margin:0;text-align:right">ملفاتك جاهزة ✓</div>
-        <button type="button" class="btn btn-soft btn-xs" data-action="bourse-back-builder">${PDF_ICONS.back}<span>تعديل</span></button>
+        <div class="bourse-head-actions">
+          <button type="button" class="bourse-corner-faq" data-action="bourse-open-faq" aria-label="الأسئلة الشائعة" title="الأسئلة الشائعة">
+            ${PDF_ICONS.helpMd}
+          </button>
+          <button type="button" class="btn btn-soft btn-xs" data-action="bourse-back-builder">${PDF_ICONS.back}<span>تعديل</span></button>
+        </div>
       </div>
 
       <div class="bourse-portal-card">
@@ -1230,7 +1510,10 @@
           </div>
         ` : ''}
         <button type="button" class="btn btn-primary" style="margin-top:10px" data-action="bourse-open-portal">
-          ${PDF_ICONS.external}<span>التوجه لموقع منحتي (progres.mesrs.dz)</span>
+          ${PDF_ICONS.external}<span>التوجه لموقع منحتي (progres.mesrs.dz/eminha)</span>
+        </button>
+        <button type="button" class="btn btn-soft bourse-guide-cta" style="margin-top:8px" data-action="bourse-open-guide">
+          ${PDF_ICONS.image}<span>شرح بالصور لكيفية استعمال موقع منحتي (${EMINHA_GUIDE_STEPS.length} خطوات)</span>
         </button>
       </div>
 
@@ -1255,6 +1538,83 @@
     `;
   }
 
+  // ====== FAQ Panel ======
+  function renderFaqHtml() {
+    const { escapeHtml } = App;
+    return `
+      <div class="hero-row" style="margin-bottom:10px">
+        <div class="sheet-title" style="margin:0;text-align:right">الأسئلة الأكثر طرحاً</div>
+        <button type="button" class="btn btn-soft btn-xs" data-action="bourse-close-subview">${PDF_ICONS.back}<span>رجوع</span></button>
+      </div>
+
+      <div class="bourse-faq-list">
+        ${BOURSE_FAQ.map((item, idx) => `
+          <details class="bourse-faq-item" ${idx === 0 ? 'open' : ''}>
+            <summary class="bourse-faq-q">
+              <span class="sm bold">${escapeHtml(item.q)}</span>
+              ${PDF_ICONS.chevronDown}
+            </summary>
+            <div class="bourse-faq-a xs">${escapeHtml(item.a)}</div>
+          </details>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // ====== Visual 9-Step E-MINHA Portal Guide ======
+  function renderGuideHtml() {
+    const { escapeHtml } = App;
+    const total = EMINHA_GUIDE_STEPS.length;
+    const idx = Math.max(0, Math.min(builderState.guideIdx, total - 1));
+    const cur = EMINHA_GUIDE_STEPS[idx];
+    const pct = Math.round(((idx + 1) / total) * 100);
+    const isLast = idx === total - 1;
+
+    return `
+      <div class="hero-row" style="margin-bottom:8px">
+        <div class="sheet-title" style="margin:0;text-align:right">شرح موقع منحتي بالصور</div>
+        <button type="button" class="btn btn-soft btn-xs" data-action="bourse-close-subview">${PDF_ICONS.back}<span>رجوع</span></button>
+      </div>
+
+      <div class="bourse-progress-head">
+        <span class="xs muted">الخطوة ${idx + 1} من ${total}</span>
+        <span class="xs bold" style="color:var(--accent)">${pct}%</span>
+      </div>
+      <div class="bourse-progress-bar"><div class="bourse-progress-fill" style="width:${pct}%"></div></div>
+
+      <div class="bourse-guide-stage">
+        <div class="bourse-guide-caption">
+          <div class="sm bold">${escapeHtml(cur.title)}</div>
+          <div class="xs muted" style="margin-top:3px;line-height:1.55">${escapeHtml(cur.desc)}</div>
+        </div>
+        <div class="bourse-guide-img-wrap">
+          <img class="bourse-guide-img" src="${cur.img}" alt="${escapeHtml(cur.title)}" />
+        </div>
+      </div>
+
+      <div class="bourse-guide-dots" role="tablist">
+        ${EMINHA_GUIDE_STEPS.map((_, i) => `
+          <button type="button" class="bourse-guide-dot ${i === idx ? 'is-active' : ''}" data-action="bourse-guide-jump" data-idx="${i}" aria-label="خطوة ${i + 1}">${i + 1}</button>
+        `).join('')}
+      </div>
+
+      <div class="hero-row" style="margin-top:12px">
+        <button type="button" class="btn btn-soft" style="flex:0.45" data-action="bourse-guide-prev" ${idx === 0 ? 'disabled' : ''}>
+          ${PDF_ICONS.back}<span>السابق</span>
+        </button>
+        ${isLast ? `
+          <button type="button" class="btn btn-primary" style="flex:1" data-action="bourse-open-portal">
+            ${PDF_ICONS.external}<span>فتح موقع منحتي الآن</span>
+          </button>
+        ` : `
+          <button type="button" class="btn btn-primary" style="flex:1" data-action="bourse-guide-next">
+            <span>التالي</span>${PDF_ICONS.next}
+          </button>
+        `}
+      </div>
+    `;
+  }
+
   function renderBoursePdfSheet() {
     if (!builderState.answersInitialized) {
       builderState.answers = defaultWizardAnswers();
@@ -1262,6 +1622,8 @@
     }
     let html = '';
     if (builderState.mode === 'wizard') html = renderWizardHtml();
+    else if (builderState.mode === 'faq') html = renderFaqHtml();
+    else if (builderState.mode === 'guide') html = renderGuideHtml();
     else if (builderState.mode === 'done' && builderState.exportedFiles.length) html = renderDoneHtml();
     else html = renderBuilderHtml();
     App.openSheet(html);
@@ -1363,6 +1725,7 @@
     if (action === 'bourse-edit-quiz') {
       builderState.mode = 'wizard';
       builderState.step = 1;
+      builderState.openHelpItemId = '';
       renderBoursePdfSheet();
       return true;
     }
@@ -1374,6 +1737,48 @@
     if (action === 'bourse-view-done') {
       if (builderState.exportedFiles.length) {
         builderState.mode = 'done';
+        renderBoursePdfSheet();
+      }
+      return true;
+    }
+    if (action === 'bourse-toggle-help') {
+      const id = el.dataset.itemId || '';
+      builderState.openHelpItemId = builderState.openHelpItemId === id ? '' : id;
+      renderBoursePdfSheet();
+      return true;
+    }
+    if (action === 'bourse-open-faq') {
+      builderState.returnMode = builderState.mode === 'done' ? 'done' : 'builder';
+      builderState.mode = 'faq';
+      renderBoursePdfSheet();
+      return true;
+    }
+    if (action === 'bourse-open-guide') {
+      builderState.returnMode = builderState.mode === 'done' ? 'done' : 'builder';
+      builderState.guideIdx = 0;
+      builderState.mode = 'guide';
+      renderBoursePdfSheet();
+      return true;
+    }
+    if (action === 'bourse-close-subview') {
+      builderState.mode = builderState.returnMode || 'done';
+      renderBoursePdfSheet();
+      return true;
+    }
+    if (action === 'bourse-guide-prev') {
+      if (builderState.guideIdx > 0) builderState.guideIdx--;
+      renderBoursePdfSheet();
+      return true;
+    }
+    if (action === 'bourse-guide-next') {
+      if (builderState.guideIdx < EMINHA_GUIDE_STEPS.length - 1) builderState.guideIdx++;
+      renderBoursePdfSheet();
+      return true;
+    }
+    if (action === 'bourse-guide-jump') {
+      const n = Number(el.dataset.idx);
+      if (Number.isInteger(n) && n >= 0 && n < EMINHA_GUIDE_STEPS.length) {
+        builderState.guideIdx = n;
         renderBoursePdfSheet();
       }
       return true;
@@ -1431,7 +1836,11 @@
       return true;
     }
     if (action === 'bourse-open-portal') {
-      openEminhaPortal();
+      openExternalLink(EMINHA_PORTAL_URL);
+      return true;
+    }
+    if (action === 'bourse-open-url') {
+      openExternalLink(el.dataset.url);
       return true;
     }
     return false;
@@ -1449,6 +1858,10 @@
     handleBourseAction,
     BoursePdfEngine: {
       EMINHA_PORTAL_URL,
+      DOC_SOURCES,
+      BOURSE_FAQ,
+      EMINHA_GUIDE_STEPS,
+      getDocSourceInfo,
       buildA4PdfBytes,
       sanitizePdfFileName,
       formatBytesAr,
