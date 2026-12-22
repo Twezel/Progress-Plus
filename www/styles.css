@@ -3375,6 +3375,784 @@ body {
   cursor: default;
 }
 
+/* ==========================================================================
+   StudyZen × Duolingo Playful 3D Tactile Redesign (v3.4.3-beta.13)
+   Preserves all .of-exact-* official card geometry untouched
+   ========================================================================== */
+
+:root {
+  --bg: #0E1122;
+  --bg-subtle: #141931;
+  --surface: #171D37;
+  --surface-2: #21294A;
+  --surface-3: #2C3660;
+  --topbar-bg: rgba(14, 17, 34, 0.82);
+  --nav-bg: rgba(23, 29, 55, 0.92);
+  --sheet-bg: #151B33;
+  --border: rgba(167, 178, 232, 0.13);
+  --border-subtle: rgba(167, 178, 232, 0.08);
+  --card-lip: rgba(5, 8, 22, 0.55);
+  --text: #F4F6FF;
+  --text-2: #A2AAD0;
+  --text-3: #717AA6;
+  --accent: #7C6BFF;
+  --accent-2: #9B8CFF;
+  --accent-deep: #5242CC;
+  --accent-soft: rgba(124, 107, 255, 0.17);
+  --accent-glow: rgba(124, 107, 255, 0.32);
+  --accent-text: #FFFFFF;
+  --warn: #F59E0B;
+  --shadow: 0 10px 26px rgba(4, 7, 20, 0.34);
+  --shadow-lg: 0 18px 42px rgba(4, 7, 20, 0.48);
+  --r-sm: 15px;
+  --r-md: 22px;
+  --r-lg: 28px;
+}
+
+[data-theme="light"] {
+  --bg: #F4F2FF;
+  --bg-subtle: #EAE6FF;
+  --surface: #FFFFFF;
+  --surface-2: #F2F0FC;
+  --surface-3: #E4E0F7;
+  --topbar-bg: rgba(244, 242, 255, 0.82);
+  --nav-bg: rgba(255, 255, 255, 0.94);
+  --sheet-bg: #FFFFFF;
+  --border: rgba(108, 92, 231, 0.11);
+  --border-subtle: rgba(108, 92, 231, 0.075);
+  --card-lip: rgba(108, 92, 231, 0.15);
+  --text: #1B1738;
+  --text-2: #66618A;
+  --text-3: #9590B8;
+  --accent-text: #FFFFFF;
+  --shadow: 0 10px 26px rgba(88, 72, 198, 0.08), 0 2px 6px rgba(27, 23, 56, 0.04);
+  --shadow-lg: 0 18px 42px rgba(88, 72, 198, 0.13), 0 4px 10px rgba(27, 23, 56, 0.05);
+}
+
+[data-accent="violet"]  { --accent: #6C5CE7; --accent-2: #8E7CFF; --accent-deep: #4B3CC2; --accent-soft: rgba(108, 92, 231, 0.13); --accent-glow: rgba(108, 92, 231, 0.28); }
+[data-accent="emerald"] { --accent: #22C55E; --accent-2: #10B981; --accent-deep: #15803D; --accent-soft: rgba(34, 197, 94, 0.14);  --accent-glow: rgba(34, 197, 94, 0.28); }
+[data-accent="sky"]     { --accent: #0EA5E9; --accent-2: #38BDF8; --accent-deep: #0369A1; --accent-soft: rgba(14, 165, 233, 0.14); --accent-glow: rgba(14, 165, 233, 0.28); }
+[data-accent="amber"]   { --accent: #F59E0B; --accent-2: #FBBF24; --accent-deep: #B45309; --accent-soft: rgba(245, 158, 11, 0.15); --accent-glow: rgba(245, 158, 11, 0.28); }
+[data-accent="rose"]    { --accent: #F43F5E; --accent-2: #FB7185; --accent-deep: #BE123C; --accent-soft: rgba(244, 63, 94, 0.14);  --accent-glow: rgba(244, 63, 94, 0.28); }
+
+/* Luminous StudyZen Pastel Ambient Backdrop */
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 90% 42% at 15% -6%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 68%),
+    radial-gradient(ellipse 75% 40% at 92% 18%, rgba(56, 189, 248, 0.11), transparent 65%),
+    radial-gradient(ellipse 70% 35% at 50% 106%, color-mix(in srgb, var(--accent-2) 12%, transparent), transparent 70%);
+  background-attachment: fixed;
+}
+[data-theme="dark"] body {
+  background-image:
+    radial-gradient(ellipse 85% 40% at 18% -8%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(ellipse 70% 35% at 90% 100%, rgba(56, 189, 248, 0.08), transparent 70%);
+}
+
+/* ====== Topbar (Airy Frosted) ====== */
+.topbar {
+  background: var(--topbar-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  margin: 0 -14px;
+  padding: 13px 16px 11px;
+}
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-bottom: 3px solid var(--card-lip);
+  box-shadow: 0 4px 12px rgba(88, 72, 198, 0.07);
+  transition: transform 0.16s var(--ease-spring), border-bottom-width 0.1s ease, background 0.16s ease;
+}
+.icon-btn:active {
+  transform: translateY(2px) scale(0.95);
+  border-bottom-width: 1.5px;
+}
+.avatar-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  border: 2px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  box-shadow: 0 4px 12px var(--accent-soft);
+}
+
+/* ====== Login Screen (Playful 3D Mascot Stage) ====== */
+.login-shell {
+  padding: 20px 18px 28px;
+  justify-content: center;
+}
+.login-brand {
+  gap: 8px;
+  margin-bottom: 18px;
+  text-align: center;
+}
+.login-top-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  box-shadow: var(--shadow);
+  margin-bottom: 4px;
+}
+.login-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #FFFFFF;
+}
+.login-brand-name {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--text);
+  letter-spacing: -0.2px;
+}
+.login-mascot-stage {
+  position: relative;
+  width: 224px;
+  height: 196px;
+  display: grid;
+  place-items: center;
+  margin: 4px auto 2px;
+}
+.login-mascot-glow {
+  position: absolute;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 28%, transparent) 0%, transparent 72%);
+  animation: pulseAura 3.4s ease-in-out infinite;
+}
+.login-mascot-img {
+  position: relative;
+  width: 210px;
+  height: auto;
+  max-height: 192px;
+  object-fit: contain;
+  filter: drop-shadow(0 16px 24px rgba(88, 72, 198, 0.22));
+  animation: mascotFloat 4.2s ease-in-out infinite;
+  user-select: none;
+  pointer-events: none;
+}
+.login-brand h1 {
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--text);
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+.login-tagline {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+  max-width: 290px;
+  line-height: 1.55;
+}
+.login-card {
+  border-radius: var(--r-lg);
+  border: 1.5px solid var(--border);
+  border-bottom: 4px solid var(--card-lip);
+  padding: 20px 18px;
+  box-shadow: var(--shadow-lg);
+}
+
+/* ====== Duolingo 3D Tactile Cards & Buttons ====== */
+.card {
+  background: var(--surface);
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--border);
+  border-bottom: 3.5px solid var(--card-lip);
+  box-shadow: var(--shadow);
+  transition: transform 0.2s var(--ease-spring), box-shadow 0.2s ease;
+}
+.card-tap:active {
+  transform: translateY(2px) scale(0.98);
+}
+
+.btn {
+  height: 46px;
+  border-radius: 16px;
+  font-weight: 900;
+  letter-spacing: 0;
+  transition: transform 0.14s var(--ease-spring), border-bottom-width 0.1s ease, box-shadow 0.16s ease, opacity 0.14s ease;
+}
+.btn-primary {
+  background: linear-gradient(180deg, var(--accent-2) 0%, var(--accent) 100%);
+  color: var(--accent-text);
+  border: 1px solid color-mix(in srgb, var(--accent-deep) 35%, transparent);
+  border-bottom: 4.5px solid var(--accent-deep);
+  box-shadow: 0 10px 22px var(--accent-glow);
+}
+.btn-primary:active {
+  transform: translateY(3px) scale(0.99);
+  border-bottom-width: 1.5px;
+  box-shadow: 0 4px 10px var(--accent-glow);
+}
+.btn-soft {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-bottom: 3.5px solid var(--card-lip);
+}
+.btn-soft:active {
+  transform: translateY(2px);
+  border-bottom-width: 1.5px;
+}
+.btn-accent-soft {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-bottom: 3.5px solid color-mix(in srgb, var(--accent) 34%, transparent);
+}
+.btn-accent-soft:active {
+  transform: translateY(2px);
+  border-bottom-width: 1.5px;
+}
+.btn-danger-soft {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1.5px solid rgba(244, 63, 94, 0.22);
+  border-bottom: 3.5px solid rgba(244, 63, 94, 0.34);
+}
+.btn-danger-soft:active {
+  transform: translateY(2px);
+  border-bottom-width: 1.5px;
+}
+.btn-danger {
+  background: linear-gradient(180deg, #FB7185 0%, #F43F5E 100%);
+  border-bottom: 4.5px solid #BE123C;
+}
+.btn-danger:active {
+  transform: translateY(3px);
+  border-bottom-width: 1.5px;
+}
+.btn-sm { height: 36px; border-radius: 13px; border-bottom-width: 3px; }
+.btn-xs { height: 30px; border-radius: 11px; border-bottom-width: 2.5px; }
+
+/* Segmented Controls (Pill Style like Reference Overview Screen) */
+.seg {
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 5px;
+  border: 1.5px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.seg-btn {
+  border-radius: 13px;
+  padding: 9px 6px;
+  font-weight: 800;
+  color: var(--text-2);
+}
+.seg-btn.active {
+  background: linear-gradient(180deg, var(--accent-2) 0%, var(--accent) 100%);
+  color: #FFFFFF;
+  border-bottom: 3px solid var(--accent-deep);
+  box-shadow: 0 5px 14px var(--accent-glow);
+}
+.seg-subtle {
+  background: var(--surface-2);
+  border-radius: 15px;
+  padding: 4px;
+  box-shadow: none;
+}
+.seg-subtle .seg-btn.active {
+  background: var(--surface);
+  color: var(--accent);
+  border-bottom: 2.5px solid var(--card-lip);
+  box-shadow: 0 3px 10px rgba(88, 72, 198, 0.1);
+}
+
+/* Tactile Inputs */
+.input, .select {
+  height: 46px;
+  border-radius: 15px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+}
+.input:focus, .select:focus {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3.5px var(--accent-soft);
+}
+
+/* Tactile Day Pills & Week Strip */
+.day-pill, .week-day {
+  border-radius: 15px;
+  border: 1.5px solid var(--border);
+  border-bottom: 3px solid var(--card-lip);
+}
+.day-pill.active, .week-day.active {
+  background: linear-gradient(180deg, var(--accent-2) 0%, var(--accent) 100%);
+  color: #FFFFFF;
+  border-color: var(--accent);
+  border-bottom: 3.5px solid var(--accent-deep);
+  box-shadow: 0 6px 14px var(--accent-glow);
+}
+.day-pill:active, .week-day:active {
+  transform: translateY(2px) scale(0.95);
+  border-bottom-width: 1.5px;
+}
+
+/* ====== Home Redesign (StudyZen Hero + Today's Plan + Pastel Bento) ====== */
+#view-home {
+  gap: 16px;
+  padding-top: 4px;
+}
+.home-header {
+  gap: 14px;
+  padding: 2px 0 0;
+}
+.home-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 2.5px solid var(--surface);
+  box-shadow: 0 6px 18px var(--accent-glow);
+}
+.home-header-name {
+  font-size: 21px;
+  letter-spacing: 0;
+}
+.topbar-title {
+  letter-spacing: 0;
+}
+.home-year-chip {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-bottom: 2.5px solid var(--card-lip);
+  color: var(--accent);
+  font-weight: 900;
+  padding: 5px 11px;
+}
+
+/* Featured Hero Focus Banner (Matches Reference Purple Card with 3D Books) */
+.hero-focus-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 18px 17px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom: 5px solid var(--accent-deep);
+  box-shadow: 0 16px 34px var(--accent-glow);
+  color: #FFFFFF;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-spring), border-bottom-width 0.1s ease;
+}
+.hero-focus-card::before {
+  content: '';
+  position: absolute;
+  top: -32px;
+  left: -24px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+.hero-focus-card::after {
+  content: '';
+  position: absolute;
+  bottom: -42px;
+  right: 26%;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+.hero-focus-card:active {
+  transform: translateY(3px) scale(0.985);
+  border-bottom-width: 2px;
+}
+.hero-focus-copy {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.hero-focus-title {
+  font-size: 16.5px;
+  font-weight: 900;
+  line-height: 1.25;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.hero-focus-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.4;
+}
+.hero-focus-track {
+  width: 100%;
+  max-width: 175px;
+  height: 7px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.24);
+  overflow: hidden;
+  margin: 4px 0 6px;
+}
+.hero-focus-fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: #FFFFFF;
+  position: relative;
+  transition: width 0.9s var(--ease-out);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+}
+.hero-focus-cta {
+  border: none;
+  border-radius: var(--r-pill);
+  background: #FFFFFF;
+  color: var(--accent-deep);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 7px 16px;
+  border-bottom: 3px solid rgba(25, 20, 70, 0.16);
+  box-shadow: 0 6px 14px rgba(20, 14, 60, 0.16);
+  cursor: pointer;
+  transition: transform 0.15s var(--ease-spring);
+}
+.hero-focus-cta:active {
+  transform: translateY(2px) scale(0.95);
+}
+.hero-focus-art {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  width: 116px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hero-focus-art img {
+  width: 116px;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 16px rgba(24, 16, 80, 0.28));
+  animation: booksFloat 4.6s ease-in-out infinite;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Home Section Headers */
+.home-sec-label {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: var(--text);
+}
+.home-see-all {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+/* Today's Plan Stacked Cards (Matches Middle Phone List with Rings) */
+.plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.plan-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 20px;
+}
+.plan-ico {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: #FFFFFF;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+}
+.plan-ico-violet {
+  background: linear-gradient(135deg, #7C6BFF 0%, #6C5CE7 100%);
+  border-bottom: 3px solid #4B3CC2;
+}
+.plan-ico-sky {
+  background: linear-gradient(135deg, #38BDF8 0%, #0EA5E9 100%);
+  border-bottom: 3px solid #0369A1;
+}
+.plan-body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.plan-title {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plan-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.plan-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.plan-meta-item.is-live-txt {
+  color: var(--accent);
+  font-weight: 900;
+}
+.svg-ico.xs-ico {
+  width: 12px;
+  height: 12px;
+}
+
+/* Circular Progress Ring on Plan Cards */
+.plan-ring {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+.plan-ring svg {
+  width: 46px;
+  height: 46px;
+  transform: rotate(-90deg);
+}
+.plan-ring-bg {
+  fill: none;
+  stroke: var(--surface-3);
+  stroke-width: 4.2;
+}
+.plan-ring-fg {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4.2;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.9s var(--ease-out);
+}
+.plan-ring-fg.ring-violet { stroke: #6C5CE7; }
+.plan-ring-fg.ring-sky { stroke: #0EA5E9; }
+.plan-ring-txt {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--text);
+}
+
+/* Pastel Overview Stat Cards (Matches Right Phone Top Bento Tiles) */
+.pastel-stat {
+  padding: 14px 14px 13px;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+[data-theme="light"] .pastel-lavender {
+  background: linear-gradient(160deg, #F3F0FF 0%, #ECE6FF 100%);
+  border-color: rgba(108, 92, 231, 0.16);
+  border-bottom-color: rgba(108, 92, 231, 0.24);
+}
+[data-theme="dark"] .pastel-lavender {
+  background: linear-gradient(160deg, rgba(124, 107, 255, 0.16) 0%, rgba(124, 107, 255, 0.08) 100%);
+  border-color: rgba(124, 107, 255, 0.22);
+}
+[data-theme="light"] .pastel-mint {
+  background: linear-gradient(160deg, #E8FBF1 0%, #DDF7EA 100%);
+  border-color: rgba(16, 185, 129, 0.18);
+  border-bottom-color: rgba(16, 185, 129, 0.28);
+}
+[data-theme="dark"] .pastel-mint {
+  background: linear-gradient(160deg, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0.08) 100%);
+  border-color: rgba(16, 185, 129, 0.22);
+}
+.pastel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.pastel-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+}
+.pastel-ico-violet {
+  background: rgba(108, 92, 231, 0.16);
+  color: #6C5CE7;
+}
+[data-theme="dark"] .pastel-ico-violet { color: #A79BFF; }
+.pastel-ico-mint {
+  background: rgba(16, 185, 129, 0.16);
+  color: #10B981;
+}
+.pastel-pct {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--text-2);
+}
+.pastel-val {
+  font-size: 21px;
+  font-weight: 900;
+  color: var(--text);
+  line-height: 1.15;
+  text-align: right;
+}
+.pastel-lbl {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-2);
+}
+.pastel-sub {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-3);
+}
+.pastel-sub.txt-ok { color: #10B981; }
+.pastel-sub.txt-danger { color: var(--danger); }
+
+/* Tactile Quick Action Dock */
+.quick-pill {
+  height: 40px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  border-bottom: 3px solid var(--card-lip);
+  box-shadow: var(--shadow);
+  font-weight: 900;
+}
+.quick-pill:active {
+  transform: translateY(2px) scale(0.95);
+  border-bottom-width: 1.5px;
+}
+
+/* ====== Floating Curved Bottom Navigation (StudyZen Style) ====== */
+.bottom-nav {
+  bottom: 12px;
+  border-radius: 26px;
+  padding: 7px 8px;
+  background: var(--nav-bg);
+  border: 1.5px solid var(--border);
+  box-shadow: 0 14px 36px rgba(88, 72, 198, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+[data-theme="dark"] .bottom-nav {
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
+}
+.nav-item {
+  border-radius: 18px;
+  padding: 7px 2px 6px;
+}
+.nav-item.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.nav-item.active svg {
+  animation: navBounce 0.42s var(--ease-spring) both;
+}
+.nav-item.active::after {
+  width: 18px;
+  height: 3px;
+  bottom: 2px;
+}
+
+/* ====== Staggered Playful Entrance & Keyframes ====== */
+.view.active > * {
+  animation: cardStaggerIn 0.36s var(--ease-spring) both;
+}
+.view.active > *:nth-child(1) { animation-delay: 0.02s; }
+.view.active > *:nth-child(2) { animation-delay: 0.07s; }
+.view.active > *:nth-child(3) { animation-delay: 0.12s; }
+.view.active > *:nth-child(4) { animation-delay: 0.17s; }
+.view.active > *:nth-child(5) { animation-delay: 0.22s; }
+
+.plan-card:nth-child(2) { animation-delay: 0.09s; }
+.grade-pill {
+  border-radius: 12px;
+  font-weight: 900;
+  animation: popSpring 0.32s var(--ease-spring) both;
+}
+
+@keyframes mascotFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-9px) rotate(1.2deg); }
+}
+@keyframes booksFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-6px) rotate(-1.5deg); }
+}
+@keyframes pulseAura {
+  0%, 100% { transform: scale(0.95); opacity: 0.7; }
+  50%      { transform: scale(1.07); opacity: 1; }
+}
+@keyframes navBounce {
+  0%   { transform: scale(0.82) translateY(3px); }
+  55%  { transform: scale(1.18) translateY(-3px); }
+  100% { transform: scale(1.06) translateY(-1.5px); }
+}
+@keyframes cardStaggerIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Interactive Tap Sparkle Burst */
+.sparkle-burst {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 200;
+}
+.sparkle-dot {
+  position: absolute;
+  left: -3.5px;
+  top: -3.5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  animation: sparkleFly 0.54s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+@keyframes sparkleFly {
+  0%   { transform: translate(0, 0) scale(1.1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.15); opacity: 0; }
+}
+
 /* Respect Reduced Motion Preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

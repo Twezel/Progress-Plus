@@ -8,6 +8,33 @@
   const PROFILE_TTL_MS = 24 * 60 * 60 * 1000;        // Academic profile & photos cached for 24h
   const SLOW_STUDY_TTL_MS = 6 * 60 * 60 * 1000;      // Timetable, groups, debts, absences cached for 6h
 
+  function spawnSparkleBurst(anchorEl) {
+    if (!anchorEl || typeof document === 'undefined') return;
+    if (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = anchorEl.getBoundingClientRect ? anchorEl.getBoundingClientRect() : null;
+    if (!rect || (!rect.width && !rect.height)) return;
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const colors = ['#6C5CE7', '#38BDF8', '#22C55E', '#F59E0B', '#F43F5E', '#A78BFA'];
+    const wrap = document.createElement('div');
+    wrap.className = 'sparkle-burst';
+    wrap.style.left = `${cx}px`;
+    wrap.style.top = `${cy}px`;
+    for (let i = 0; i < 8; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'sparkle-dot';
+      const angle = (Math.PI * 2 * i) / 8 + (Math.random() * 0.35 - 0.175);
+      const dist = 24 + Math.random() * 18;
+      dot.style.setProperty('--dx', `${Math.round(Math.cos(angle) * dist)}px`);
+      dot.style.setProperty('--dy', `${Math.round(Math.sin(angle) * dist)}px`);
+      dot.style.background = colors[i % colors.length];
+      wrap.appendChild(dot);
+    }
+    document.body.appendChild(wrap);
+    setTimeout(() => { wrap.remove(); }, 580);
+  }
+  App.spawnSparkleBurst = spawnSparkleBurst;
+
   function renderActiveView() {
     App.renderTopbarAvatar();
     App.updateNotifDot();
@@ -393,6 +420,7 @@
 
     if (action === 'set-accent') {
       state.accent = actEl.dataset.val;
+      spawnSparkleBurst(actEl);
       App.saveState();
       App.applyTheme();
       App.openAccountSheet();
@@ -630,6 +658,7 @@
         syncNativeBackgroundConfig();
         App.scheduleLocalReminders();
         App.renderMeals();
+        spawnSparkleBurst(btn);
         showToast(`تم تأكيد الحجز (${targetDates.length} ${targetDates.length === 1 ? 'يوم' : 'أيام'})`, 'ok');
       } catch (err) {
         showToast(err.message || 'فشل الحجز', 'danger');
@@ -701,7 +730,10 @@
       const id = String(actEl.dataset.id);
       const idx = state.favBusIds.indexOf(id);
       if (idx >= 0) state.favBusIds.splice(idx, 1);
-      else state.favBusIds.push(id);
+      else {
+        state.favBusIds.push(id);
+        spawnSparkleBurst(actEl);
+      }
       App.saveState();
       App.scheduleLocalReminders();
       App.renderTransport();

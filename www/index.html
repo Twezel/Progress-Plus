@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="dark" data-accent="emerald">
+<html lang="ar" dir="rtl" data-theme="light" data-accent="violet">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0B0F17" />
+  <meta name="theme-color" content="#F4F2FF" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.mesrs.dz https://*.onou.dz https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'self';" />
   <title>Progress Plus</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310B981' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 10v6M2 10l10-5 10 5-10 5z'/%3E%3Cpath d='M6 12v5c3 3 9 3 12 0v-5'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236C5CE7' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 10v6M2 10l10-5 10 5-10 5z'/%3E%3Cpath d='M6 12v5c3 3 9 3 12 0v-5'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -15,13 +15,21 @@
   <!-- Login View -->
   <section id="loginView" class="login-shell hidden">
     <div class="login-brand">
-      <div class="login-mark" aria-hidden="true">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-          <path d="M6 12v5c3 3 9 3 12 0v-5"/>
-        </svg>
+      <div class="login-top-badge">
+        <span class="login-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+          </svg>
+        </span>
+        <span class="login-brand-name">Progress Plus</span>
       </div>
-      <h1>Progress Plus</h1>
+      <div class="login-mascot-stage">
+        <div class="login-mascot-glow" aria-hidden="true"></div>
+        <img class="login-mascot-img" src="assets/ui/mascot-study.webp" alt="" width="210" height="190" />
+      </div>
+      <h1>تركيز يومي، دراسة أذكى</h1>
+      <p class="login-tagline">نقاطك، حصصك، وجباتك، ونقلك الجامعي في مكان واحد ممتع ومنظّم</p>
     </div>
 
     <form id="loginForm" class="login-card" novalidate>
@@ -76,21 +84,25 @@
       <div id="homeHero" class="home-header"></div>
 
       <section class="home-section">
-        <div class="home-sec-label">القادم في يومك</div>
-        <div class="card home-agenda-card">
-          <div id="homeNextClass" class="agenda-row" data-nav="study" data-study-sub="timetable"></div>
-          <div class="agenda-divider"></div>
-          <div id="homeNextBus" class="agenda-row" data-nav="transport"></div>
+        <div class="home-sec-head">
+          <div class="home-sec-label">برنامج اليوم</div>
+          <button type="button" class="home-see-all" data-nav="study" data-study-sub="timetable">عرض الكل</button>
+        </div>
+        <div class="plan-list">
+          <div id="homeNextClass" class="card card-tap plan-card" data-nav="study" data-study-sub="timetable"></div>
+          <div id="homeNextBus" class="card card-tap plan-card" data-nav="transport"></div>
         </div>
       </section>
 
       <section class="home-section">
-        <div class="home-sec-label">ملخص سريع</div>
+        <div class="home-sec-label">نظرة سريعة</div>
         <div class="bento-2">
-          <div id="homeGpaCard" class="card card-tap compact-metric" data-nav="study" data-study-sub="grades"></div>
-          <div id="homeMealsStat" class="card card-tap compact-metric" data-nav="meals"></div>
+          <div id="homeGpaCard" class="card card-tap pastel-stat pastel-lavender" data-nav="study" data-study-sub="grades"></div>
+          <div id="homeMealsStat" class="card card-tap pastel-stat pastel-mint" data-nav="meals"></div>
         </div>
       </section>
+
+      <div id="homeQuickBar" class="quick-pills-row"></div>
     </main>
 
     <!-- 2. Cards -->

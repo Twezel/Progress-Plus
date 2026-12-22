@@ -9,18 +9,21 @@
   ];
 
   const HOME_ICONS = {
-    card: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
-    meal: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
-    calc: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/></svg>',
-    grades: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
-    book: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
-    bus: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M16 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>'
+    card: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
+    meal: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
+    calc: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/></svg>',
+    grades: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
+    bourse: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="9" y1="11" x2="13" y2="11"/></svg>',
+    book: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
+    bus: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M16 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>',
+    clock: '<svg class="svg-ico xs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
+    pin: '<svg class="svg-ico xs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
   };
 
   function getGreeting(hour) {
-    if (hour >= 5 && hour < 12) return 'صباح الخير';
-    if (hour >= 12 && hour < 18) return 'مساء الخير';
-    return 'طاب مساؤك';
+    if (hour >= 5 && hour < 12) return 'صباح الخير!';
+    if (hour >= 12 && hour < 18) return 'مساء الخير!';
+    return 'طاب مساؤك!';
   }
 
   function formatClassCountdown(nextClass, now) {
@@ -39,6 +42,65 @@
     return m ? `بعد ${h} سا ${m} د` : `بعد ${h} سا`;
   }
 
+  function computeTodayProgress(now) {
+    const todayClasses = App.getAllClassesForDay(now.getDay());
+    const total = todayClasses.length;
+    if (!total) {
+      const examsCount = (App.state.study && Array.isArray(App.state.study.exams)) ? App.state.study.exams.length : 0;
+      const ccCount = (App.state.study && Array.isArray(App.state.study.cc)) ? App.state.study.cc.length : 0;
+      const graded = examsCount + ccCount;
+      return {
+        mode: 'free',
+        title: graded > 0 ? 'متابعة النقاط والمعدل' : 'يومك الدراسي جاهز',
+        sub: graded > 0 ? `${graded} نقطة منشورة في PROGRES حالياً` : 'لا توجد حصص مجدولة اليوم — يوم مثالي للمراجعة',
+        pct: graded > 0 ? Math.min(100, Math.max(25, graded * 10)) : 100,
+        ctaLabel: graded > 0 ? 'عرض النقاط' : 'إضافة حصص',
+        ctaNav: 'study',
+        ctaSub: graded > 0 ? 'grades' : 'timetable'
+      };
+    }
+
+    const curMin = now.getHours() * 60 + now.getMinutes();
+    let done = 0;
+    let activeNow = null;
+    todayClasses.forEach(c => {
+      const s = App.parseMinutes(c.start);
+      const e = App.parseMinutes(c.end) ?? (s !== null ? s + 90 : null);
+      if (e !== null && curMin >= e) done += 1;
+      else if (s !== null && e !== null && curMin >= s && curMin < e) activeNow = c;
+    });
+
+    const pct = Math.max(8, Math.min(100, Math.round(((done + (activeNow ? 0.5 : 0)) / total) * 100)));
+    return {
+      mode: 'classes',
+      title: activeNow ? activeNow.title : (done >= total ? 'أنهيت حصص اليوم!' : 'تركيز اليوم الدراسي'),
+      sub: activeNow
+        ? `الحصة جارية الآن • أتممت ${done} من ${total} حصص`
+        : `أتممت ${done} من ${total} حصص اليوم`,
+      pct,
+      ctaLabel: 'عرض التوقيت',
+      ctaNav: 'study',
+      ctaSub: 'timetable'
+    };
+  }
+
+  function buildProgressRingSvg(pct, label, colorClass = '') {
+    const r = 19;
+    const circ = 2 * Math.PI * r;
+    const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+    const dashOff = circ * (1 - clamped / 100);
+    return `<div class="plan-ring">
+      <svg viewBox="0 0 46 46" aria-hidden="true">
+        <circle class="plan-ring-bg" cx="23" cy="23" r="${r}"/>
+        <circle class="plan-ring-fg ${colorClass}" cx="23" cy="23" r="${r}"
+          stroke-dasharray="${circ.toFixed(1)}"
+          stroke-dashoffset="${circ.toFixed(1)}"
+          data-ring-target="${dashOff.toFixed(1)}"/>
+      </svg>
+      <span class="plan-ring-txt ltr num">${label}</span>
+    </div>`;
+  }
+
   function renderTopbarAvatar() {
     const btn = App.$('btnAccount');
     const photo = App.state.profile && App.state.profile.photoBase64;
@@ -52,12 +114,11 @@
   function animateSvgRings(container) {
     if (!container) return;
     const rings = container.querySelectorAll('[data-ring-target]');
-    if (!rings.length) return;
+    const bars = container.querySelectorAll('[data-bar-target]');
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        rings.forEach(el => {
-          el.style.strokeDashoffset = el.dataset.ringTarget;
-        });
+        rings.forEach(el => { el.style.strokeDashoffset = el.dataset.ringTarget; });
+        bars.forEach(el => { el.style.width = el.dataset.barTarget; });
       });
     });
   }
@@ -69,12 +130,13 @@
     const photo = App.state.profile && App.state.profile.photoBase64;
     const dateReadable = `${DAYS_AR[now.getDay()]} ${now.getDate()} ${MONTHS_AR[now.getMonth()]}`;
 
-    // 1. Airy Borderless Greeting Header with Student Photo + Quick Pills
+    // 1. Personal Greeting Header + Featured StudyZen Hero Banner
     const heroEl = $('homeHero');
     if (heroEl) {
       const avatarInner = isSafeImg(photo)
         ? `<img src="${photo}" alt="" />`
         : `<span>${escapeHtml(info.initial)}</span>`;
+      const focus = computeTodayProgress(now);
 
       heroEl.innerHTML = `
         <div class="home-header-row">
@@ -87,131 +149,150 @@
           </div>
           <span class="home-year-chip ltr">${escapeHtml(info.year)}</span>
         </div>
-        <div class="quick-pills-row">
-          <button type="button" class="quick-pill" data-nav="cards">
-            ${HOME_ICONS.card}<span>بطاقاتي</span>
-          </button>
-          <button type="button" class="quick-pill" data-action="open-gpa-calc">
-            ${HOME_ICONS.calc}<span>المحاكي</span>
-          </button>
-          <button type="button" class="quick-pill" data-nav="meals">
-            ${HOME_ICONS.meal}<span>الإطعام</span>
-          </button>
-          <button type="button" class="quick-pill" data-nav="study" data-study-sub="grades">
-            ${HOME_ICONS.grades}<span>النقاط</span>
-          </button>
+
+        <div class="hero-focus-card" data-nav="${focus.ctaNav}" data-study-sub="${focus.ctaSub}">
+          <div class="hero-focus-copy">
+            <div class="hero-focus-title">${escapeHtml(focus.title)}</div>
+            <div class="hero-focus-sub">${escapeHtml(focus.sub)}</div>
+            <div class="hero-focus-track">
+              <div class="hero-focus-fill" style="width:0%" data-bar-target="${focus.pct}%"></div>
+            </div>
+            <button type="button" class="hero-focus-cta" data-nav="${focus.ctaNav}" data-study-sub="${focus.ctaSub}">${escapeHtml(focus.ctaLabel)}</button>
+          </div>
+          <div class="hero-focus-art" aria-hidden="true">
+            <img src="assets/ui/hero-books.webp" alt="" width="118" height="72" />
+          </div>
         </div>
       `;
     }
 
-    // 2. Unified Agenda Card — Row 1: Next Class
+    // 2. Today's Plan Cards — Card 1: Next Class (with animated ring)
     const nextClass = App.getNextClassInfo();
     if (nextClass) {
       const countdown = formatClassCountdown(nextClass, now);
       const isLiveNow = countdown === 'جارية الآن' || countdown === 'الآن';
-      const meta = [nextClass.room || 'جدول الحصص', nextClass.type, countdown].filter(Boolean).join(' • ');
+      const startMin = App.parseMinutes(nextClass.start);
+      const curMin = now.getHours() * 60 + now.getMinutes();
+      let classPct = 25;
+      if (isLiveNow) classPct = 100;
+      else if (nextClass.dayOffset === 0 && startMin !== null) {
+        const diff = Math.max(0, startMin - curMin);
+        classPct = Math.max(15, Math.min(95, Math.round((1 - Math.min(diff, 180) / 180) * 100)));
+      }
       $('homeNextClass').innerHTML = `
-        <div class="agenda-ico agenda-ico-accent">${HOME_ICONS.book}</div>
-        <div class="agenda-content">
-          <div class="agenda-title">${escapeHtml(nextClass.title)}</div>
-          <div class="agenda-sub ${isLiveNow ? 'is-live-txt' : ''}">${escapeHtml(meta)}</div>
+        <div class="plan-ico plan-ico-violet">${HOME_ICONS.book}</div>
+        <div class="plan-body">
+          <div class="plan-title">${escapeHtml(nextClass.title)}</div>
+          <div class="plan-meta">
+            <span class="plan-meta-item ${isLiveNow ? 'is-live-txt' : ''}">${HOME_ICONS.clock}<span>${escapeHtml(countdown)}</span></span>
+            ${nextClass.room ? `<span class="plan-meta-item">${HOME_ICONS.pin}<span>${escapeHtml(nextClass.room)}</span></span>` : ''}
+          </div>
         </div>
-        <div class="agenda-time ltr num">${escapeHtml(nextClass.start)}</div>
+        ${buildProgressRingSvg(classPct, escapeHtml(nextClass.start), 'ring-violet')}
       `;
     } else {
       $('homeNextClass').innerHTML = `
-        <div class="agenda-ico agenda-ico-accent">${HOME_ICONS.book}</div>
-        <div class="agenda-content">
-          <div class="agenda-title">لا توجد حصص مسجلة</div>
-          <div class="agenda-sub">اضغط لإضافة حصصك اليومية</div>
+        <div class="plan-ico plan-ico-violet">${HOME_ICONS.book}</div>
+        <div class="plan-body">
+          <div class="plan-title">جدول الحصص</div>
+          <div class="plan-meta"><span class="plan-meta-item">اضغط لإضافة حصصك الأسبوعية</span></div>
         </div>
-        <span class="xs muted">إضافة</span>
+        ${buildProgressRingSvg(0, '0%', 'ring-violet')}
       `;
     }
 
-    // 2. Unified Agenda Card — Row 2: Next Saved Bus
+    // 2. Today's Plan Cards — Card 2: Next Saved Bus (with animated ring)
     const nextBus = App.getNextSavedBus();
     if (nextBus) {
       const diff = nextBus.dep.diffMin;
-      const pct = nextBus.dep.tomorrow ? 10 : Math.max(10, Math.min(100, Math.round((1 - Math.min(diff, 60) / 60) * 100)));
+      const pct = nextBus.dep.tomorrow ? 15 : Math.max(12, Math.min(100, Math.round((1 - Math.min(diff, 60) / 60) * 100)));
       const etaText = nextBus.dep.tomorrow
         ? 'أول رحلة غداً'
         : (diff === 0 ? 'الانطلاق الآن' : (diff < 60 ? `متبقي ${diff} د` : `بعد ${Math.floor(diff / 60)} سا ${diff % 60} د`));
       $('homeNextBus').innerHTML = `
-        <div class="agenda-ico agenda-ico-blue">${HOME_ICONS.bus}</div>
-        <div class="agenda-content">
-          <div class="agenda-title">${escapeHtml(nextBus.bus.name)}</div>
-          <div class="agenda-bus-meta">
+        <div class="plan-ico plan-ico-sky">${HOME_ICONS.bus}</div>
+        <div class="plan-body">
+          <div class="plan-title">${escapeHtml(nextBus.bus.name)}</div>
+          <div class="plan-meta">
             <span class="bus-code-txt">${escapeHtml(nextBus.bus.code || 'BUS')}</span>
-            <span class="agenda-sub">${escapeHtml(etaText)}</span>
-          </div>
-          <div class="bus-progress-track agenda-progress">
-            <div class="bus-progress-fill" style="width:${pct}%"></div>
+            <span class="plan-meta-item">${HOME_ICONS.clock}<span>${escapeHtml(etaText)}</span></span>
           </div>
         </div>
-        <div class="agenda-time agenda-time-blue ltr num">${escapeHtml(nextBus.dep.time)}</div>
+        ${buildProgressRingSvg(pct, escapeHtml(nextBus.dep.time), 'ring-sky')}
       `;
     } else {
       $('homeNextBus').innerHTML = `
-        <div class="agenda-ico agenda-ico-blue">${HOME_ICONS.bus}</div>
-        <div class="agenda-content">
-          <div class="agenda-title">الحافلة القادمة</div>
-          <div class="agenda-sub">احفظ خطك المفضل لمتابعة الأوقات</div>
+        <div class="plan-ico plan-ico-sky">${HOME_ICONS.bus}</div>
+        <div class="plan-body">
+          <div class="plan-title">النقل الجامعي</div>
+          <div class="plan-meta"><span class="plan-meta-item">احفظ خطك المفضل لمتابعة الأوقات</span></div>
         </div>
-        <span class="xs muted">تصفح</span>
+        ${buildProgressRingSvg(0, 'تصفح', 'ring-sky')}
       `;
     }
 
-    // 3. Compact 2-Column Summary Row (GPA + Meals)
-    const gpa = App.getLatestGpa();
-    const radius = 21;
-    const circ = 2 * Math.PI * radius;
-    const gpaPct = gpa ? Math.max(0, Math.min(1, gpa.val / 20)) : 0;
-    const gpaDashOff = circ * (1 - gpaPct);
+    // 3. Pastel Overview Stat Tiles (GPA with live projected fallback + Meals)
+    let gpa = App.getLatestGpa();
+    let isProjected = false;
+    if (!gpa && typeof App.computeStudyProjection === 'function') {
+      const proj = App.computeStudyProjection(App.state.study);
+      if (proj && proj.projectedAvg !== null && proj.completeCount > 0) {
+        gpa = { val: proj.projectedAvg, label: 'تقديري' };
+        isProjected = true;
+      } else if (proj && proj.ccOnlyAvg !== null && proj.ccCount > 0) {
+        gpa = { val: proj.ccOnlyAvg, label: 'معدل CC' };
+        isProjected = true;
+      }
+    }
 
+    const gpaPct = gpa ? Math.max(0, Math.min(100, Math.round((gpa.val / 20) * 100))) : 0;
     $('homeGpaCard').innerHTML = `
-      <div class="mini-ring">
-        <svg viewBox="0 0 52 52">
-          <circle class="mini-ring-bg" cx="26" cy="26" r="${radius}"/>
-          <circle class="mini-ring-fg" cx="26" cy="26" r="${radius}"
-            stroke-dasharray="${circ.toFixed(1)}"
-            stroke-dashoffset="${circ.toFixed(1)}"
-            data-ring-target="${gpaDashOff.toFixed(1)}"/>
-        </svg>
-        <span class="mini-ring-val num">${gpa ? gpa.val.toFixed(2) : '—'}</span>
+      <div class="pastel-top">
+        <span class="pastel-ico pastel-ico-violet">${HOME_ICONS.grades}</span>
+        <span class="pastel-pct ltr num">${gpa ? `${gpaPct}%` : '—'}</span>
       </div>
-      <div class="compact-metric-info">
-        <div class="compact-metric-title">${escapeHtml(gpa ? gpa.label : 'المعدل')}</div>
-        <div class="compact-metric-sub ${gpa ? (gpa.val >= 10 ? 'txt-accent' : 'txt-danger') : ''}">
-          ${!gpa ? 'غير منشور' : (gpa.val >= 10 ? 'ناجح' : 'استدراك')}
-        </div>
+      <div class="pastel-val ltr num">${gpa ? gpa.val.toFixed(2) : '—'}</div>
+      <div class="pastel-lbl">${escapeHtml(gpa ? (isProjected ? `المعدل (${gpa.label})` : gpa.label) : 'المعدل العام')}</div>
+      <div class="pastel-sub ${gpa ? (gpa.val >= 10 ? 'txt-ok' : 'txt-danger') : ''}">
+        ${!gpa ? 'بانتظار النقاط' : (gpa.val >= 10 ? 'في مسار النجاح' : 'يحتاج استدراك')}
       </div>
     `;
 
     const todayISO = formatDateISO(now);
     const upcoming = (App.state.reservations || []).filter(r => String(r.date_reserve || '').slice(0, 10) >= todayISO);
     const uniqueDays = Math.min(3, new Set(upcoming.map(r => String(r.date_reserve || '').slice(0, 10))).size);
-    const mealsPct = uniqueDays / 3;
-    const mealsDashOff = circ * (1 - mealsPct);
+    const mealsPct = Math.round((uniqueDays / 3) * 100);
 
     $('homeMealsStat').innerHTML = `
-      <div class="mini-ring">
-        <svg viewBox="0 0 52 52">
-          <circle class="mini-ring-bg" cx="26" cy="26" r="${radius}"/>
-          <circle class="mini-ring-fg mini-ring-amber" cx="26" cy="26" r="${radius}"
-            stroke-dasharray="${circ.toFixed(1)}"
-            stroke-dashoffset="${circ.toFixed(1)}"
-            data-ring-target="${mealsDashOff.toFixed(1)}"/>
-        </svg>
-        <span class="mini-ring-val num">${uniqueDays}/3</span>
+      <div class="pastel-top">
+        <span class="pastel-ico pastel-ico-mint">${HOME_ICONS.meal}</span>
+        <span class="pastel-pct ltr num">${mealsPct}%</span>
       </div>
-      <div class="compact-metric-info">
-        <div class="compact-metric-title">الإطعام</div>
-        <div class="compact-metric-sub ${App.state.autoMeals.enabled ? 'txt-accent' : ''}">
-          ${App.state.autoMeals.enabled ? 'تلقائي مفعّل' : 'حجز يدوي'}
-        </div>
+      <div class="pastel-val ltr num">${uniqueDays} / 3</div>
+      <div class="pastel-lbl">حجز الوجبات</div>
+      <div class="pastel-sub ${App.state.autoMeals.enabled ? 'txt-ok' : ''}">
+        ${App.state.autoMeals.enabled ? 'حجز تلقائي مفعّل' : 'حجز يدوي'}
       </div>
     `;
+
+    // 4. Tactile 4-shortcut Dock
+    const quickBar = $('homeQuickBar');
+    if (quickBar) {
+      quickBar.innerHTML = `
+        <button type="button" class="quick-pill" data-nav="cards">
+          ${HOME_ICONS.card}<span>بطاقاتي</span>
+        </button>
+        <button type="button" class="quick-pill" data-action="open-gpa-calc">
+          ${HOME_ICONS.calc}<span>المحاكي</span>
+        </button>
+        <button type="button" class="quick-pill" data-action="open-bourse-pdf">
+          ${HOME_ICONS.bourse}<span>المنحة</span>
+        </button>
+        <button type="button" class="quick-pill" data-nav="study" data-study-sub="grades">
+          ${HOME_ICONS.grades}<span>النقاط</span>
+        </button>
+      `;
+    }
 
     animateSvgRings($('view-home'));
   }

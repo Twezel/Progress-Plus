@@ -180,9 +180,13 @@
 
     if (!parsed) return base;
 
+    const migratedStyle = parsed.uiStyleVersion !== 'studyzen_v1';
     const merged = {
       ...base,
       ...parsed,
+      theme: migratedStyle ? 'light' : (parsed.theme || 'light'),
+      accent: migratedStyle ? 'violet' : (parsed.accent || 'violet'),
+      uiStyleVersion: 'studyzen_v1',
       session: session || null,
       study: { ...base.study, ...(parsed.study || {}) },
       yearArchiveCache: { ...(parsed.yearArchiveCache || {}) },
@@ -196,9 +200,11 @@
       }
     };
 
-    if (migratedFromLegacy) {
+    if (migratedFromLegacy || migratedStyle) {
       await persistState(merged);
-      try { localStorage.removeItem(LEGACY_KEY); } catch (_) {}
+      if (migratedFromLegacy) {
+        try { localStorage.removeItem(LEGACY_KEY); } catch (_) {}
+      }
     }
 
     return merged;

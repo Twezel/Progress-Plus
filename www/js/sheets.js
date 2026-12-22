@@ -42,9 +42,9 @@
       : `<span>${escapeHtml(info.initial)}</span>`;
 
     const accents = [
+      { id: 'violet', hex: '#6C5CE7' },
       { id: 'emerald', hex: '#10B981' },
       { id: 'sky', hex: '#0EA5E9' },
-      { id: 'violet', hex: '#8B5CF6' },
       { id: 'amber', hex: '#F59E0B' },
       { id: 'rose', hex: '#F43F5E' }
     ];
