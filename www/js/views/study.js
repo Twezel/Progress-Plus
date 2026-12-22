@@ -721,11 +721,11 @@
     ctx.direction = 'rtl';
     ctx.textAlign = 'right';
     ctx.fillStyle = '#10B981';
-    ctx.font = '800 32px Cairo, sans-serif';
+    ctx.font = '800 32px "SF Arabic", Cairo, sans-serif';
     ctx.fillText('جدول الحصص الأسبوعي', W - 76, 405);
 
     ctx.fillStyle = '#94A3B8';
-    ctx.font = '700 24px Cairo, sans-serif';
+    ctx.font = '700 24px "SF Arabic", Cairo, sans-serif';
     ctx.fillText(`${info.fullAr} • ${info.year}`, W - 76, 448);
 
     const activeDays = [0, 1, 2, 3, 4, 5, 6].filter(d => App.getAllClassesForDay(d).length > 0);
@@ -735,7 +735,7 @@
       drawRoundedRect(72, y, W - 144, 150, 28, '#131B2B');
       ctx.fillStyle = '#94A3B8';
       ctx.textAlign = 'center';
-      ctx.font = '700 32px Cairo, sans-serif';
+      ctx.font = '700 32px "SF Arabic", Cairo, sans-serif';
       ctx.fillText('لا توجد حصص مسجلة بعد', W / 2, y + 86);
     } else {
       for (const d of activeDays) {
@@ -747,7 +747,7 @@
         drawRoundedRect(W - 246, y + 20, 154, 42, 21, 'rgba(16, 185, 129, 0.16)');
         ctx.fillStyle = '#10B981';
         ctx.textAlign = 'center';
-        ctx.font = '900 24px Cairo, sans-serif';
+        ctx.font = '900 24px "SF Arabic", Cairo, sans-serif';
         ctx.fillText(DAYS_AR[d], W - 169, y + 49);
 
         let cy = y + 82;
@@ -756,16 +756,16 @@
           drawRoundedRect(104, cy + 14, 138, 46, 14, 'rgba(56, 189, 248, 0.15)');
           ctx.fillStyle = '#38BDF8';
           ctx.textAlign = 'center';
-          ctx.font = '900 24px Cairo, sans-serif';
+          ctx.font = '900 24px "SF Arabic", Cairo, sans-serif';
           ctx.fillText(String(c.start || ''), 173, cy + 45);
 
           ctx.textAlign = 'right';
           ctx.fillStyle = '#F1F5F9';
-          ctx.font = '900 26px Cairo, sans-serif';
+          ctx.font = '900 26px "SF Arabic", Cairo, sans-serif';
           ctx.fillText(String(c.title || '').slice(0, 34), W - 110, cy + 34);
 
           ctx.fillStyle = '#94A3B8';
-          ctx.font = '700 20px Cairo, sans-serif';
+          ctx.font = '700 20px "SF Arabic", Cairo, sans-serif';
           const meta = [c.type, c.room].filter(Boolean).join(' • ');
           if (meta) ctx.fillText(meta.slice(0, 38), W - 110, cy + 62);
 
@@ -777,7 +777,7 @@
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#475569';
-    ctx.font = '800 22px Cairo, sans-serif';
+    ctx.font = '800 22px "SF Arabic", Cairo, sans-serif';
     ctx.fillText('Progress Plus', W / 2, H - 48);
 
     const fileName = `progress-timetable-${formatDateISO(getAlgeriaToday())}.png`;

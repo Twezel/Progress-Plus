@@ -180,13 +180,13 @@
 
     if (!parsed) return base;
 
-    const migratedStyle = parsed.uiStyleVersion !== 'studyzen_v1';
+    const migratedStyle = parsed.uiStyleVersion !== 'studyzen_green_v2';
     const merged = {
       ...base,
       ...parsed,
-      theme: migratedStyle ? 'light' : (parsed.theme || 'light'),
-      accent: migratedStyle ? 'violet' : (parsed.accent || 'violet'),
-      uiStyleVersion: 'studyzen_v1',
+      theme: migratedStyle ? (parsed.theme || 'light') : (parsed.theme || 'light'),
+      accent: migratedStyle ? 'emerald' : (parsed.accent || 'emerald'),
+      uiStyleVersion: 'studyzen_green_v2',
       session: session || null,
       study: { ...base.study, ...(parsed.study || {}) },
       yearArchiveCache: { ...(parsed.yearArchiveCache || {}) },

@@ -17,7 +17,7 @@
     chevronLeft: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>'
   };
 
-  const APP_VERSION = '3.4.3-beta.13';
+  const APP_VERSION = '3.4.3-beta.14';
   const POLICY_VERSION = '2.6';
   const DAYS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const DAYS_SHORT = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
@@ -84,8 +84,8 @@
   function defaultState() {
     return {
       theme: 'light',
-      accent: 'violet',
-      uiStyleVersion: 'studyzen_v1',
+      accent: 'emerald',
+      uiStyleVersion: 'studyzen_green_v2',
       session: null,
       profile: null,
       study: {
@@ -140,6 +140,8 @@
     ttDay: getAlgeriaToday().getDay(),
     mealMode: 'manual',
     manualDays: [1],
+    manualCustomDepots: false,
+    autoCustomDepots: false,
     depotsLoading: false,
     depotsError: '',
     scheduledNotifCount: 0,
@@ -169,9 +171,9 @@
 
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', App.state.theme || 'light');
-    document.documentElement.setAttribute('data-accent', App.state.accent || 'violet');
+    document.documentElement.setAttribute('data-accent', App.state.accent || 'emerald');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', App.state.theme === 'dark' ? '#0E1122' : '#F4F2FF');
+    if (meta) meta.setAttribute('content', App.state.theme === 'dark' ? '#0B1514' : '#F2FBF7');
   }
 
   function openSheet(html) {

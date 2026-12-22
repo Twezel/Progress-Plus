@@ -15,7 +15,7 @@
     if (!rect || (!rect.width && !rect.height)) return;
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    const colors = ['#6C5CE7', '#38BDF8', '#22C55E', '#F59E0B', '#F43F5E', '#A78BFA'];
+    const colors = ['#10B981', '#34D399', '#38BDF8', '#F59E0B', '#6EE7B7', '#BAE6FD'];
     const wrap = document.createElement('div');
     wrap.className = 'sparkle-burst';
     wrap.style.left = `${cx}px`;
@@ -34,6 +34,36 @@
     setTimeout(() => { wrap.remove(); }, 580);
   }
   App.spawnSparkleBurst = spawnSparkleBurst;
+
+  function initSnowLayer() {
+    const layer = App.$('snowLayer');
+    if (!layer || layer.childElementCount > 0) return;
+    if (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const count = 22;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < count; i++) {
+      const flake = document.createElement('span');
+      const isCrystal = (i % 5 === 0);
+      flake.className = isCrystal ? 'snowflake is-crystal' : 'snowflake';
+      const size = isCrystal ? (10 + (i % 4) * 2) : (4 + (i % 5) * 1.4);
+      const leftPct = ((i * 37 + 11) % 96) + 2;
+      const durSec = 10 + (i % 7) * 2.1;
+      const delaySec = -((i * 1.9) % durSec);
+      const swayPx = (i % 2 === 0 ? 1 : -1) * (12 + (i % 4) * 7);
+      const opacity = isCrystal ? 0.52 : (0.45 + (i % 4) * 0.12);
+
+      flake.style.left = `${leftPct}%`;
+      flake.style.setProperty('--sz', `${size.toFixed(1)}px`);
+      flake.style.setProperty('--dur', `${durSec.toFixed(1)}s`);
+      flake.style.setProperty('--delay', `${delaySec.toFixed(1)}s`);
+      flake.style.setProperty('--sway', `${swayPx}px`);
+      flake.style.setProperty('--op', opacity.toFixed(2));
+      if (isCrystal) flake.textContent = '❄';
+      frag.appendChild(flake);
+    }
+    layer.appendChild(frag);
+  }
 
   function renderActiveView() {
     App.renderTopbarAvatar();
@@ -623,6 +653,60 @@
       return;
     }
 
+    if (action === 'toggle-manual-meal') {
+      const mId = Number(actEl.dataset.mealId);
+      const cur = ui.manualSelection[mId] || { enabled: false, depotId: App.getDefaultDepotId() };
+      const nextOn = !cur.enabled;
+      ui.manualSelection[mId] = { enabled: nextOn, depotId: cur.depotId || App.getDefaultDepotId() };
+      if (nextOn) spawnSparkleBurst(actEl);
+      App.renderMeals();
+      return;
+    }
+
+    if (action === 'toggle-manual-custom-depots') {
+      ui.manualCustomDepots = !ui.manualCustomDepots;
+      App.renderMeals();
+      return;
+    }
+
+    if (action === 'toggle-auto-meal') {
+      const mId = Number(actEl.dataset.mealId);
+      if (!state.autoMeals.plan[ui.autoEditDay]) state.autoMeals.plan[ui.autoEditDay] = {};
+      const cur = state.autoMeals.plan[ui.autoEditDay][mId] || { enabled: false, depotId: App.getDefaultDepotId() };
+      const nextOn = !cur.enabled;
+      state.autoMeals.plan[ui.autoEditDay][mId] = { enabled: nextOn, depotId: cur.depotId || App.getDefaultDepotId() };
+      if (nextOn) spawnSparkleBurst(actEl);
+      App.saveState();
+      syncNativeBackgroundConfig();
+      App.scheduleLocalReminders();
+      App.renderMeals();
+      return;
+    }
+
+    if (action === 'toggle-auto-custom-depots') {
+      ui.autoCustomDepots = !ui.autoCustomDepots;
+      App.renderMeals();
+      return;
+    }
+
+    if (action === 'set-auto-batch') {
+      state.autoMeals.batchDays = Math.min(3, Math.max(1, Number(actEl.dataset.val) || 3));
+      App.saveState();
+      syncNativeBackgroundConfig();
+      App.scheduleLocalReminders();
+      App.renderMeals();
+      return;
+    }
+
+    if (action === 'set-auto-thresh') {
+      state.autoMeals.renewThreshold = Math.min(2, Math.max(0, Number(actEl.dataset.val) || 0));
+      App.saveState();
+      syncNativeBackgroundConfig();
+      App.scheduleLocalReminders();
+      App.renderMeals();
+      return;
+    }
+
     if (action === 'book-manual') {
       if (!state.profile || (state.profile.wilaya == null && state.profile.residence == null)) {
         showToast('خدمة الإطعام غير متاحة لهذا الحساب', 'danger');
@@ -833,6 +917,24 @@
       App.renderMeals();
       return;
     }
+    if (t.id === 'manualAllDepot') {
+      const val = t.value;
+      App.MEALS.forEach(m => {
+        if (ui.manualSelection[m.id]) ui.manualSelection[m.id].depotId = val;
+      });
+      return;
+    }
+    if (t.id === 'autoAllDepot') {
+      const val = t.value;
+      if (!state.autoMeals.plan[ui.autoEditDay]) state.autoMeals.plan[ui.autoEditDay] = {};
+      App.MEALS.forEach(m => {
+        const cur = state.autoMeals.plan[ui.autoEditDay][m.id];
+        if (cur && cur.enabled) cur.depotId = val;
+      });
+      App.saveState();
+      syncNativeBackgroundConfig();
+      return;
+    }
     if (t.dataset.manualDepot) {
       const mId = Number(t.dataset.manualDepot);
       ui.manualSelection[mId] = { enabled: true, depotId: t.value };
@@ -954,6 +1056,7 @@
   async function init() {
     App.state = await global.WebetuStorage.loadPersistedState(App.defaultState);
     App.applyTheme();
+    initSnowLayer();
 
     if (App.state.session && App.state.session.token) {
       await consumeNativeBackgroundUpdates();
@@ -977,6 +1080,8 @@
     }
 
     document.addEventListener('visibilitychange', () => {
+      const snow = App.$('snowLayer');
+      if (snow) snow.classList.toggle('snow-paused', document.hidden);
       if (document.visibilityState === 'visible') {
         if (App.state.session) syncAllData({ silent: true, force: false });
         if (typeof App.checkForAppUpdates === 'function') App.checkForAppUpdates({ manual: false });

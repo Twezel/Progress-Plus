@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="light" data-accent="violet">
+<html lang="ar" dir="rtl" data-theme="light" data-accent="emerald">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#F4F2FF" />
+  <meta name="theme-color" content="#F2FBF7" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.mesrs.dz https://*.onou.dz https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'self';" />
   <title>Progress Plus</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236C5CE7' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 10v6M2 10l10-5 10 5-10 5z'/%3E%3Cpath d='M6 12v5c3 3 9 3 12 0v-5'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310B981' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 10v6M2 10l10-5 10 5-10 5z'/%3E%3Cpath d='M6 12v5c3 3 9 3 12 0v-5'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div id="snowLayer" class="snow-layer" aria-hidden="true"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Login View -->
@@ -97,8 +98,8 @@
       <section class="home-section">
         <div class="home-sec-label">نظرة سريعة</div>
         <div class="bento-2">
-          <div id="homeGpaCard" class="card card-tap pastel-stat pastel-lavender" data-nav="study" data-study-sub="grades"></div>
-          <div id="homeMealsStat" class="card card-tap pastel-stat pastel-mint" data-nav="meals"></div>
+          <div id="homeGpaCard" class="card card-tap pastel-stat pastel-mint" data-nav="study" data-study-sub="grades"></div>
+          <div id="homeMealsStat" class="card card-tap pastel-stat pastel-sky" data-nav="meals"></div>
         </div>
       </section>
 
@@ -247,71 +248,84 @@
 
     <!-- 4. Meals -->
     <main id="view-meals" class="view">
-      <div class="seg">
-        <button type="button" class="seg-btn active" data-meal-mode="manual">حجز يدوي</button>
-        <button type="button" class="seg-btn" data-meal-mode="auto">حجز تلقائي</button>
+      <div class="meals-top-bar">
+        <div class="seg" style="flex:1">
+          <button type="button" class="seg-btn active" data-meal-mode="manual">حجز يدوي</button>
+          <button type="button" class="seg-btn" data-meal-mode="auto">حجز تلقائي</button>
+        </div>
+        <button id="btnRefreshDepots" type="button" class="icon-btn" data-action="refresh-meals" aria-label="تحديث المطاعم" title="تحديث المطاعم">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
       </div>
 
-      <!-- Manual Meal Booking (Max 3 Consecutive Days) -->
-      <div id="meals-manual" class="card stack">
-        <div class="section-head" style="margin-bottom:2px">
-          <span class="xs muted">اختر الأيام (حتى 3 أيام متتالية)</span>
-          <button id="btnRefreshDepots" type="button" class="btn btn-soft btn-xs" data-action="refresh-meals">تحديث المطاعم</button>
+      <div id="depotsStatusBanner" class="hidden"></div>
+
+      <!-- Manual Meal Booking (Clean 3-Step Flow) -->
+      <div id="meals-manual" class="card meal-card stack">
+        <div class="meal-step">
+          <div class="meal-step-lbl">1. اختر الأيام</div>
+          <div id="manualDayPills" class="day-pills"></div>
         </div>
-        <div id="manualDayPills" class="day-pills"></div>
-        <div id="depotsStatusBanner" class="hidden"></div>
-        <div id="manualSlots" class="stack"></div>
+
+        <div class="meal-step">
+          <div class="meal-step-lbl">2. اختر الوجبات</div>
+          <div id="manualSlots"></div>
+        </div>
+
+        <div id="manualDepotBox" class="meal-step"></div>
+
         <button id="btnConfirmManualMeal" type="button" class="btn btn-primary" data-action="book-manual">تأكيد الحجز</button>
       </div>
 
-      <!-- Auto Weekly Meal Booking -->
-      <div id="meals-auto" class="card stack hidden">
-        <div class="row-item">
-          <span class="bold">تفعيل الحجز التلقائي</span>
-          <label class="switch">
-            <input id="autoMealToggle" type="checkbox" />
-            <span class="switch-track"></span>
-          </label>
-        </div>
-
-        <div id="autoScheduleInfo" class="row-item hidden" style="flex-direction:column;align-items:flex-start;gap:3px"></div>
-
-        <div class="bento-2">
-          <div class="field">
-            <label for="autoBatchDays">مدة الدفعة (الأقصى 3)</label>
-            <select id="autoBatchDays" class="select">
-              <option value="1">يوم واحد</option>
-              <option value="2">يومان متتاليان</option>
-              <option value="3">3 أيام متتالية</option>
-            </select>
+      <!-- Auto Weekly Meal Booking (Calm & Organized) -->
+      <div id="meals-auto" class="stack hidden" style="gap:12px">
+        <div class="card meal-card stack">
+          <div class="hero-row">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="bold" style="font-size:14.5px">الحجز التلقائي</span>
+              <span id="autoMealStatusTag" class="tag">متوقف</span>
+            </div>
+            <label class="switch">
+              <input id="autoMealToggle" type="checkbox" />
+              <span class="switch-track"></span>
+            </label>
           </div>
-          <div class="field">
-            <label for="autoRenewThreshold">التجديد التلقائي عند</label>
-            <select id="autoRenewThreshold" class="select">
-              <option value="0">اليوم الأخير (نفاد الحجوزات)</option>
-              <option value="1">بقاء يوم واحد</option>
-              <option value="2">بقاء يومين</option>
-            </select>
+          <div id="autoScheduleInfo" class="hidden"></div>
+          <div class="meal-auto-controls">
+            <div class="meal-auto-ctrl-row">
+              <span class="xs muted bold">مدة الدفعة</span>
+              <div id="autoBatchPills" class="auto-pill-group"></div>
+            </div>
+            <div class="meal-auto-ctrl-row">
+              <span class="xs muted bold">وقت التجديد</span>
+              <div id="autoThreshPills" class="auto-pill-group"></div>
+            </div>
           </div>
         </div>
 
-        <div id="autoWeekStrip" class="week-strip"></div>
-        <div id="autoDaySlots" class="stack"></div>
-
-        <div class="hero-row">
-          <button type="button" class="btn btn-soft btn-sm" style="flex:1" data-action="copy-day-work">نسخ لأحد–خميس</button>
-          <button type="button" class="btn btn-soft btn-sm" style="flex:1" data-action="copy-day-all">نسخ لكل الأيام</button>
+        <div class="card meal-card stack">
+          <div class="meal-step-row">
+            <span class="bold sm">البرنامج الأسبوعي</span>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="meal-link-btn" data-action="copy-day-work">نسخ لأحد–خميس</button>
+              <span class="xs muted">•</span>
+              <button type="button" class="meal-link-btn" data-action="copy-day-all">لكل الأسبوع</button>
+            </div>
+          </div>
+          <div id="autoWeekStrip" class="week-strip"></div>
+          <div id="autoDaySlots"></div>
+          <div id="autoDepotBox"></div>
+          <button id="btnRunAutoNow" type="button" class="btn btn-primary" data-action="run-auto-now">حجز الدفعة الآن</button>
         </div>
-        <button id="btnRunAutoNow" type="button" class="btn btn-primary" data-action="run-auto-now">حجز الدفعة الآن</button>
       </div>
 
       <!-- Upcoming Reservations -->
-      <div class="card">
+      <div class="card meal-card">
         <div class="section-head">
           <h3>حجوزاتي</h3>
-          <span id="reservationsCount" class="tag">0</span>
+          <span id="reservationsCount" class="tag tag-ok">0</span>
         </div>
-        <div id="reservationsList" class="stack"></div>
+        <div id="reservationsList" class="stack" style="gap:10px"></div>
       </div>
     </main>
 

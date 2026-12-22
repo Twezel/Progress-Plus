@@ -180,7 +180,7 @@
         classPct = Math.max(15, Math.min(95, Math.round((1 - Math.min(diff, 180) / 180) * 100)));
       }
       $('homeNextClass').innerHTML = `
-        <div class="plan-ico plan-ico-violet">${HOME_ICONS.book}</div>
+        <div class="plan-ico plan-ico-accent">${HOME_ICONS.book}</div>
         <div class="plan-body">
           <div class="plan-title">${escapeHtml(nextClass.title)}</div>
           <div class="plan-meta">
@@ -188,16 +188,16 @@
             ${nextClass.room ? `<span class="plan-meta-item">${HOME_ICONS.pin}<span>${escapeHtml(nextClass.room)}</span></span>` : ''}
           </div>
         </div>
-        ${buildProgressRingSvg(classPct, escapeHtml(nextClass.start), 'ring-violet')}
+        ${buildProgressRingSvg(classPct, escapeHtml(nextClass.start), 'ring-accent')}
       `;
     } else {
       $('homeNextClass').innerHTML = `
-        <div class="plan-ico plan-ico-violet">${HOME_ICONS.book}</div>
+        <div class="plan-ico plan-ico-accent">${HOME_ICONS.book}</div>
         <div class="plan-body">
           <div class="plan-title">جدول الحصص</div>
           <div class="plan-meta"><span class="plan-meta-item">اضغط لإضافة حصصك الأسبوعية</span></div>
         </div>
-        ${buildProgressRingSvg(0, '0%', 'ring-violet')}
+        ${buildProgressRingSvg(0, '0%', 'ring-accent')}
       `;
     }
 
@@ -248,7 +248,7 @@
     const gpaPct = gpa ? Math.max(0, Math.min(100, Math.round((gpa.val / 20) * 100))) : 0;
     $('homeGpaCard').innerHTML = `
       <div class="pastel-top">
-        <span class="pastel-ico pastel-ico-violet">${HOME_ICONS.grades}</span>
+        <span class="pastel-ico pastel-ico-mint">${HOME_ICONS.grades}</span>
         <span class="pastel-pct ltr num">${gpa ? `${gpaPct}%` : '—'}</span>
       </div>
       <div class="pastel-val ltr num">${gpa ? gpa.val.toFixed(2) : '—'}</div>
@@ -265,7 +265,7 @@
 
     $('homeMealsStat').innerHTML = `
       <div class="pastel-top">
-        <span class="pastel-ico pastel-ico-mint">${HOME_ICONS.meal}</span>
+        <span class="pastel-ico pastel-ico-sky">${HOME_ICONS.meal}</span>
         <span class="pastel-pct ltr num">${mealsPct}%</span>
       </div>
       <div class="pastel-val ltr num">${uniqueDays} / 3</div>
