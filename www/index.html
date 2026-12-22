@@ -15,6 +15,43 @@
 
   <!-- Login View -->
   <section id="loginView" class="login-shell hidden">
+    <div id="loginLangWrap" class="lang-globe-wrap">
+      <button id="btnLoginLang" type="button" class="lang-globe-btn" data-action="toggle-lang-menu" aria-label="تغيير اللغة" data-i18n-attr="aria-label" aria-haspopup="menu" aria-expanded="false">
+        <span class="lang-globe-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9.5"/>
+            <ellipse cx="12" cy="12" rx="4.2" ry="9.5"/>
+            <path d="M2.8 9.2h18.4"/>
+            <path d="M2.8 14.8h18.4"/>
+          </svg>
+        </span>
+        <span id="loginLangCode" class="lang-globe-code ltr">AR</span>
+      </button>
+      <div id="loginLangMenu" class="lang-popover hidden" role="menu" aria-label="Language">
+        <button type="button" class="lang-opt" role="menuitemradio" aria-checked="true" data-action="set-lang" data-val="ar">
+          <span class="lang-opt-badge">ع</span>
+          <span class="lang-opt-name">العربية</span>
+          <span class="lang-opt-check" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </button>
+        <button type="button" class="lang-opt" role="menuitemradio" aria-checked="false" data-action="set-lang" data-val="fr">
+          <span class="lang-opt-badge ltr">FR</span>
+          <span class="lang-opt-name">Français</span>
+          <span class="lang-opt-check" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </button>
+        <button type="button" class="lang-opt" role="menuitemradio" aria-checked="false" data-action="set-lang" data-val="en">
+          <span class="lang-opt-badge ltr">EN</span>
+          <span class="lang-opt-name">English</span>
+          <span class="lang-opt-check" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </button>
+      </div>
+    </div>
+
     <div class="login-brand">
       <div class="login-top-badge">
         <span class="login-mark" aria-hidden="true">
@@ -24,11 +61,6 @@
           </svg>
         </span>
         <span class="login-brand-name">Progress Plus</span>
-      </div>
-      <div class="lang-switch" role="group" aria-label="Language">
-        <button type="button" class="lang-chip" data-action="set-lang" data-val="ar">العربية</button>
-        <button type="button" class="lang-chip" data-action="set-lang" data-val="fr">Français</button>
-        <button type="button" class="lang-chip" data-action="set-lang" data-val="en">English</button>
       </div>
       <div class="login-mascot-stage">
         <div class="login-mascot-glow" aria-hidden="true"></div>

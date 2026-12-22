@@ -67,10 +67,24 @@
 
   const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
 
+  function closeLoginLangMenu() {
+    const menu = App.$('loginLangMenu');
+    const btn = App.$('btnLoginLang');
+    if (menu) menu.classList.add('hidden');
+    if (btn) {
+      btn.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  }
+
   function syncLangChips() {
     const cur = global.I18n ? global.I18n.getLang() : 'ar';
-    document.querySelectorAll('.lang-chip[data-action="set-lang"]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.val === cur);
+    const codeEl = App.$('loginLangCode');
+    if (codeEl) codeEl.textContent = cur.toUpperCase();
+    document.querySelectorAll('.lang-opt[data-action="set-lang"]').forEach((btn) => {
+      const isCur = btn.dataset.val === cur;
+      btn.classList.toggle('active', isCur);
+      btn.setAttribute('aria-checked', isCur ? 'true' : 'false');
     });
   }
 
@@ -429,6 +443,10 @@
       return;
     }
 
+    if (!e.target.closest('#loginLangWrap')) {
+      closeLoginLangMenu();
+    }
+
     const actEl = e.target.closest('[data-action]');
     if (!actEl) return;
     const action = actEl.dataset.action;
@@ -468,12 +486,27 @@
     if (action === 'close-sheet') { App.closeSheet(); return; }
     if (action === 'save-lockscreen-img') { await App.saveLockscreenImage(); return; }
 
+    if (action === 'toggle-lang-menu') {
+      const menu = $('loginLangMenu');
+      const btn = $('btnLoginLang');
+      if (menu && btn) {
+        const willOpen = menu.classList.contains('hidden');
+        menu.classList.toggle('hidden', !willOpen);
+        btn.classList.toggle('is-open', willOpen);
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      }
+      return;
+    }
+
     if (action === 'set-lang') {
       const nextLang = actEl.dataset.val;
+      const fromLoginGlobe = Boolean(actEl.closest('#loginLangWrap'));
+      closeLoginLangMenu();
       if (global.I18n && global.I18n.setLang(nextLang)) {
         state.lang = nextLang;
         App.saveState();
         applyLanguageUi();
+        if (fromLoginGlobe) spawnSparkleBurst($('btnLoginLang'));
         if (state.session && state.session.token) {
           syncNativeBackgroundConfig();
           App.scheduleLocalReminders();
@@ -1123,6 +1156,7 @@
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !App.ui.forceUpdateActive) {
+      closeLoginLangMenu();
       const tgOv = App.$('telegramOverlay');
       if (tgOv && !tgOv.classList.contains('hidden')) {
         App.state.telegramSnoozeUntil = Date.now() + (App.TELEGRAM_SNOOZE_MS || 3 * 24 * 60 * 60 * 1000);

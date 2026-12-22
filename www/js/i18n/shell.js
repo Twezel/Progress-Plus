@@ -289,6 +289,7 @@
     'شكراً لانضمامك إلى قناة Progress Plus': {
       fr: 'Merci d’avoir rejoint Progress Plus !',
       en: 'Thanks for joining Progress Plus!'
-    }
+    },
+    'تغيير اللغة': { fr: 'Changer de langue', en: 'Change language' }
   });
 })(typeof window !== 'undefined' ? window : globalThis);
