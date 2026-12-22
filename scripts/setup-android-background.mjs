@@ -863,7 +863,7 @@ public class BackgroundSyncPlugin extends Plugin {
 
 fs.writeFileSync(path.join(javaPkgDir, 'BackgroundSyncPlugin.java'), pluginJava, 'utf8');
 
-// 4. Write ReminderAlarmReceiver.java (fires heads-up notifications with live countdown & zero Alarm permissions)
+// 4. Write ReminderAlarmReceiver.java (exact heads-up notifications on progress_alerts_v2, zero status-bar alarm icon)
 const alarmReceiverJava = `package dz.webetu.plus;
 
 import android.app.Notification;
@@ -889,60 +889,29 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     public static final String EXTRA_ID = "rem_id";
     public static final String EXTRA_TITLE = "rem_title";
     public static final String EXTRA_BODY = "rem_body";
-    public static final String EXTRA_KIND = "rem_kind";
-    public static final String EXTRA_SUBJECT = "rem_subject";
-    public static final String EXTRA_EVENT_MS = "rem_event_ms";
 
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent == null) return;
         String title = intent.getStringExtra(EXTRA_TITLE);
         String body = intent.getStringExtra(EXTRA_BODY);
-        String kind = intent.getStringExtra(EXTRA_KIND);
-        String subject = intent.getStringExtra(EXTRA_SUBJECT);
-        long eventMs = intent.getLongExtra(EXTRA_EVENT_MS, 0L);
         int id = intent.getIntExtra(EXTRA_ID, (int) (45000 + (System.currentTimeMillis() % 10000)));
         if (title == null || title.trim().isEmpty()) return;
-
-        long now = System.currentTimeMillis();
-        // Skip stale reminders if the event already started more than 10 minutes ago (e.g. phone was off)
-        if (eventMs > 0L && now > eventMs + 10L * 60L * 1000L) {
-            return;
-        }
-
-        String finalTitle = buildLiveTitle(title, kind, subject, eventMs, now);
 
         PowerManager.WakeLock wl = null;
         try {
             PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
             if (pm != null) {
                 wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ProgressPlus:ReminderWake");
-                wl.acquire(3500L);
+                wl.acquire(4000L);
             }
-            postNotification(context, id, finalTitle, body != null ? body : "");
+            postNotification(context, id, title, body != null ? body : "");
         } catch (Exception ignored) {
         } finally {
             try {
                 if (wl != null && wl.isHeld()) wl.release();
             } catch (Exception ignored) {}
         }
-    }
-
-    private static String buildLiveTitle(String fallbackTitle, String kind, String subject, long eventMs, long now) {
-        if (eventMs <= 0L || kind == null || subject == null || subject.trim().isEmpty()) {
-            return fallbackTitle;
-        }
-        long diffMin = Math.round((eventMs - now) / 60000.0);
-        if ("class".equals(kind)) {
-            if (diffMin <= 1) return "بدأت الحصة الآن: " + subject;
-            if (diffMin >= 55 && diffMin <= 65) return "حصة بعد ساعة: " + subject;
-            return "حصة بعد " + diffMin + " دقيقة: " + subject;
-        }
-        if ("bus".equals(kind)) {
-            if (diffMin <= 1) return "انطلاق الحافلة " + subject + " الآن";
-            return "الحافلة " + subject + " بعد " + diffMin + " دقائق";
-        }
-        return fallbackTitle;
     }
 
     public static void postNotification(Context ctx, int id, String title, String body) {
@@ -958,7 +927,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             NotificationChannel existing = nm.getNotificationChannel(CHANNEL_ID);
             if (existing == null) {
                 NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "تنبيهات الحصص والمواعيد", NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription("تنبيهات الحصص، الحافلات، الامتحانات، والنقاط");
+                ch.setDescription("تنبيهات دقيقة للحصص، الحافلات، الامتحانات، والنقاط");
                 ch.enableLights(true);
                 ch.setLightColor(Color.parseColor("#10B981"));
                 ch.enableVibration(true);
@@ -1006,7 +975,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
 fs.writeFileSync(path.join(javaPkgDir, 'ReminderAlarmReceiver.java'), alarmReceiverJava, 'utf8');
 
-// 5. Write ReminderScheduler.java (zero Alarm permissions, zero alarm icon, 2.5-min early compensation)
+// 5. Write ReminderScheduler.java (exact setExactAndAllowWhileIdle — NO setAlarmClock so NO status-bar alarm icon)
 const schedulerJava = `package dz.webetu.plus;
 
 import android.app.AlarmManager;
@@ -1022,11 +991,14 @@ import org.json.JSONObject;
 public class ReminderScheduler {
     private static final String PREFS_NAME = "progress_plus_reminders";
     private static final String KEY_ITEMS = "items_json";
-    // Schedule 2.5 minutes early to compensate for Android Doze inexact batching without needing Alarm permission
-    private static final long EARLY_COMPENSATION_MS = 150L * 1000L;
 
     public static boolean canScheduleExact(Context ctx) {
-        return false; // Intentionally does not request Alarm permission or AlarmClock icon
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return am.canScheduleExactAlarms();
+        }
+        return true;
     }
 
     public static synchronized int replaceAll(Context ctx, String remindersJson) {
@@ -1043,22 +1015,10 @@ public class ReminderScheduler {
                 if (item == null) continue;
                 int id = item.optInt("id", 0);
                 long triggerAtMs = item.optLong("triggerAtMs", 0L);
-                long eventStartMs = item.optLong("eventStartMs", 0L);
                 String title = item.optString("title", "").trim();
                 String body = item.optString("body", "").trim();
-                String kind = item.optString("kind", "");
-                String subject = item.optString("subject", "");
                 if (id <= 0 || title.isEmpty() || triggerAtMs <= now + 3000L) continue;
-
-                // Apply 2.5-minute early compensation when there is enough time ahead
-                long adjustedTriggerMs = triggerAtMs;
-                if (triggerAtMs - now > EARLY_COMPENSATION_MS + 10000L) {
-                    adjustedTriggerMs = triggerAtMs - EARLY_COMPENSATION_MS;
-                } else if (triggerAtMs - now > 30000L) {
-                    adjustedTriggerMs = Math.max(now + 10000L, triggerAtMs - 60000L);
-                }
-
-                if (scheduleSingle(ctx, id, adjustedTriggerMs, title, body, kind, subject, eventStartMs)) {
+                if (scheduleSingle(ctx, id, triggerAtMs, title, body)) {
                     kept.put(item);
                     scheduled++;
                 }
@@ -1086,7 +1046,7 @@ public class ReminderScheduler {
                     if (item == null) continue;
                     int id = item.optInt("id", 0);
                     if (id <= 0) continue;
-                    PendingIntent pi = buildAlarmIntent(ctx, id, "", "", "", "", 0L, PendingIntent.FLAG_NO_CREATE);
+                    PendingIntent pi = buildAlarmIntent(ctx, id, "", "", PendingIntent.FLAG_NO_CREATE);
                     if (pi != null) {
                         am.cancel(pi);
                         pi.cancel();
@@ -1111,43 +1071,36 @@ public class ReminderScheduler {
         return count;
     }
 
-    private static PendingIntent buildAlarmIntent(
-        Context ctx,
-        int id,
-        String title,
-        String body,
-        String kind,
-        String subject,
-        long eventStartMs,
-        int extraFlags
-    ) {
+    private static PendingIntent buildAlarmIntent(Context ctx, int id, String title, String body, int extraFlags) {
         Intent intent = new Intent(ctx, ReminderAlarmReceiver.class);
         intent.putExtra(ReminderAlarmReceiver.EXTRA_ID, id);
         intent.putExtra(ReminderAlarmReceiver.EXTRA_TITLE, title);
         intent.putExtra(ReminderAlarmReceiver.EXTRA_BODY, body);
-        intent.putExtra(ReminderAlarmReceiver.EXTRA_KIND, kind);
-        intent.putExtra(ReminderAlarmReceiver.EXTRA_SUBJECT, subject);
-        intent.putExtra(ReminderAlarmReceiver.EXTRA_EVENT_MS, eventStartMs);
         int flags = extraFlags | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
         return PendingIntent.getBroadcast(ctx, id, intent, flags);
     }
 
-    private static boolean scheduleSingle(
-        Context ctx,
-        int id,
-        long triggerAtMs,
-        String title,
-        String body,
-        String kind,
-        String subject,
-        long eventStartMs
-    ) {
+    private static boolean scheduleSingle(Context ctx, int id, long triggerAtMs, String title, String body) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return false;
-        PendingIntent pi = buildAlarmIntent(ctx, id, title, body, kind, subject, eventStartMs, PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent pi = buildAlarmIntent(ctx, id, title, body, PendingIntent.FLAG_UPDATE_CURRENT);
         if (pi == null) return false;
 
-        // Uses setAndAllowWhileIdle: ZERO Alarm permission required, ZERO status-bar alarm icon, wakes from Doze
+        // Exact alarm WITHOUT setAlarmClock -> NO alarm clock icon next to the battery!
+        try {
+            if (canScheduleExact(ctx)) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
+                } else {
+                    am.setExact(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
+                }
+                return true;
+            }
+        } catch (SecurityException ignored) {
+        } catch (Exception ignored) {
+        }
+
+        // Fallback if exact alarms are restricted on an OEM ROM
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);

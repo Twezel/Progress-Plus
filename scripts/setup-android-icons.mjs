@@ -52,24 +52,14 @@ if (fs.existsSync(manifestPath)) {
     'android.permission.POST_NOTIFICATIONS',
     'android.permission.VIBRATE',
     'android.permission.RECEIVE_BOOT_COMPLETED',
-    'android.permission.WAKE_LOCK'
+    'android.permission.WAKE_LOCK',
+    'android.permission.SCHEDULE_EXACT_ALARM',
+    'android.permission.USE_EXACT_ALARM'
   ];
-
-  // Ensure xmlns:tools is present so we can strip any library-merged exact-alarm permissions
-  if (!manifest.includes('xmlns:tools=')) {
-    manifest = manifest.replace(/<manifest(\s)/, '<manifest xmlns:tools="http://schemas.android.com/tools"$1');
-  }
-
-  // Strip any previously added SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM lines
-  manifest = manifest.replace(/\s*<uses-permission[^>]*android\.permission\.(SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM)[^>]*\/>/g, '');
 
   const missingTags = requiredPerms
     .filter(p => !manifest.includes(p))
     .map(p => `    <uses-permission android:name="${p}" />`);
-
-  // Explicitly block Capacitor LocalNotifications AAR from re-adding Alarm permissions
-  missingTags.push('    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />');
-  missingTags.push('    <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />');
 
   if (missingTags.length) {
     manifest = manifest.replace('<application', `${missingTags.join('\n')}\n\n    <application`);
