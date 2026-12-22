@@ -73,7 +73,7 @@ public class BackgroundSyncWorker extends Worker {
     public static final String PREFS_NAME = "progress_plus_bg_sync";
     public static final String WORK_NAME = "progress_plus_bg_sync_work";
     public static final String WORK_SPEC_VERSION = "60m_gentle_v2";
-    private static final String CHANNEL_ID = "webetu_alerts";
+    private static final String CHANNEL_ID = "progress_alerts_v2";
     private static final String WEBETU_INFOS = "https://api-webetu.mesrs.dz/api/infos";
     private static final String DEFAULT_ONOU_BASE = "https://gs-api.onou.dz/api";
     private static final String HMAC_SECRET = "pUzHUW2WX54uCzhO8JC2eQ6g1Ol21upw";
@@ -875,6 +875,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
 
@@ -882,7 +885,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 
 public class ReminderAlarmReceiver extends BroadcastReceiver {
-    public static final String CHANNEL_ID = "webetu_alerts";
+    public static final String CHANNEL_ID = "progress_alerts_v2";
     public static final String EXTRA_ID = "rem_id";
     public static final String EXTRA_TITLE = "rem_title";
     public static final String EXTRA_BODY = "rem_body";
@@ -900,9 +903,11 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
             if (pm != null) {
                 wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ProgressPlus:ReminderWake");
-                wl.acquire(3000L);
+                wl.acquire(4000L);
             }
             postNotification(context, id, title, body != null ? body : "");
+            // Immediately promote the next upcoming reminder(s) to AlarmManager.setAlarmClock
+            ReminderScheduler.rescheduleAll(context.getApplicationContext());
         } catch (Exception ignored) {
         } finally {
             try {
@@ -923,12 +928,21 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel existing = nm.getNotificationChannel(CHANNEL_ID);
             if (existing == null) {
-                NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "تنبيهات Progress Plus", NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription("تنبيهات الحصص، الحافلات، الامتحانات، النقاط، والحجز التلقائي");
+                NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "تنبيهات الحصص والمواعيد", NotificationManager.IMPORTANCE_HIGH);
+                ch.setDescription("تنبيهات دقيقة للحصص، الحافلات، الامتحانات، والنقاط");
                 ch.enableLights(true);
                 ch.setLightColor(Color.parseColor("#10B981"));
                 ch.enableVibration(true);
+                ch.setVibrationPattern(new long[]{0L, 280L, 140L, 280L});
                 ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                if (soundUri != null) {
+                    AudioAttributes attrs = new AudioAttributes.Builder()
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                        .build();
+                    ch.setSound(soundUri, attrs);
+                }
                 nm.createNotificationChannel(ch);
             }
         }
@@ -949,7 +963,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
             .setWhen(System.currentTimeMillis())
@@ -963,7 +977,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
 fs.writeFileSync(path.join(javaPkgDir, 'ReminderAlarmReceiver.java'), alarmReceiverJava, 'utf8');
 
-// 5. Write ReminderScheduler.java (exact AlarmManager scheduling + SharedPreferences persistence)
+// 5. Write ReminderScheduler.java (Doze-exempt setAlarmClock for upcoming reminders + exact fallback)
 const schedulerJava = `package dz.webetu.plus;
 
 import android.app.AlarmManager;
@@ -976,9 +990,16 @@ import android.os.Build;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+
 public class ReminderScheduler {
     private static final String PREFS_NAME = "progress_plus_reminders";
     private static final String KEY_ITEMS = "items_json";
+    private static final long ALARM_CLOCK_HORIZON_MS = 24L * 60L * 60L * 1000L; // 24h
+    private static final int MAX_ALARM_CLOCK_COUNT = 6;
 
     public static boolean canScheduleExact(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -992,9 +1013,8 @@ public class ReminderScheduler {
     public static synchronized int replaceAll(Context ctx, String remindersJson) {
         cancelAll(ctx);
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        JSONArray kept = new JSONArray();
         long now = System.currentTimeMillis();
-        int scheduled = 0;
+        List<JSONObject> validItems = new ArrayList<>();
 
         try {
             JSONArray input = new JSONArray(remindersJson != null && !remindersJson.isEmpty() ? remindersJson : "[]");
@@ -1004,14 +1024,37 @@ public class ReminderScheduler {
                 int id = item.optInt("id", 0);
                 long triggerAtMs = item.optLong("triggerAtMs", 0L);
                 String title = item.optString("title", "").trim();
-                String body = item.optString("body", "").trim();
                 if (id <= 0 || title.isEmpty() || triggerAtMs <= now + 3000L) continue;
-                if (scheduleSingle(ctx, id, triggerAtMs, title, body)) {
-                    kept.put(item);
-                    scheduled++;
-                }
+                validItems.add(item);
             }
         } catch (Exception ignored) {}
+
+        // Sort chronologically so the soonest upcoming reminders are always armed via setAlarmClock
+        Collections.sort(validItems, new Comparator<JSONObject>() {
+            @Override
+            public int compare(JSONObject a, JSONObject b) {
+                return Long.compare(a.optLong("triggerAtMs", 0L), b.optLong("triggerAtMs", 0L));
+            }
+        });
+
+        JSONArray kept = new JSONArray();
+        int scheduled = 0;
+        int alarmClockUsed = 0;
+
+        for (JSONObject item : validItems) {
+            int id = item.optInt("id", 0);
+            long triggerAtMs = item.optLong("triggerAtMs", 0L);
+            String title = item.optString("title", "").trim();
+            String body = item.optString("body", "").trim();
+            boolean useAlarmClock = (alarmClockUsed < MAX_ALARM_CLOCK_COUNT)
+                && (alarmClockUsed == 0 || (triggerAtMs - now) <= ALARM_CLOCK_HORIZON_MS);
+
+            if (scheduleSingle(ctx, id, triggerAtMs, title, body, useAlarmClock)) {
+                if (useAlarmClock) alarmClockUsed++;
+                kept.put(item);
+                scheduled++;
+            }
+        }
 
         prefs.edit().putString(KEY_ITEMS, kept.toString()).apply();
         return scheduled;
@@ -1068,12 +1111,31 @@ public class ReminderScheduler {
         return PendingIntent.getBroadcast(ctx, id, intent, flags);
     }
 
-    private static boolean scheduleSingle(Context ctx, int id, long triggerAtMs, String title, String body) {
+    private static PendingIntent buildShowIntent(Context ctx, int id) {
+        Intent show = new Intent(ctx, MainActivity.class);
+        show.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+        return PendingIntent.getActivity(ctx, id + 100000, show, flags);
+    }
+
+    private static boolean scheduleSingle(Context ctx, int id, long triggerAtMs, String title, String body, boolean useAlarmClock) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return false;
         PendingIntent pi = buildAlarmIntent(ctx, id, title, body, PendingIntent.FLAG_UPDATE_CURRENT);
         if (pi == null) return false;
 
+        // 1. Primary for soonest upcoming reminders: setAlarmClock (exempt from Doze & Xiaomi/Samsung deferral)
+        if (useAlarmClock && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && canScheduleExact(ctx)) {
+            try {
+                AlarmManager.AlarmClockInfo info = new AlarmManager.AlarmClockInfo(triggerAtMs, buildShowIntent(ctx, id));
+                am.setAlarmClock(info, pi);
+                return true;
+            } catch (SecurityException ignored) {
+            } catch (Exception ignored) {
+            }
+        }
+
+        // 2. Exact alarm fallback (for reminders further out or if AlarmClock unavailable)
         try {
             if (canScheduleExact(ctx)) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -1087,7 +1149,7 @@ public class ReminderScheduler {
         } catch (Exception ignored) {
         }
 
-        // Fallback if exact alarms are restricted by an OEM ROM
+        // 3. Last-resort fallback if exact alarms are restricted by an OEM ROM
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);

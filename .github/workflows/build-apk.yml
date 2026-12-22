@@ -135,7 +135,11 @@ jobs:
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             gh release upload "$TAG_NAME" dist/Progress-Plus.apk --clobber
           else
-            gh release create "$TAG_NAME" dist/Progress-Plus.apk \
+            PRE_FLAG=""
+            if [[ "$TAG_NAME" == *-* ]]; then
+              PRE_FLAG="--prerelease"
+            fi
+            gh release create "$TAG_NAME" dist/Progress-Plus.apk $PRE_FLAG \
               --title "Progress Plus $TAG_NAME" \
               --notes "إصدار Progress Plus $TAG_NAME — نسخة Release موقّعة تلقائياً وجاهزة للتثبيت. تطبيق مستقل (طرف ثالث) غير تابع للوزارة."
           fi

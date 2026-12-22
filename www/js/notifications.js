@@ -2,7 +2,7 @@
   'use strict';
 
   const App = global.WebetuApp;
-  const NOTIF_CHANNEL_ID = 'webetu_alerts';
+  const NOTIF_CHANNEL_ID = 'progress_alerts_v2';
   let notifChannelReady = false;
   let scheduleChain = Promise.resolve(0);
 
