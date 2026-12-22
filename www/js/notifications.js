@@ -571,7 +571,39 @@
     }
   }
 
-  function detectNewGrades(newStudy) {
+  function buildHebergementSig(profile) {
+    if (!profile) return null;
+    const list = Array.isArray(profile.hebergements) ? profile.hebergements : [];
+    const cur = [...list].reverse().find(x => x && x.idResidance != null)
+      || list[list.length - 1]
+      || profile.hebergement
+      || null;
+    if (!cur && !list.length) return '0|||||';
+    const c = cur || {};
+    return [
+      list.length,
+      c.idResidance ?? '',
+      c.decisionAr ?? c.decision ?? c.accepte ?? '',
+      c.situationAr ?? c.etatAr ?? c.etat ?? c.statut ?? '',
+      c.pavillon ?? c.bloc ?? '',
+      c.chambre ?? c.numeroChambre ?? ''
+    ].map(v => String(v ?? '').trim()).join('|');
+  }
+
+  function buildTransportSig(profile) {
+    if (!profile) return null;
+    const t = profile.transport;
+    if (!t || typeof t !== 'object') return 'none';
+    return [
+      t.id ?? '',
+      t.decisionAr ?? t.decision ?? t.accepte ?? '',
+      t.etatAr ?? t.etat ?? t.statut ?? '',
+      t.valide ?? '',
+      t.paye ?? ''
+    ].map(v => String(v ?? '').trim()).join('|');
+  }
+
+  function detectNewGrades(newStudy, profile = null) {
     const prev = App.state.gradeFingerprints || {};
     const hadPrev = Object.keys(prev).length > 0;
     const nextMap = {};
@@ -626,7 +658,7 @@
 
     const prevCh = App.state.changeFingerprints || {};
     const hadPrevCh = Object.keys(prevCh).length > 0;
-    const nextCh = {};
+    const nextCh = { ...prevCh };
 
     const bilanChanges = [];
     (newStudy.bilans || []).forEach(b => {
@@ -674,15 +706,21 @@
       pushNotif('تحديث جدول الحصص', 'طرأ تغيير على توقيت الحصص الرسمي وتم تحديث التذكيرات');
     }
 
-    const absSig = String((newStudy.absences || []).length);
+    const absArr = newStudy.absences || [];
+    const absSig = String(absArr.length);
     nextCh['absCount'] = absSig;
-    if (hadPrevCh && Number(absSig) > Number(prevCh['absCount'] || 0)) {
-      pushNotif('تسجيل غياب إداري جديد', `إجمالي الغيابات المسجلة: ${absSig}`);
+    if (hadPrevCh && prevCh['absCount'] !== undefined && Number(absSig) > Number(prevCh['absCount'] || 0)) {
+      const latestAbs = absArr[absArr.length - 1];
+      const modName = latestAbs && (latestAbs.mcLibelleAr || latestAbs.matiere || '');
+      pushNotif('تسجيل غياب إداري جديد', modName ? `${modName} (الإجمالي: ${absSig})` : `إجمالي الغيابات المسجلة: ${absSig}`);
     }
-    const excSig = String((newStudy.exclusions || []).length);
+    const excArr = newStudy.exclusions || [];
+    const excSig = String(excArr.length);
     nextCh['excCount'] = excSig;
-    if (hadPrevCh && Number(excSig) > Number(prevCh['excCount'] || 0)) {
-      pushNotif('تنبيه إقصاء إداري', `تم تسجيل حالة إقصاء جديدة (${excSig})`);
+    if (hadPrevCh && prevCh['excCount'] !== undefined && Number(excSig) > Number(prevCh['excCount'] || 0)) {
+      const latestExc = excArr[excArr.length - 1];
+      const modName = latestExc && (latestExc.mcLibelleAr || latestExc.matiere || '');
+      pushNotif('تنبيه إقصاء إداري', modName ? `تم تسجيل إقصاء في: ${modName}` : `تم تسجيل حالة إقصاء جديدة (${excSig})`);
     }
 
     const debtSig = String((newStudy.debts || []).length);
@@ -691,10 +729,32 @@
       pushNotif('تحديث الديون الأكاديمية', `عدد المقاييس: ${debtSig}`);
     }
     if (newStudy.quitus) {
-      const qSig = JSON.stringify(['sit_dep', 'sit_bf', 'sit_bc', 'sit_ru', 'sit_brs'].map(k => newStudy.quitus[k]));
+      const qSig = JSON.stringify(['sit_dep', 'sit_bf', 'sit_bc', 'sit_ru', 'sit_brs'].map(k => newStudy.quitus[k] ?? null));
       nextCh['quitus'] = qSig;
       if (hadPrevCh && prevCh['quitus'] !== undefined && prevCh['quitus'] !== qSig) {
         pushNotif('تحديث تبرئة الذمة (Quitus)', 'تم تغيير حالة إحدى مصالح تبرئة الذمة');
+      }
+    }
+
+    const prof = profile || App.state.profile || null;
+    if (prof) {
+      const hebSig = buildHebergementSig(prof);
+      if (hebSig !== null) {
+        nextCh['hebSig'] = hebSig;
+        if (hadPrevCh && prevCh['hebSig'] !== undefined && prevCh['hebSig'] !== hebSig) {
+          const curH = prof.hebergement || (Array.isArray(prof.hebergements) && prof.hebergements[prof.hebergements.length - 1]) || {};
+          const dec = curH.decisionAr || curH.situationAr || curH.etatAr || curH.decision || '';
+          pushNotif('تحديث طلب الإيواء الجامعي', dec ? `الحالة الجديدة: ${dec}` : 'طرأ تحديث على وضعية الإيواء والإقامة الجامعية');
+        }
+      }
+      const transSig = buildTransportSig(prof);
+      if (transSig !== null) {
+        nextCh['transSig'] = transSig;
+        if (hadPrevCh && prevCh['transSig'] !== undefined && prevCh['transSig'] !== transSig) {
+          const tr = prof.transport || {};
+          const dec = tr.decisionAr || tr.etatAr || tr.decision || tr.etat || '';
+          pushNotif('تحديث طلب النقل الجامعي', dec ? `الحالة الجديدة: ${dec}` : 'طرأ تحديث على وضعية اشتراك النقل الجامعي');
+        }
       }
     }
 

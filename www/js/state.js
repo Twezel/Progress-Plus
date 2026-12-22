@@ -17,7 +17,7 @@
     chevronLeft: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>'
   };
 
-  const APP_VERSION = '3.4.3-beta.11';
+  const APP_VERSION = '3.4.3-beta.12';
   const POLICY_VERSION = '2.6';
   const DAYS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const DAYS_SHORT = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
@@ -92,6 +92,7 @@
         timetable: [], examSchedule: [], groups: [], debts: [],
         absences: [], exclusions: [], conges: [], quitus: null
       },
+      yearArchiveCache: {},
       depots: [],
       reservations: [],
       customClasses: [],
@@ -148,6 +149,10 @@
     busFilter: 'all',
     busQuery: '',
     busSearching: false,
+    wilayaBusAutoTried: false,
+    archiveDiaId: '',
+    archiveLoading: false,
+    archiveTab: 'bilans',
     cardFlipped: false,
     syncInFlight: false,
     lastSyncAt: 0,
@@ -441,6 +446,112 @@
     };
   }
 
+  const WILAYAS_DZ = {
+    1: { ar: 'أدرار', fr: 'Adrar' },
+    2: { ar: 'الشلف', fr: 'Chlef' },
+    3: { ar: 'الأغواط', fr: 'Laghouat' },
+    4: { ar: 'أم البواقي', fr: 'Oum El Bouaghi' },
+    5: { ar: 'باتنة', fr: 'Batna' },
+    6: { ar: 'بجاية', fr: 'Bejaia' },
+    7: { ar: 'بسكرة', fr: 'Biskra' },
+    8: { ar: 'بشار', fr: 'Bechar' },
+    9: { ar: 'البليدة', fr: 'Blida' },
+    10: { ar: 'البويرة', fr: 'Bouira' },
+    11: { ar: 'تمنراست', fr: 'Tamanrasset' },
+    12: { ar: 'تبسة', fr: 'Tebessa' },
+    13: { ar: 'تلمسان', fr: 'Tlemcen' },
+    14: { ar: 'تيارت', fr: 'Tiaret' },
+    15: { ar: 'تيزي وزو', fr: 'Tizi Ouzou' },
+    16: { ar: 'الجزائر', fr: 'Alger' },
+    17: { ar: 'الجلفة', fr: 'Djelfa' },
+    18: { ar: 'جيجل', fr: 'Jijel' },
+    19: { ar: 'سطيف', fr: 'Setif' },
+    20: { ar: 'سعيدة', fr: 'Saida' },
+    21: { ar: 'سكيكدة', fr: 'Skikda' },
+    22: { ar: 'سيدي بلعباس', fr: 'Sidi Bel Abbes' },
+    23: { ar: 'عنابة', fr: 'Annaba' },
+    24: { ar: 'قالمة', fr: 'Guelma' },
+    25: { ar: 'قسنطينة', fr: 'Constantine' },
+    26: { ar: 'المدية', fr: 'Medea' },
+    27: { ar: 'مستغانم', fr: 'Mostaganem' },
+    28: { ar: 'المسيلة', fr: 'Msila' },
+    29: { ar: 'معسكر', fr: 'Mascara' },
+    30: { ar: 'ورقلة', fr: 'Ouargla' },
+    31: { ar: 'وهران', fr: 'Oran' },
+    32: { ar: 'البيض', fr: 'El Bayadh' },
+    33: { ar: 'إليزي', fr: 'Illizi' },
+    34: { ar: 'برج بوعريريج', fr: 'Bordj Bou Arreridj' },
+    35: { ar: 'بومرداس', fr: 'Boumerdes' },
+    36: { ar: 'الطارف', fr: 'El Tarf' },
+    37: { ar: 'تندوف', fr: 'Tindouf' },
+    38: { ar: 'تيسمسيلت', fr: 'Tissemsilt' },
+    39: { ar: 'الوادي', fr: 'El Oued' },
+    40: { ar: 'خنشلة', fr: 'Khenchela' },
+    41: { ar: 'سوق أهراس', fr: 'Souk Ahras' },
+    42: { ar: 'تيبازة', fr: 'Tipaza' },
+    43: { ar: 'ميلة', fr: 'Mila' },
+    44: { ar: 'عين الدفلى', fr: 'Ain Defla' },
+    45: { ar: 'النعامة', fr: 'Naama' },
+    46: { ar: 'عين تموشنت', fr: 'Ain Temouchent' },
+    47: { ar: 'غرداية', fr: 'Ghardaia' },
+    48: { ar: 'غليزان', fr: 'Relizane' },
+    49: { ar: 'تيميمون', fr: 'Timimoun' },
+    50: { ar: 'برج باجي مختار', fr: 'Bordj Badji Mokhtar' },
+    51: { ar: 'أولاد جلال', fr: 'Ouled Djellal' },
+    52: { ar: 'بني عباس', fr: 'Beni Abbes' },
+    53: { ar: 'عين صالح', fr: 'In Salah' },
+    54: { ar: 'عين قزام', fr: 'In Guezzam' },
+    55: { ar: 'تقرت', fr: 'Touggourt' },
+    56: { ar: 'جانت', fr: 'Djanet' },
+    57: { ar: 'المغير', fr: 'El Mghair' },
+    58: { ar: 'المنيعة', fr: 'El Meniaa' }
+  };
+
+  function stripLatinAccents(str) {
+    return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+
+  function getStudentWilayaInfo(profileOverride = null) {
+    const prof = profileOverride || (App.state && App.state.profile) || null;
+    if (!prof) return null;
+    const dia = prof.dia || {};
+    const heb = prof.hebergement || {};
+
+    const candidates = [
+      prof.wilaya,
+      dia.wilayaId,
+      dia.refCodeWilaya,
+      heb.idWilaya,
+      heb.wilayaId
+    ];
+
+    for (const raw of candidates) {
+      if (raw == null || raw === '') continue;
+      const num = Number(String(raw).trim());
+      if (Number.isInteger(num) && WILAYAS_DZ[num]) {
+        const w = WILAYAS_DZ[num];
+        return { code: num, ar: w.ar, fr: w.fr, queries: [w.fr, w.ar] };
+      }
+      const str = String(raw).trim();
+      const norm = stripLatinAccents(str);
+      for (const [code, w] of Object.entries(WILAYAS_DZ)) {
+        if (str.includes(w.ar) || norm.includes(stripLatinAccents(w.fr))) {
+          return { code: Number(code), ar: w.ar, fr: w.fr, queries: [w.fr, w.ar] };
+        }
+      }
+    }
+
+    // Fallback: detect wilaya from university name (Arabic or Latin)
+    const etabAr = String(dia.llEtablissementArabe || '');
+    const etabFr = stripLatinAccents(dia.llEtablissementLatin || '');
+    for (const [code, w] of Object.entries(WILAYAS_DZ)) {
+      if ((etabAr && etabAr.includes(w.ar)) || (etabFr && etabFr.includes(stripLatinAccents(w.fr)))) {
+        return { code: Number(code), ar: w.ar, fr: w.fr, queries: [w.fr, w.ar] };
+      }
+    }
+    return null;
+  }
+
   Object.assign(App, {
     APP_VERSION,
     ICONS,
@@ -449,6 +560,7 @@
     DAYS_SHORT,
     MEALS,
     TAB_TITLES,
+    WILAYAS_DZ,
     api,
     getAlgeriaToday,
     formatDateISO,
@@ -467,6 +579,7 @@
     closeSheet,
     askConfirm,
     getStudentDisplay,
+    getStudentWilayaInfo,
     getDepotIdVal,
     formatDepotLabel,
     getDefaultDepotId,

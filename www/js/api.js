@@ -289,8 +289,11 @@
       ], 3, 120);
 
       let latest = null;
-      if (Array.isArray(diaList) && diaList.length) {
-        latest = [...diaList].sort((a, b) => Number((a && a.id) || 0) - Number((b && b.id) || 0)).pop();
+      const dias = Array.isArray(diaList)
+        ? [...diaList].filter(Boolean).sort((a, b) => Number((b && b.id) || 0) - Number((a && a.id) || 0))
+        : [];
+      if (dias.length) {
+        latest = dias[0];
       }
       const singleObj = Array.isArray(diaSingle) ? diaSingle[0] : diaSingle;
       const dia = { ...(latest || {}), ...(singleObj || {}) };
@@ -332,6 +335,7 @@
         annee,
         individu: individu || {},
         dia,
+        dias,
         wilaya,
         residence: (hebergement && hebergement.idResidance != null) ? hebergement.idResidance : null,
         hebergement,
@@ -339,6 +343,37 @@
         transport: Array.isArray(transportResp) ? transportResp[0] : transportResp,
         photoBase64: normalizeBase64Image(rawPhoto) || cachedPhoto,
         etabLogoBase64: normalizeBase64Image(rawEtabLogo) || cachedLogo
+      };
+    }
+
+    async fetchYearArchive(token, uuid, dia, { bilansOnly = false } = {}) {
+      const diaId = dia && dia.id;
+      if (!diaId) {
+        return { diaId: '', fetchedAt: Date.now(), bilans: [], bilanAnnuel: null, exams: [], cc: [], hasGrades: false };
+      }
+      const u = encodeURIComponent(uuid);
+      const d = encodeURIComponent(diaId);
+
+      const tasks = [
+        () => this.request('GET', `${WEBETU_INFOS}/bac/${u}/dias/${d}/periode/bilans`, { authHeader: token }).catch(() => []),
+        () => this.request('GET', `${WEBETU_INFOS}/bac/${u}/dia/${d}/annuel/bilan`, { authHeader: token }).catch(() => null)
+      ];
+      if (!bilansOnly) {
+        tasks.push(
+          () => this.request('GET', `${WEBETU_INFOS}/planningSession/dia/${d}/noteExamens`, { authHeader: token }).catch(() => []),
+          () => this.request('GET', `${WEBETU_INFOS}/controleContinue/dia/${d}/notesCC`, { authHeader: token }).catch(() => [])
+        );
+      }
+
+      const [bilans, baRes, exams, cc] = await runLimited(tasks, 2, 150);
+      return {
+        diaId: String(diaId),
+        fetchedAt: Date.now(),
+        bilans: Array.isArray(bilans) ? bilans : [],
+        bilanAnnuel: Array.isArray(baRes) ? baRes[0] : (baRes || null),
+        exams: Array.isArray(exams) ? exams : [],
+        cc: Array.isArray(cc) ? cc : [],
+        hasGrades: !bilansOnly
       };
     }
 

@@ -185,12 +185,13 @@
       ...parsed,
       session: session || null,
       study: { ...base.study, ...(parsed.study || {}) },
+      yearArchiveCache: { ...(parsed.yearArchiveCache || {}) },
       syncMeta: { ...base.syncMeta, ...(parsed.syncMeta || {}) },
       autoMeals: {
         ...base.autoMeals,
         ...(parsed.autoMeals || {}),
         batchDays: Math.min(3, Math.max(1, Number((parsed.autoMeals && parsed.autoMeals.batchDays) || 3))),
-        renewThreshold: Math.min(2, Math.max(0, Number((parsed.autoMeals && parsed.autoMeals.renewThreshold) ?? 1))),
+        renewThreshold: Math.min(2, Math.max(0, Number((parsed.autoMeals && parsed.autoMeals.renewThreshold) ?? 0))),
         plan: { ...base.autoMeals.plan, ...((parsed.autoMeals && parsed.autoMeals.plan) || {}) }
       }
     };

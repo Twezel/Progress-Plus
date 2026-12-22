@@ -3266,6 +3266,115 @@ body {
   color: var(--accent-text);
 }
 
+/* ====== Projected GPA, Needed Exam Chips, Archive & Wilaya Bus ====== */
+.proj-card {
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--surface)) 0%, var(--surface) 100%);
+}
+.proj-card.is-warn {
+  border-color: color-mix(in srgb, var(--warn) 32%, var(--border));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--warn) 8%, var(--surface)) 0%, var(--surface) 100%);
+}
+.need-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.need-chip.ok {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+.need-chip.mid {
+  background: color-mix(in srgb, #38BDF8 16%, transparent);
+  color: #38BDF8;
+}
+.need-chip.warn {
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+  color: var(--warn);
+}
+.need-chip.hard {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  color: var(--danger);
+}
+.archive-cum-box {
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.archive-pills {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+  scrollbar-width: none;
+}
+.archive-pills::-webkit-scrollbar { display: none; }
+.archive-pill {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.archive-pill.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.archive-ann-row {
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.archive-body {
+  max-height: 44vh;
+  overflow-y: auto;
+}
+.res-current-row {
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--surface-2);
+}
+.wilaya-bus-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: opacity .15s ease, transform .12s ease;
+}
+.wilaya-bus-btn:active {
+  transform: scale(0.985);
+}
+.wilaya-bus-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
 /* Respect Reduced Motion Preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

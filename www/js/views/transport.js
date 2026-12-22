@@ -3,8 +3,26 @@
 
   const App = global.WebetuApp;
 
+  function renderWilayaBusBar() {
+    const { $, escapeHtml, ui } = App;
+    const bar = $('wilayaBusBar');
+    if (!bar) return;
+    const info = typeof App.getStudentWilayaInfo === 'function' ? App.getStudentWilayaInfo() : null;
+    if (!info) {
+      bar.classList.add('hidden');
+      bar.innerHTML = '';
+      return;
+    }
+    bar.classList.remove('hidden');
+    bar.innerHTML = `<button type="button" class="wilaya-bus-btn" data-action="load-wilaya-buses" ${ui.busSearching ? 'disabled' : ''}>
+      <svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span>${ui.busSearching ? `جاري جلب خطوط ولاية ${escapeHtml(info.ar)}...` : `اقتراح خطوط ولايتي تلقائياً (ولاية ${escapeHtml(info.ar)})`}</span>
+    </button>`;
+  }
+
   function renderTransport() {
     const { $, escapeHtml, ICONS, ui, state } = App;
+    renderWilayaBusBar();
     document.querySelectorAll('[data-bus-filter]').forEach(b => b.classList.toggle('active', b.dataset.busFilter === ui.busFilter));
     const q = ui.busQuery.trim().toLowerCase();
     let list = App.getAllBuses();
@@ -24,7 +42,7 @@
     }
 
     if (!list.length) {
-      box.innerHTML = `<div class="card empty-state">${ui.busFilter === 'fav' ? 'لا توجد خطوط محفوظة بعد' : 'ابحث عن خط جامعي أو أضف خطك الخاص'}</div>`;
+      box.innerHTML = `<div class="card empty-state">${ui.busFilter === 'fav' ? 'لا توجد خطوط محفوظة بعد' : 'ابحث عن خط جامعي أو اضغط على اقتراح خطوط ولايتك أعلاه'}</div>`;
       return;
     }
 
@@ -53,8 +71,18 @@
     }).join('');
   }
 
+  function mergeApiBuses(found) {
+    const { state } = App;
+    const keptFavApi = (state.apiBuses || []).filter(b => state.favBusIds.includes(String(b.id)));
+    const merged = new Map();
+    keptFavApi.forEach(b => merged.set(String(b.id), b));
+    found.forEach(b => merged.set(String(b.id), b));
+    state.apiBuses = Array.from(merged.values());
+    App.saveState();
+  }
+
   async function searchAndLoadBuses() {
-    const { $, ui, state, api, showToast } = App;
+    const { $, ui, api, showToast } = App;
     ui.busQuery = $('busSearchInput').value.trim();
     if (ui.busQuery.length < 2) {
       renderTransport();
@@ -65,13 +93,7 @@
     try {
       const found = await api.searchBusLinesWithTimes(ui.busQuery);
       if (Array.isArray(found) && found.length) {
-        // Keep previously favorited API buses so user favorites are never lost on new searches
-        const keptFavApi = (state.apiBuses || []).filter(b => state.favBusIds.includes(String(b.id)));
-        const merged = new Map();
-        keptFavApi.forEach(b => merged.set(String(b.id), b));
-        found.forEach(b => merged.set(String(b.id), b));
-        state.apiBuses = Array.from(merged.values());
-        App.saveState();
+        mergeApiBuses(found);
       } else {
         showToast('لم يتم العثور على خطوط مطابقة', '');
       }
@@ -83,5 +105,40 @@
     }
   }
 
-  Object.assign(App, { renderTransport, searchAndLoadBuses });
+  async function loadWilayaBuses({ silent = false } = {}) {
+    const { $, ui, api, showToast } = App;
+    const info = typeof App.getStudentWilayaInfo === 'function' ? App.getStudentWilayaInfo() : null;
+    if (!info || ui.busSearching) return;
+
+    ui.wilayaBusAutoTried = true;
+    ui.busSearching = true;
+    ui.busQuery = '';
+    const inp = $('busSearchInput');
+    if (inp && !silent) inp.value = '';
+    renderTransport();
+    try {
+      let found = [];
+      for (const q of info.queries) {
+        if (!q || q.length < 2) continue;
+        const res = await api.searchBusLinesWithTimes(q);
+        if (Array.isArray(res) && res.length) {
+          found = res;
+          break;
+        }
+      }
+      if (found.length) {
+        mergeApiBuses(found);
+        if (!silent) showToast(`تم تحميل ${found.length} خط نقل لولاية ${info.ar}`, 'ok');
+      } else if (!silent) {
+        showToast(`لم يتم العثور على خطوط مسجّلة باسم ${info.ar} — جرّب البحث باسم المحطة`, '');
+      }
+    } catch (err) {
+      if (!silent) showToast((err && err.message) || 'تعذّر جلب خطوط الولاية', 'danger');
+    } finally {
+      ui.busSearching = false;
+      renderTransport();
+    }
+  }
+
+  Object.assign(App, { renderTransport, searchAndLoadBuses, loadWilayaBuses });
 })(window);

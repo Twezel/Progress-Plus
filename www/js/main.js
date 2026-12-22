@@ -28,6 +28,9 @@
     if (tab === 'meals' && App.state.session && App.state.profile && !App.state.depots.length && !App.ui.depotsLoading) {
       App.syncMealsData({ silent: false });
     }
+    if (tab === 'transport' && App.state.session && App.state.profile && !App.state.apiBuses.length && !App.ui.busSearching && !App.ui.wilayaBusAutoTried) {
+      App.loadWilayaBuses({ silent: true });
+    }
   }
 
   function switchStudyTab(sub) {
@@ -200,7 +203,7 @@
       });
       if (includeSlow) state.syncMeta.slowStudyAt = Date.now();
 
-      App.detectNewGrades(study);
+      App.detectNewGrades(study, profile);
       state.study = study;
       ui.lastSyncAt = Date.now();
       state.syncMeta.lastSyncAt = ui.lastSyncAt;
@@ -236,6 +239,7 @@
     state.session = null;
     state.profile = null;
     state.study = empty.study;
+    state.yearArchiveCache = {};
     state.depots = [];
     state.reservations = [];
     state.notifs = [];
@@ -246,6 +250,9 @@
     ui.lastNotifError = '';
     ui.notifDiag = null;
     ui.lastSyncAt = 0;
+    ui.wilayaBusAutoTried = false;
+    ui.archiveDiaId = '';
+    ui.archiveLoading = false;
     state.personalAbsences = {};
     ui.cardFlipped = false;
     ui.appealTarget = null;
@@ -458,6 +465,14 @@
     }
 
     if (action === 'open-gpa-calc') { App.openGpaCalcSheet(); return; }
+    if (action === 'open-year-archive') { await App.openYearArchiveSheet(); return; }
+    if (action === 'select-archive-year') { await App.selectArchiveYear(actEl.dataset.diaId); return; }
+    if (action === 'load-all-archive-years') { await App.loadAllArchiveYears(); return; }
+    if (action === 'archive-tab') {
+      ui.archiveTab = actEl.dataset.tab === 'grades' ? 'grades' : 'bilans';
+      await App.selectArchiveYear(ui.archiveDiaId, { needGrades: ui.archiveTab === 'grades' });
+      return;
+    }
 
     if (action === 'calc-add-row') {
       ui.gpaRows.push({ name: `مقياس ${ui.gpaRows.length + 1}`, coef: 2, exam: 10, cc: 10, wEx: 0.6, wCc: 0.4 });
@@ -679,6 +694,7 @@
     }
 
     if (action === 'search-bus') { await App.searchAndLoadBuses(); return; }
+    if (action === 'load-wilaya-buses') { await App.loadWilayaBuses({ silent: false }); return; }
     if (action === 'open-add-bus') { App.openAddBusSheet(); return; }
 
     if (action === 'toggle-fav-bus') {

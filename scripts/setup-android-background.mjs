@@ -82,6 +82,7 @@ public class BackgroundSyncWorker extends Worker {
     private static final long BACKOFF_ON_PRESSURE_MS = 2L * 60L * 60L * 1000L;  // 2h pause if 429/5xx
     private static final long BILANS_CHECK_GAP_MS = 3L * 60L * 60L * 1000L;     // Check bilans every 3h
     private static final long EXAM_SCHED_CHECK_GAP_MS = 6L * 60L * 60L * 1000L; // Check exam schedule every 6h
+    private static final long ADMIN_CHECK_GAP_MS = 6L * 60L * 60L * 1000L;      // Check absences/exclusions/quitus/housing/transport every 6h
     private static final long MEAL_CHECK_GAP_MS = 4L * 60L * 60L * 1000L;       // Check ONOU at most every 4h
 
     public BackgroundSyncWorker(@NonNull Context context, @NonNull WorkerParameters params) {
@@ -294,6 +295,26 @@ public class BackgroundSyncWorker extends Worker {
             checkedExamSched = true;
         }
 
+        JSONArray absences = null;
+        JSONArray exclusions = null;
+        JSONObject quitus = null;
+        JSONArray hebergements = null;
+        JSONObject transport = null;
+        boolean checkedAdmin = false;
+        if ((now - prefs.getLong("lastAdminCheckMs", 0L)) >= ADMIN_CHECK_GAP_MS) {
+            pauseQuietly(350);
+            absences = getJsonArrayOrNull(prefs, WEBETU_INFOS + "/bac/" + encUuid + "/absences", token);
+            pauseQuietly(350);
+            exclusions = getJsonArrayOrNull(prefs, WEBETU_INFOS + "/bac/" + encUuid + "/exclusions", token);
+            pauseQuietly(350);
+            quitus = getJsonObjectOrFirst(prefs, WEBETU_INFOS + "/bac/" + encUuid + "/quitus", token);
+            pauseQuietly(350);
+            hebergements = getJsonArrayOrNull(prefs, WEBETU_INFOS + "/bac/" + encUuid + "/demandesHebregement", token);
+            pauseQuietly(350);
+            transport = getJsonObjectOrFirst(prefs, WEBETU_INFOS + "/demandeTransport/" + encUuid + "/" + encDia, token);
+            checkedAdmin = true;
+        }
+
         boolean baselineReady = prefs.getBoolean("academicBaselineReady", false);
 
         // 1. Grades diff (Exams + CC)
@@ -315,7 +336,7 @@ public class BackgroundSyncWorker extends Worker {
         if (exams != null) scanAppeals(prefs, exams, "ex", prevAppeals, nextAppeals, hadPrevAppeals);
         if (cc != null) scanAppeals(prefs, cc, "cc", prevAppeals, nextAppeals, hadPrevAppeals);
 
-        // 3. Bilans (Semester + Annual) & Exam Schedule diff
+        // 3. Bilans (Semester + Annual), Exam Schedule, and Official Admin Status diff
         JSONObject prevChanges = parseJsonObject(prefs.getString("changeFingerprintsJson", "{}"));
         boolean hadPrevChanges = baselineReady || prevChanges.length() > 0;
         JSONObject nextChanges = copyJsonObject(prevChanges);
@@ -377,6 +398,94 @@ public class BackgroundSyncWorker extends Worker {
             }
         }
 
+        if (checkedAdmin) {
+            if (absences != null) {
+                int absCount = absences.length();
+                String absSig = String.valueOf(absCount);
+                String prevAbsStr = prevChanges.optString("absCount", "");
+                nextChanges.put("absCount", absSig);
+                if (hadPrevChanges && !prevAbsStr.isEmpty()) {
+                    try {
+                        if (absCount > Integer.parseInt(prevAbsStr)) {
+                            JSONObject lastAbs = absCount > 0 ? absences.optJSONObject(absCount - 1) : null;
+                            String mod = lastAbs != null ? firstNonEmpty(lastAbs, "mcLibelleAr", "matiere", "mcLibelleFr") : "";
+                            String body = !mod.isEmpty() ? (mod + " (الإجمالي: " + absCount + ")") : ("إجمالي الغيابات المسجلة: " + absCount);
+                            recordAndNotify(prefs, "تسجيل غياب إداري جديد", body, true);
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+            if (exclusions != null) {
+                int excCount = exclusions.length();
+                String excSig = String.valueOf(excCount);
+                String prevExcStr = prevChanges.optString("excCount", "");
+                nextChanges.put("excCount", excSig);
+                if (hadPrevChanges && !prevExcStr.isEmpty()) {
+                    try {
+                        if (excCount > Integer.parseInt(prevExcStr)) {
+                            JSONObject lastExc = excCount > 0 ? exclusions.optJSONObject(excCount - 1) : null;
+                            String mod = lastExc != null ? firstNonEmpty(lastExc, "mcLibelleAr", "matiere", "mcLibelleFr") : "";
+                            String body = !mod.isEmpty() ? ("تم تسجيل إقصاء في: " + mod) : ("تم تسجيل حالة إقصاء جديدة (" + excCount + ")");
+                            recordAndNotify(prefs, "تنبيه إقصاء إداري", body, true);
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+            if (quitus != null) {
+                String[] qKeys = new String[]{"sit_dep", "sit_bf", "sit_bc", "sit_ru", "sit_brs"};
+                JSONArray qArr = new JSONArray();
+                for (String k : qKeys) {
+                    qArr.put(quitus.isNull(k) ? JSONObject.NULL : quitus.opt(k));
+                }
+                String qSig = qArr.toString();
+                String prevQ = prevChanges.optString("quitus", "");
+                nextChanges.put("quitus", qSig);
+                if (hadPrevChanges && !prevQ.isEmpty() && !prevQ.equals(qSig)) {
+                    recordAndNotify(prefs, "تحديث تبرئة الذمة (Quitus)", "تم تغيير حالة إحدى مصالح تبرئة الذمة", true);
+                }
+            }
+            if (hebergements != null) {
+                JSONObject curH = null;
+                for (int i = hebergements.length() - 1; i >= 0; i--) {
+                    JSONObject h = hebergements.optJSONObject(i);
+                    if (h != null && !firstNonEmpty(h, "idResidance").isEmpty()) {
+                        curH = h;
+                        break;
+                    }
+                }
+                if (curH == null && hebergements.length() > 0) {
+                    curH = hebergements.optJSONObject(hebergements.length() - 1);
+                }
+                String hebSig = hebergements.length() + "|"
+                    + (curH != null ? firstNonEmpty(curH, "idResidance") : "") + "|"
+                    + (curH != null ? firstNonEmpty(curH, "decisionAr", "decision", "accepte") : "") + "|"
+                    + (curH != null ? firstNonEmpty(curH, "situationAr", "etatAr", "etat", "statut") : "") + "|"
+                    + (curH != null ? firstNonEmpty(curH, "pavillon", "bloc") : "") + "|"
+                    + (curH != null ? firstNonEmpty(curH, "chambre", "numeroChambre") : "");
+                String prevHeb = prevChanges.optString("hebSig", "");
+                nextChanges.put("hebSig", hebSig);
+                if (hadPrevChanges && !prevHeb.isEmpty() && !prevHeb.equals(hebSig)) {
+                    String dec = curH != null ? firstNonEmpty(curH, "decisionAr", "situationAr", "etatAr", "decision") : "";
+                    String body = !dec.isEmpty() ? ("الحالة الجديدة: " + dec) : "طرأ تحديث على وضعية الإيواء والإقامة الجامعية";
+                    recordAndNotify(prefs, "تحديث طلب الإيواء الجامعي", body, true);
+                }
+            }
+            if (transport != null) {
+                String transSig = firstNonEmpty(transport, "id") + "|"
+                    + firstNonEmpty(transport, "decisionAr", "decision", "accepte") + "|"
+                    + firstNonEmpty(transport, "etatAr", "etat", "statut") + "|"
+                    + firstNonEmpty(transport, "valide") + "|"
+                    + firstNonEmpty(transport, "paye");
+                String prevTrans = prevChanges.optString("transSig", "");
+                nextChanges.put("transSig", transSig);
+                if (hadPrevChanges && !prevTrans.isEmpty() && !prevTrans.equals(transSig)) {
+                    String dec = firstNonEmpty(transport, "decisionAr", "etatAr", "decision", "etat");
+                    String body = !dec.isEmpty() ? ("الحالة الجديدة: " + dec) : "طرأ تحديث على وضعية اشتراك النقل الجامعي";
+                    recordAndNotify(prefs, "تحديث طلب النقل الجامعي", body, true);
+                }
+            }
+        }
+
         SharedPreferences.Editor ed = prefs.edit()
             .putBoolean("academicBaselineReady", true)
             .putString("gradeFingerprintsJson", nextGrades.toString())
@@ -384,6 +493,7 @@ public class BackgroundSyncWorker extends Worker {
             .putString("changeFingerprintsJson", nextChanges.toString());
         if (checkedBilans) ed.putLong("lastBilansCheckMs", now);
         if (checkedExamSched) ed.putLong("lastExamSchedCheckMs", now);
+        if (checkedAdmin) ed.putLong("lastAdminCheckMs", now);
         ed.apply();
     }
 

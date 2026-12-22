@@ -10,26 +10,236 @@
     else if (App.ui.studyTab === 'status') renderStatus();
   }
 
+  function normModKey(item) {
+    const id = item && (item.mcId ?? item.rattachementMcId);
+    if (id != null && id !== '') return `id:${String(id)}`;
+    const ar = String((item && (item.mcLibelleAr || item.rattachementMcMcLibelleAr)) || '').trim().toLowerCase();
+    if (ar) return `ar:${ar}`;
+    const fr = String((item && (item.mcLibelleFr || item.rattachementMcMcLibelleFr)) || '').trim().toLowerCase();
+    if (fr) return `fr:${fr}`;
+    return '';
+  }
+
+  function findCoefEntry(coefs, item) {
+    if (!Array.isArray(coefs) || !coefs.length || !item) return null;
+    const id = item.mcId ?? item.rattachementMcId;
+    const ar = String(item.mcLibelleAr || item.rattachementMcMcLibelleAr || '').trim();
+    const fr = String(item.mcLibelleFr || item.rattachementMcMcLibelleFr || '').trim();
+    return coefs.find(c =>
+      (id != null && id !== '' && String(c.mcId ?? c.rattachementMcId ?? '') === String(id)) ||
+      (ar && c.mcLibelleAr && c.mcLibelleAr.trim() === ar) ||
+      (fr && c.mcLibelleFr && c.mcLibelleFr.trim() === fr)
+    ) || null;
+  }
+
+  function resolveModuleWeights(cf, hasCc) {
+    let wEx = cf && cf.coefficientExamen != null ? Number(cf.coefficientExamen) : (hasCc ? 0.6 : 1);
+    let wCc = cf && cf.coefficientControleContinu != null ? Number(cf.coefficientControleContinu) : (hasCc ? 0.4 : 0);
+    if (!Number.isFinite(wEx) || wEx < 0) wEx = hasCc ? 0.6 : 1;
+    if (!Number.isFinite(wCc) || wCc < 0) wCc = hasCc ? 0.4 : 0;
+    const sum = wEx + wCc;
+    if (sum <= 0) return { wEx: 1, wCc: 0 };
+    return { wEx: wEx / sum, wCc: wCc / sum };
+  }
+
+  function parseNumericGrade(raw) {
+    if (raw === null || raw === undefined || raw === '') return null;
+    const n = Number(String(raw).replace(',', '.'));
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function computeStudyProjection(study) {
+    const exams = (study && Array.isArray(study.exams)) ? study.exams : [];
+    const ccs = (study && Array.isArray(study.cc)) ? study.cc : [];
+    const coefs = (study && Array.isArray(study.coefficients)) ? study.coefficients : [];
+
+    const modMap = new Map();
+    const ensureMod = (item, fallbackKey) => {
+      const k = normModKey(item) || fallbackKey;
+      if (!modMap.has(k)) {
+        modMap.set(k, {
+          key: k,
+          title: item.mcLibelleAr || item.rattachementMcMcLibelleAr || item.mcLibelleFr || item.rattachementMcMcLibelleFr || 'مقياس',
+          coef: null,
+          examNum: null,
+          ccNum: null,
+          ccSum: 0,
+          ccEntries: 0,
+          cf: null
+        });
+      }
+      const m = modMap.get(k);
+      if (!m.cf) m.cf = findCoefEntry(coefs, item);
+      const rawCoef = item.rattachementMcCoefficient ?? item.coefficient ?? (m.cf && (m.cf.coefficient ?? m.cf.rattachementMcCoefficient));
+      if (m.coef === null && rawCoef != null && rawCoef !== '' && Number(rawCoef) > 0) {
+        m.coef = Number(rawCoef);
+      }
+      return m;
+    };
+
+    const examKeys = exams.map((g, idx) => {
+      const m = ensureMod(g, `ex_${idx}`);
+      const n = parseNumericGrade(g.noteExamen ?? g.note);
+      if (n !== null) m.examNum = n;
+      return m.key;
+    });
+
+    const ccKeys = ccs.map((g, idx) => {
+      const m = ensureMod(g, `cc_${idx}`);
+      const n = parseNumericGrade(g.note ?? g.noteCC);
+      if (n !== null) {
+        m.ccSum += n;
+        m.ccEntries += 1;
+        m.ccNum = m.ccSum / m.ccEntries;
+      }
+      return m.key;
+    });
+
+    let completeWeighted = 0;
+    let completeCoef = 0;
+    let completeCount = 0;
+    let pendingExamCount = 0;
+    let ccWeighted = 0;
+    let ccCoef = 0;
+    let ccCount = 0;
+
+    modMap.forEach(m => {
+      const hasCc = m.ccNum !== null || m.ccEntries > 0;
+      const { wEx, wCc } = resolveModuleWeights(m.cf, hasCc);
+      m.wEx = wEx;
+      m.wCc = wCc;
+      const coef = (m.coef && m.coef > 0) ? m.coef : 1;
+      m.coef = coef;
+
+      if (m.ccNum !== null) {
+        ccWeighted += m.ccNum * coef;
+        ccCoef += coef;
+        ccCount += 1;
+        m.neededExam = (wEx > 0 && wCc > 0) ? ((10 - m.ccNum * wCc) / wEx) : null;
+      } else {
+        m.neededExam = null;
+      }
+
+      if (m.examNum !== null && (wCc === 0 || m.ccNum !== null)) {
+        m.modAvg = m.examNum * wEx + (m.ccNum ?? 0) * wCc;
+        m.complete = true;
+        completeWeighted += m.modAvg * coef;
+        completeCoef += coef;
+        completeCount += 1;
+      } else if (wEx === 0 && m.ccNum !== null) {
+        m.modAvg = m.ccNum;
+        m.complete = true;
+        completeWeighted += m.modAvg * coef;
+        completeCoef += coef;
+        completeCount += 1;
+      } else {
+        m.modAvg = null;
+        m.complete = false;
+        if (m.ccNum !== null && m.examNum === null && wEx > 0) {
+          pendingExamCount += 1;
+        }
+      }
+    });
+
+    return {
+      projectedAvg: completeCoef > 0 ? (completeWeighted / completeCoef) : null,
+      completeCount,
+      completeCoef,
+      pendingExamCount,
+      ccOnlyAvg: ccCoef > 0 ? (ccWeighted / ccCoef) : null,
+      ccCount,
+      totalModules: modMap.size,
+      modMap,
+      examKeys,
+      ccKeys
+    };
+  }
+
+  function renderProjectionBannerHtml(proj, { compact = false } = {}) {
+    if (!proj) return '';
+    if (proj.projectedAvg !== null && proj.completeCount > 0) {
+      const avg = proj.projectedAvg;
+      const pass = avg >= 10;
+      const pendingTxt = proj.pendingExamCount > 0 ? ` • بانتظار ${proj.pendingExamCount} امتحان` : '';
+      return `<div class="card proj-card ${pass ? 'is-pass' : 'is-warn'}"${compact ? ' style="padding:12px 14px"' : ''}>
+        <div class="hero-row">
+          <div style="min-width:0;flex:1">
+            <span class="hero-badge">المعدل التقديري قبل الكشف</span>
+            <div class="bold sm" style="margin-top:4px">${pass ? 'في مسار النجاح التقديري' : 'دون 10.00 حالياً (تقديري)'}</div>
+            <div class="xs muted" style="margin-top:2px">محسوب من ${proj.completeCount} مقياس (معاملات ${Number(proj.completeCoef.toFixed(1))})${pendingTxt}</div>
+          </div>
+          <div class="grade-pill ${pass ? 'grade-pass' : 'grade-fail'}" style="font-size:15px;padding:8px 12px">${avg.toFixed(2)}</div>
+        </div>
+      </div>`;
+    }
+    if (proj.ccOnlyAvg !== null && proj.ccCount > 0) {
+      const avg = proj.ccOnlyAvg;
+      const pass = avg >= 10;
+      return `<div class="card proj-card ${pass ? 'is-pass' : 'is-warn'}"${compact ? ' style="padding:12px 14px"' : ''}>
+        <div class="hero-row">
+          <div style="min-width:0;flex:1">
+            <span class="hero-badge">تقدير المراقبة المستمرة</span>
+            <div class="bold sm" style="margin-top:4px">معدل المراقبة المرجّح (${proj.ccCount} مقياس)</div>
+            <div class="xs muted" style="margin-top:2px">في انتظار نقاط الامتحانات لحساب المعدل النهائي</div>
+          </div>
+          <div class="grade-pill ${pass ? 'grade-pass' : 'grade-fail'}" style="font-size:15px;padding:8px 12px">${avg.toFixed(2)}</div>
+        </div>
+      </div>`;
+    }
+    return '';
+  }
+
+  function formatNeededExamChip(mod) {
+    if (!mod || mod.ccNum === null) return '';
+    if (mod.complete && mod.modAvg !== null) {
+      const cls = mod.modAvg >= 10 ? 'ok' : 'hard';
+      return `<span class="need-chip ${cls}">معدل المقياس: ${mod.modAvg.toFixed(2)}</span>`;
+    }
+    if (mod.neededExam === null || !Number.isFinite(mod.neededExam)) return '';
+    const n = mod.neededExam;
+    if (n <= 0) {
+      return `<span class="need-chip ok">ناجح مسبقاً ✓</span>`;
+    }
+    if (n > 20) {
+      return `<span class="need-chip hard">صعب بلوغ 10 (&gt;20)</span>`;
+    }
+    const cls = n <= 10 ? 'ok' : (n <= 14 ? 'mid' : 'warn');
+    return `<span class="need-chip ${cls}">تحتاج ${n.toFixed(2)} في الامتحان</span>`;
+  }
+
   function renderGrades() {
     const { $, escapeHtml, ICONS, ui, state } = App;
     document.querySelectorAll('[data-grade-kind]').forEach(b => b.classList.toggle('active', b.dataset.gradeKind === ui.gradeKind));
     const list = ui.gradeKind === 'exams' ? (state.study.exams || []) : (state.study.cc || []);
     const box = $('gradesList');
+    const proj = computeStudyProjection(state.study);
+    const bannerHtml = renderProjectionBannerHtml(proj, { compact: true });
+
     if (!list.length) {
-      box.innerHTML = `<div class="card empty-state">لا توجد نقاط متوفرة حالياً</div>`;
+      box.innerHTML = `${bannerHtml}<div class="card empty-state">لا توجد نقاط متوفرة حالياً</div>`;
       return;
     }
 
-    box.innerHTML = list.map((g, idx) => {
+    const cardsHtml = list.map((g, idx) => {
       const title = g.mcLibelleAr || g.rattachementMcMcLibelleAr || g.mcLibelleFr || g.rattachementMcMcLibelleFr || 'مقياس';
       const rawNote = ui.gradeKind === 'exams' ? (g.noteExamen ?? g.note) : (g.note ?? g.noteCC);
-      const num = (rawNote !== null && rawNote !== undefined && rawNote !== '') ? Number(rawNote) : null;
+      const num = parseNumericGrade(rawNote);
       const gradeCls = num === null ? 'grade-na' : (num >= 10 ? 'grade-pass' : 'grade-fail');
       const gradeTxt = num === null ? '—' : num.toFixed(2);
       const coef = g.rattachementMcCoefficient ?? g.coefficient ?? '';
       const subParts = [];
       if (g.apCode) subParts.push(g.apCode);
       if (coef !== '') subParts.push(`معامل ${coef}`);
+
+      const modKey = ui.gradeKind === 'exams' ? proj.examKeys[idx] : proj.ccKeys[idx];
+      const modInfo = modKey ? proj.modMap.get(modKey) : null;
+      let insightHtml = '';
+      if (ui.gradeKind === 'cc') {
+        insightHtml = formatNeededExamChip(modInfo);
+      } else if (modInfo && modInfo.complete && modInfo.wCc > 0 && modInfo.modAvg !== null) {
+        const cls = modInfo.modAvg >= 10 ? 'ok' : 'hard';
+        insightHtml = `<span class="need-chip ${cls}">معدل المقياس: ${modInfo.modAvg.toFixed(2)}</span>`;
+      }
 
       const mcId = g.mcId ?? g.rattachementMcId ?? g.id ?? idx;
       const appealed = Boolean(g.recoursDemande || g.recoursEtat);
@@ -49,8 +259,9 @@
         <div class="hero-row">
           <div style="min-width:0;flex:1">
             <div class="bold" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(title)}</div>
-            <div class="hero-row" style="justify-content:flex-start;gap:8px;margin-top:4px">
+            <div class="hero-row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px;margin-top:4px">
               ${subParts.length ? `<span class="xs muted">${escapeHtml(subParts.join(' • '))}</span>` : ''}
+              ${insightHtml}
               ${appealHtml}
             </div>
           </div>
@@ -58,6 +269,8 @@
         </div>
       </div>`;
     }).join('');
+
+    box.innerHTML = bannerHtml + cardsHtml;
   }
 
   function renderBilans() {
@@ -94,7 +307,24 @@
       </div>`);
     });
 
-    $('bilanContainer').innerHTML = cards.length ? cards.join('') : `<div class="card empty-state">لا يوجد كشف نقاط منشور بعد</div>`;
+    if (cards.length) {
+      $('bilanContainer').innerHTML = cards.join('');
+    } else {
+      const projHtml = renderProjectionBannerHtml(computeStudyProjection(state.study));
+      $('bilanContainer').innerHTML = `${projHtml}<div class="card empty-state">لا يوجد كشف نقاط رسمي منشور بعد</div>`;
+    }
+
+    const archiveWrap = $('bilanArchiveWrap');
+    if (archiveWrap) {
+      const dias = (state.profile && Array.isArray(state.profile.dias)) ? state.profile.dias : [];
+      if (dias.length > 1) {
+        archiveWrap.innerHTML = `<button type="button" class="btn btn-soft" style="width:100%" data-action="open-year-archive"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg><span>أرشيف السنوات السابقة والمعدل التراكمي (${dias.length})</span></button>`;
+      } else if (dias.length === 0 && state.session) {
+        archiveWrap.innerHTML = `<button type="button" class="btn btn-soft" style="width:100%" data-action="open-year-archive"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg><span>جلب أرشيف السنوات الجامعية السابقة</span></button>`;
+      } else {
+        archiveWrap.innerHTML = '';
+      }
+    }
 
     const debts = state.study.debts || [];
     $('debtsCard').innerHTML = `
@@ -114,6 +344,276 @@
         </div>`;
       }).join('')}</div>` : ''}
     `;
+  }
+
+  function getArchiveEntryForDia(dia) {
+    const { state } = App;
+    if (!dia || dia.id == null) return null;
+    const idStr = String(dia.id);
+    const curDiaId = state.profile && state.profile.dia && state.profile.dia.id != null ? String(state.profile.dia.id) : '';
+    if (curDiaId && idStr === curDiaId) {
+      return {
+        diaId: idStr,
+        isCurrent: true,
+        bilans: state.study.bilans || [],
+        bilanAnnuel: state.study.bilanAnnuel || null,
+        exams: state.study.exams || [],
+        cc: state.study.cc || [],
+        hasGrades: true
+      };
+    }
+    return (state.yearArchiveCache && state.yearArchiveCache[idStr]) || null;
+  }
+
+  function extractAnnualAverage(entry) {
+    if (!entry) return null;
+    const ann = entry.bilanAnnuel;
+    if (ann && (ann.moyenne != null || ann.moyenneGenerale != null)) {
+      const m = parseNumericGrade(ann.moyenne ?? ann.moyenneGenerale);
+      if (m !== null) return m;
+    }
+    const bilans = Array.isArray(entry.bilans) ? entry.bilans : [];
+    const vals = bilans.map(b => parseNumericGrade(b && (b.moyenne ?? b.moyenneSn))).filter(v => v !== null);
+    if (vals.length >= 2) {
+      return vals.reduce((a, b) => a + b, 0) / vals.length;
+    }
+    return null;
+  }
+
+  function renderYearArchiveSheetBody() {
+    const { escapeHtml, state, ui } = App;
+    const dias = (state.profile && Array.isArray(state.profile.dias)) ? state.profile.dias : [];
+    const curDiaId = state.profile && state.profile.dia && state.profile.dia.id != null ? String(state.profile.dia.id) : '';
+
+    if (!dias.length) {
+      return `<div class="sheet-title">أرشيف السنوات الجامعية</div>
+        <div class="empty-state">لا توجد سنوات مسجّلة سابقة متاحة حالياً</div>`;
+    }
+
+    const activeId = ui.archiveDiaId && dias.some(d => String(d.id) === String(ui.archiveDiaId))
+      ? String(ui.archiveDiaId)
+      : String((dias.find(d => String(d.id) !== curDiaId) || dias[0]).id);
+    ui.archiveDiaId = activeId;
+    const activeDia = dias.find(d => String(d.id) === activeId) || dias[0];
+    const activeEntry = getArchiveEntryForDia(activeDia);
+
+    // Cumulative GPA across loaded years
+    const loadedAvgs = [];
+    let unfetchedCount = 0;
+    dias.forEach(d => {
+      const ent = getArchiveEntryForDia(d);
+      if (!ent) {
+        unfetchedCount += 1;
+        return;
+      }
+      const avg = extractAnnualAverage(ent);
+      if (avg !== null) {
+        loadedAvgs.push({
+          year: d.anneeAcademiqueCode || d.anneeAcademique || String(d.id),
+          level: d.niveauLibelleLongAr || d.niveauLibelleCourtAr || d.niveauLibelleLongLt || '',
+          avg
+        });
+      }
+    });
+
+    const cumAvg = loadedAvgs.length >= 2
+      ? (loadedAvgs.reduce((acc, x) => acc + x.avg, 0) / loadedAvgs.length)
+      : null;
+
+    const cumHtml = `
+      <div class="archive-cum-box">
+        <div class="hero-row">
+          <div style="min-width:0;flex:1">
+            <div class="bold sm">المعدل التراكمي للطور (ترتيب الماستر)</div>
+            <div class="xs muted">${cumAvg !== null
+              ? `محسوب من ${loadedAvgs.length} سنوات محمّلة (${loadedAvgs.map(x => x.year).join('، ')})`
+              : (unfetchedCount > 0 ? 'حمّل بقية السنوات لحساب المعدل التراكمي تلقائياً' : 'يتطلب سنتين بمعدل سنوي منشور على الأقل')
+            }</div>
+          </div>
+          ${cumAvg !== null ? `<div class="grade-pill ${cumAvg >= 10 ? 'grade-pass' : 'grade-fail'}">${cumAvg.toFixed(2)}</div>` : ''}
+        </div>
+        ${unfetchedCount > 0 ? `<button type="button" class="btn btn-accent-soft btn-xs" style="margin-top:8px;width:100%" data-action="load-all-archive-years" ${ui.archiveLoading ? 'disabled' : ''}>${ui.archiveLoading ? 'جاري التحميل...' : `جلب كل السنوات (${unfetchedCount} متبقية) وحساب التراكمي`}</button>` : ''}
+      </div>
+    `;
+
+    const pillsHtml = `<div class="archive-pills">${dias.map(d => {
+      const idStr = String(d.id);
+      const isAct = idStr === activeId;
+      const yearLbl = d.anneeAcademiqueCode || d.anneeAcademique || `سنة #${idStr}`;
+      const lvlLbl = d.niveauLibelleCourtAr || d.niveauLibelleLongAr || d.niveauLibelleLongLt || '';
+      const isCur = idStr === curDiaId;
+      return `<button type="button" class="archive-pill ${isAct ? 'active' : ''}" data-action="select-archive-year" data-dia-id="${escapeHtml(idStr)}">
+        <span class="bold ltr">${escapeHtml(yearLbl)}</span>
+        <span class="xs">${escapeHtml(isCur ? 'الحالية' : (lvlLbl.slice(0, 16) || 'سابقة'))}</span>
+      </button>`;
+    }).join('')}</div>`;
+
+    const metaParts = [
+      activeDia.niveauLibelleLongAr || activeDia.niveauLibelleLongLt,
+      activeDia.ofLlFiliereArabe || activeDia.ofLlFiliere,
+      activeDia.llEtablissementArabe || activeDia.llEtablissementLatin
+    ].filter(Boolean);
+
+    let bodyHtml = '';
+    if (ui.archiveLoading && (!activeEntry || (ui.archiveTab === 'grades' && !activeEntry.hasGrades))) {
+      bodyHtml = `<div class="empty-state">جاري جلب بيانات السنة ${escapeHtml(activeDia.anneeAcademiqueCode || '')}...</div>`;
+    } else if (!activeEntry) {
+      bodyHtml = `<div class="empty-state">اضغط على السنة لتحميل الكشوف والنقاط</div>`;
+    } else if (ui.archiveTab === 'grades') {
+      const exList = activeEntry.exams || [];
+      const ccList = activeEntry.cc || [];
+      if (!exList.length && !ccList.length) {
+        bodyHtml = `<div class="empty-state">لا توجد نقاط مفصلة محفوظة لهذه السنة في الخادم</div>`;
+      } else {
+        const renderMiniList = (arr, label, isEx) => !arr.length ? '' : `
+          <div class="xs muted bold" style="margin:6px 0 4px">${label} (${arr.length})</div>
+          <div class="stack">${arr.map(g => {
+            const name = g.mcLibelleAr || g.rattachementMcMcLibelleAr || g.mcLibelleFr || 'مقياس';
+            const num = parseNumericGrade(isEx ? (g.noteExamen ?? g.note) : (g.note ?? g.noteCC));
+            const cls = num === null ? 'grade-na' : (num >= 10 ? 'grade-pass' : 'grade-fail');
+            return `<div class="row-item">
+              <span class="sm" style="flex:1;min-width:0">${escapeHtml(name)}</span>
+              <span class="grade-pill ${cls}" style="min-width:46px;padding:3px 7px;font-size:12px">${num === null ? '—' : num.toFixed(2)}</span>
+            </div>`;
+          }).join('')}</div>`;
+        bodyHtml = renderMiniList(exList, 'الامتحانات', true) + renderMiniList(ccList, 'المراقبة المستمرة', false);
+      }
+    } else {
+      const blocks = [];
+      const ann = activeEntry.bilanAnnuel;
+      if (ann && (ann.moyenne != null || ann.moyenneGenerale != null)) {
+        const m = Number(ann.moyenne ?? ann.moyenneGenerale);
+        const dec = ann.typeDecisionLibelleAr || ann.typeDecisionLibelleFr || (m >= 10 ? 'ناجح' : 'راسب');
+        blocks.push(`<div class="row-item archive-ann-row">
+          <div>
+            <span class="hero-badge">الكشف السنوي</span>
+            <div class="bold sm" style="margin-top:3px">${escapeHtml(dec)}</div>
+            <div class="xs muted">الرصيد: ${escapeHtml(ann.creditAcquis ?? ann.credit ?? '—')}</div>
+          </div>
+          <span class="grade-pill ${m >= 10 ? 'grade-pass' : 'grade-fail'}">${m.toFixed(2)}</span>
+        </div>`);
+      }
+      (activeEntry.bilans || []).forEach(b => {
+        const m = Number(b.moyenne ?? b.moyenneSn ?? 0);
+        const title = b.periodeLibelleAr || b.periodeLibelleFr || 'سداسي';
+        const credits = b.creditAcquis ?? b.credit ?? '—';
+        blocks.push(`<div class="row-item">
+          <div>
+            <div class="bold sm">${escapeHtml(title)}</div>
+            <div class="xs muted">الرصيد: ${escapeHtml(credits)}</div>
+          </div>
+          <span class="grade-pill ${m >= 10 ? 'grade-pass' : 'grade-fail'}">${m.toFixed(2)}</span>
+        </div>`);
+      });
+      bodyHtml = blocks.length ? `<div class="stack">${blocks.join('')}</div>` : `<div class="empty-state">لا يوجد كشف منشور لهذه السنة</div>`;
+    }
+
+    return `
+      <div class="sheet-title">
+        <span>أرشيف السنوات الجامعية</span>
+        <span class="tag">${dias.length} سنوات</span>
+      </div>
+      ${cumHtml}
+      ${pillsHtml}
+      ${metaParts.length ? `<div class="xs muted" style="margin:6px 0 10px">${escapeHtml(metaParts.join(' • '))}</div>` : ''}
+      <div class="seg seg-subtle" style="margin-bottom:10px">
+        <button type="button" class="seg-btn ${ui.archiveTab !== 'grades' ? 'active' : ''}" data-action="archive-tab" data-tab="bilans">الكشوف والمعدلات</button>
+        <button type="button" class="seg-btn ${ui.archiveTab === 'grades' ? 'active' : ''}" data-action="archive-tab" data-tab="grades">النقاط المفصّلة</button>
+      </div>
+      <div class="archive-body">${bodyHtml}</div>
+    `;
+  }
+
+  async function openYearArchiveSheet(preferredDiaId = '') {
+    const { state, ui, api, openSheet, showToast } = App;
+    if (!state.session) return;
+
+    // If profile was cached before dias were persisted, fetch academic profile once
+    if (!state.profile || !Array.isArray(state.profile.dias) || !state.profile.dias.length) {
+      ui.archiveLoading = true;
+      openSheet(`<div class="sheet-title">أرشيف السنوات الجامعية</div><div class="empty-state">جاري جلب قائمة السنوات الجامعية...</div>`);
+      try {
+        const prof = await api.fetchAcademicProfile(state.session.token, state.session.uuid, state.profile);
+        state.profile = prof;
+        state.syncMeta.profileAt = Date.now();
+        App.saveState();
+        renderBilans();
+      } catch (err) {
+        ui.archiveLoading = false;
+        showToast((err && err.message) || 'تعذّر جلب السنوات السابقة', 'danger');
+        return;
+      } finally {
+        ui.archiveLoading = false;
+      }
+    }
+
+    const dias = (state.profile && Array.isArray(state.profile.dias)) ? state.profile.dias : [];
+    const curDiaId = state.profile && state.profile.dia && state.profile.dia.id != null ? String(state.profile.dia.id) : '';
+    const targetId = preferredDiaId || ui.archiveDiaId || String((dias.find(d => String(d.id) !== curDiaId) || (dias[0] && dias[0].id) || ''));
+    ui.archiveDiaId = targetId;
+    openSheet(renderYearArchiveSheetBody());
+
+    if (targetId && targetId !== curDiaId) {
+      await selectArchiveYear(targetId);
+    }
+  }
+
+  async function selectArchiveYear(diaId, { needGrades = false } = {}) {
+    const { state, ui, api, openSheet, showToast } = App;
+    const dias = (state.profile && Array.isArray(state.profile.dias)) ? state.profile.dias : [];
+    const dia = dias.find(d => String(d.id) === String(diaId));
+    if (!dia) return;
+
+    ui.archiveDiaId = String(dia.id);
+    const cached = getArchiveEntryForDia(dia);
+    const shouldFetch = !cached || ((needGrades || ui.archiveTab === 'grades') && !cached.hasGrades);
+    if (!shouldFetch) {
+      openSheet(renderYearArchiveSheetBody());
+      return;
+    }
+
+    ui.archiveLoading = true;
+    openSheet(renderYearArchiveSheetBody());
+    try {
+      const data = await api.fetchYearArchive(state.session.token, state.session.uuid, dia, { bilansOnly: false });
+      if (!state.yearArchiveCache) state.yearArchiveCache = {};
+      state.yearArchiveCache[String(dia.id)] = data;
+      App.saveState();
+    } catch (err) {
+      showToast((err && err.message) || 'تعذّر تحميل بيانات السنة', 'danger');
+    } finally {
+      ui.archiveLoading = false;
+      openSheet(renderYearArchiveSheetBody());
+    }
+  }
+
+  async function loadAllArchiveYears() {
+    const { state, ui, api, openSheet, showToast } = App;
+    if (!state.session || ui.archiveLoading) return;
+    const dias = (state.profile && Array.isArray(state.profile.dias)) ? state.profile.dias : [];
+    const missing = dias.filter(d => !getArchiveEntryForDia(d));
+    if (!missing.length) {
+      openSheet(renderYearArchiveSheetBody());
+      return;
+    }
+    ui.archiveLoading = true;
+    openSheet(renderYearArchiveSheetBody());
+    try {
+      if (!state.yearArchiveCache) state.yearArchiveCache = {};
+      // Gently fetch bilans-only sequentially (max 2 requests per year with pause)
+      for (const d of missing) {
+        const data = await api.fetchYearArchive(state.session.token, state.session.uuid, d, { bilansOnly: true });
+        state.yearArchiveCache[String(d.id)] = data;
+        await new Promise(r => setTimeout(r, 180));
+      }
+      App.saveState();
+      showToast('تم تحميل معدلات السنوات السابقة', 'ok');
+    } catch (err) {
+      showToast((err && err.message) || 'تعذّر تحميل بعض السنوات', 'danger');
+    } finally {
+      ui.archiveLoading = false;
+      openSheet(renderYearArchiveSheetBody());
+    }
   }
 
   function renderTimetable() {
@@ -357,6 +857,48 @@
     showToast('تم حفظ جدول الحصص كصورة لشاشة القفل', 'ok');
   }
 
+  function describeHebergement(h) {
+    const WILAYAS = App.WILAYAS_DZ || {};
+    if (!h || typeof h !== 'object') return null;
+    const resName = h.llResidanceAr || h.libelleResidanceAr || h.llResidenceAr || h.nomResidanceAr
+      || h.llResidanceLt || h.libelleResidanceFr || h.residenceLibelle || h.residence
+      || (h.idResidance != null ? `إقامة جامعية #${h.idResidance}` : 'طلب إيواء جامعي');
+
+    const rawDec = String(h.decisionAr || h.situationAr || h.etatAr || h.decision || h.statut || h.etat || '').trim();
+    const rawLow = rawDec.toLowerCase();
+    let statusLabel = rawDec;
+    let statusCls = 'tag-blue';
+
+    if (h.accepte === true || h.valide === true || h.decision === true || /مقبول|مؤكد|accept|valid|accord|affect/i.test(rawLow)) {
+      statusLabel = rawDec || 'مقبول';
+      statusCls = 'tag-ok';
+    } else if (h.accepte === false || /مرفوض|refus|rejet|annul/i.test(rawLow)) {
+      statusLabel = rawDec || 'مرفوض';
+      statusCls = 'tag-danger';
+    } else if (/قيد|انتظار|cours|attente|trait/i.test(rawLow)) {
+      statusLabel = rawDec || 'قيد الدراسة';
+      statusCls = 'tag-warn';
+    } else if (!statusLabel) {
+      statusLabel = h.idResidance != null ? 'مقيم' : 'مسجّل';
+      statusCls = h.idResidance != null ? 'tag-ok' : 'tag-blue';
+    }
+
+    const year = h.anneeAcademiqueCode || h.anneeAcademique || h.libelleAnneeAcademique
+      || (h.idAnneeAcademique != null ? `سنة #${h.idAnneeAcademique}` : '');
+    const pav = h.pavillon || h.bloc || h.batiment || h.nomPavillon || '';
+    const room = h.chambre || h.numeroChambre || h.numChambre || '';
+    const wId = Number(h.idWilaya ?? h.wilayaId);
+    const wilayaLbl = h.wilayaLibelleAr || h.wilayaAr || (Number.isInteger(wId) && WILAYAS[wId] ? `ولاية ${WILAYAS[wId].ar}` : '');
+
+    const details = [];
+    if (year) details.push(year);
+    if (pav) details.push(`جناح ${pav}`);
+    if (room) details.push(`غرفة ${room}`);
+    if (wilayaLbl) details.push(wilayaLbl);
+
+    return { resName, statusLabel, statusCls, year, details: details.join(' • ') };
+  }
+
   function renderStatus() {
     const { $, escapeHtml, state } = App;
     const groups = state.study.groups || [];
@@ -375,6 +917,33 @@
         </div>
       `).join('')}</div>` : `<div class="xs muted">غير متوفر حالياً</div>`}
     `;
+
+    const resCard = $('statusResidenceCard');
+    if (resCard) {
+      const prof = state.profile || {};
+      const allHebs = Array.isArray(prof.hebergements) && prof.hebergements.length
+        ? [...prof.hebergements].filter(Boolean).sort((a, b) => Number(b.idAnneeAcademique || b.id || 0) - Number(a.idAnneeAcademique || a.id || 0))
+        : (prof.hebergement ? [prof.hebergement] : []);
+      const currentHeb = prof.hebergement ? describeHebergement(prof.hebergement) : (allHebs.length ? describeHebergement(allHebs[0]) : null);
+
+      resCard.innerHTML = `
+        <div class="section-head">
+          <h3>الإيواء والإقامة الجامعية</h3>
+          <span class="tag ${currentHeb ? currentHeb.statusCls : ''}">${currentHeb ? escapeHtml(currentHeb.statusLabel) : 'غير مقيم'}</span>
+        </div>
+        ${allHebs.length ? `<div class="stack">${allHebs.map((h, idx) => {
+          const info = describeHebergement(h);
+          if (!info) return '';
+          return `<div class="row-item${idx === 0 ? ' res-current-row' : ''}">
+            <div style="min-width:0;flex:1">
+              <div class="bold sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(info.resName)}</div>
+              ${info.details ? `<div class="xs muted">${escapeHtml(info.details)}</div>` : ''}
+            </div>
+            <span class="tag ${info.statusCls}">${escapeHtml(info.statusLabel)}</span>
+          </div>`;
+        }).join('')}</div>` : `<div class="xs muted">لا توجد طلبات إيواء مسجّلة في حسابك (طالب خارجي)</div>`}
+      `;
+    }
 
     const q = state.study.quitus;
     const qItems = [
@@ -563,6 +1132,11 @@
     saveLockscreenImage,
     renderStatus,
     openGpaCalcSheet,
-    updateCalcResult
+    updateCalcResult,
+    computeStudyProjection,
+    openYearArchiveSheet,
+    selectArchiveYear,
+    loadAllArchiveYears,
+    renderYearArchiveSheetBody
   });
 })(window);
