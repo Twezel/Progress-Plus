@@ -84,6 +84,10 @@
     if (App.state && App.state.session && App.state.session.token) {
       renderActiveView();
     }
+    const tgOv = App.$('telegramOverlay');
+    if (tgOv && !tgOv.classList.contains('hidden') && typeof App.openTelegramPopup === 'function') {
+      App.openTelegramPopup();
+    }
   }
 
   function renderActiveView() {
@@ -525,6 +529,9 @@
       if (state.session && state.localNotifEnabled) {
         App.ensureNotifPermission().then(ok => { if (ok) App.scheduleLocalReminders(); });
       }
+      if (state.session && typeof App.maybeShowTelegramPopup === 'function') {
+        App.maybeShowTelegramPopup({ delayMs: 900 });
+      }
       return;
     }
 
@@ -657,6 +664,46 @@
         }
       } catch (_) {}
       showToast(T('البريد: {email}', { email }), '');
+      return;
+    }
+
+    if (action === 'open-telegram-popup') {
+      App.closeSheet();
+      App.openTelegramPopup();
+      return;
+    }
+
+    if (action === 'join-telegram-channel') {
+      spawnSparkleBurst(actEl);
+      state.telegramJoined = true;
+      state.telegramSnoozeUntil = 0;
+      App.saveState();
+      App.closeTelegramPopup();
+      App.openTelegramChannel();
+      showToast(T('شكراً لانضمامك إلى قناة Progress Plus'), 'ok');
+      return;
+    }
+
+    if (action === 'snooze-telegram-popup') {
+      state.telegramSnoozeUntil = Date.now() + (App.TELEGRAM_SNOOZE_MS || 3 * 24 * 60 * 60 * 1000);
+      App.saveState();
+      App.closeTelegramPopup();
+      return;
+    }
+
+    if (action === 'dismiss-telegram-popup') {
+      state.telegramDismissed = true;
+      App.saveState();
+      App.closeTelegramPopup();
+      return;
+    }
+
+    if (action === 'close-tg-backdrop') {
+      if (e.target === $('telegramOverlay')) {
+        state.telegramSnoozeUntil = Date.now() + (App.TELEGRAM_SNOOZE_MS || 3 * 24 * 60 * 60 * 1000);
+        App.saveState();
+        App.closeTelegramPopup();
+      }
       return;
     }
 
@@ -926,6 +973,9 @@
         App.saveState();
         showAppShell();
         await syncAllData({ silent: true, force: true });
+        if (typeof App.maybeShowTelegramPopup === 'function') {
+          App.maybeShowTelegramPopup({ delayMs: 1200 });
+        }
       } catch (err) {
         showToast(err.message || T('فشل تسجيل الدخول'), 'danger');
       } finally {
@@ -1073,6 +1123,12 @@
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !App.ui.forceUpdateActive) {
+      const tgOv = App.$('telegramOverlay');
+      if (tgOv && !tgOv.classList.contains('hidden')) {
+        App.state.telegramSnoozeUntil = Date.now() + (App.TELEGRAM_SNOOZE_MS || 3 * 24 * 60 * 60 * 1000);
+        App.saveState();
+        App.closeTelegramPopup();
+      }
       App.closeFullscreenCard();
       App.closeSheet();
     }
@@ -1109,8 +1165,13 @@
       syncAllData({ silent: true, force: false });
       if (App.state.policyAcceptedVersion !== App.POLICY_VERSION) {
         App.openPolicySheet(true);
-      } else if (App.state.localNotifEnabled) {
-        App.ensureNotifPermission().then(ok => { if (ok) App.scheduleLocalReminders(); });
+      } else {
+        if (App.state.localNotifEnabled) {
+          App.ensureNotifPermission().then(ok => { if (ok) App.scheduleLocalReminders(); });
+        }
+        if (typeof App.maybeShowTelegramPopup === 'function') {
+          App.maybeShowTelegramPopup({ delayMs: 1600 });
+        }
       }
     } else {
       showLoginScreen();

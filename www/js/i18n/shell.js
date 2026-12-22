@@ -274,6 +274,21 @@
       en: 'Enabled • Auto-book at {book} (15m reminder at {warn})'
     },
     'تم إيقاف الحجز التلقائي': { fr: 'Auto-réservation désactivée', en: 'Auto-booking paused' },
-    'تم تغيير اللغة': { fr: 'Langue mise à jour', en: 'Language updated' }
+    'تم تغيير اللغة': { fr: 'Langue mise à jour', en: 'Language updated' },
+    'انضم لقناتنا على تلجرام': { fr: 'Rejoignez notre chaîne Telegram', en: 'Join our Telegram channel' },
+    'كن أول من يحصل على التحديثات الجديدة، الميزات الحصرية، وآخر أخبار Progress Plus.': {
+      fr: 'Recevez en premier les nouvelles mises à jour, fonctionnalités exclusives et actualités de Progress Plus.',
+      en: 'Be the first to get new updates, exclusive features, and the latest Progress Plus news.'
+    },
+    'تحديثات فورية': { fr: 'Mises à jour', en: 'Fast updates' },
+    'ميزات جديدة': { fr: 'Nouveautés', en: 'New features' },
+    'دعم سريع': { fr: 'Support rapide', en: 'Quick support' },
+    'انضم للقناة الآن': { fr: 'Rejoindre la chaîne', en: 'Join channel now' },
+    'لا تُظهر مجدداً': { fr: 'Ne plus afficher', en: 'Don’t show again' },
+    'قناة التطبيق على تلجرام': { fr: 'Chaîne Telegram officielle', en: 'Official Telegram channel' },
+    'شكراً لانضمامك إلى قناة Progress Plus': {
+      fr: 'Merci d’avoir rejoint Progress Plus !',
+      en: 'Thanks for joining Progress Plus!'
+    }
   });
 })(typeof window !== 'undefined' ? window : globalThis);
