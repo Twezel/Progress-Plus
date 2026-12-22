@@ -1,6 +1,6 @@
 {
-  "latestVersion": "3.4.2",
-  "minRequiredVersion": "3.4.2",
+  "latestVersion": "3.4.3",
+  "minRequiredVersion": "3.4.3",
   "apkUrl": "https://github.com/Twezel/Progress-Plus/releases/latest/download/Progress-Plus.apk",
-  "notes": "إصلاح جذري لتنبيهات الحصص والحافلات والامتحانات عبر مجدول منبهات أندرويد دقيق أصلي يعمل حتى مع قفل الشاشة وإعادة تشغيل الهاتف، مع دعم صلاحية USE_EXACT_ALARM وإصلاح قراءة أيام وأوقات الحصص."
+  "notes": "تحديث جديد وصل!\n\n- اعادة تصميم واجهة تطبيق\n- اعادة تصميم خانة \"الإطعام\" بشكل اسهل\n- اضافة \"مساعد ملف المنحة\"\n- تحسينات في اداء و استقرار"
 }
