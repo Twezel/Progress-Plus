@@ -168,7 +168,7 @@
       <div class="update-ver-row ltr" style="justify-content:flex-start;margin-bottom:10px">
         <span class="xs muted">${escapeHtml(T('الإصدار الحالي: v{v}', { v: APP_VERSION }))}</span>
       </div>
-      <p class="sm muted" style="margin-bottom:16px;line-height:1.65">${escapeHtml(notes)}</p>
+      <p class="sm muted" style="margin-bottom:16px;line-height:1.65;white-space:pre-line">${escapeHtml(notes)}</p>
       <div class="hero-row">
         <button type="button" class="btn btn-soft" style="flex:1" data-action="dismiss-optional-update" data-ver="${escapeHtml(targetVer)}">${escapeHtml(T('لاحقاً'))}</button>
         <button type="button" class="btn btn-primary" style="flex:1.4" data-action="download-app-update">${escapeHtml(T('تحميل التحديث'))}</button>
