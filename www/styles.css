@@ -3127,6 +3127,75 @@ body {
   color: var(--text);
   word-break: break-all;
 }
+.bourse-bundle-head {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 12px 10px;
+}
+.bourse-bundle-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.bourse-bundle-note {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--text-2);
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+}
+.bourse-bundle-filebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bourse-subitems {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.bourse-subitem {
+  border-bottom: 1px solid var(--border);
+}
+.bourse-subitem:last-child {
+  border-bottom: none;
+}
+.bourse-subitem-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 11px;
+}
+.bourse-sub-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.bourse-sub-dot.is-done {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.bourse-subitem-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  flex-shrink: 0;
+}
 
 /* Respect Reduced Motion Preferences */
 @media (prefers-reduced-motion: reduce) {
