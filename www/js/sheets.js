@@ -29,11 +29,19 @@
     if (!box) return;
     const permCls = diag.displayPerm === 'granted' ? 'tag-ok' : (diag.displayPerm === 'denied' ? 'tag-danger' : 'tag-warn');
     const permTxt = diag.displayPerm === 'granted' ? T('مسموح') : (diag.displayPerm === 'denied' ? T('مرفوض') : (diag.isNative ? T('غير محدد') : T('متصفح')));
+    const exactRow = (diag.isNative && diag.exactAlarm === 'denied') ? `
+      <div class="settings-divider"></div>
+      <button type="button" class="settings-row settings-row-btn" data-action="open-exact-alarm">
+        <span class="xs bold" style="color:var(--amber)">${App.escapeHtml(T('تفعيل المنبّهات الدقيقة للتنبيهات'))}</span>
+        <span class="tag tag-warn">${App.escapeHtml(T('تفعيل'))}</span>
+      </button>
+    ` : '';
     box.innerHTML = `
       <div class="settings-row">
         <span class="xs muted">${App.escapeHtml(T('إذن الإشعارات'))}</span>
         <span class="tag ${permCls}">${App.escapeHtml(permTxt)}</span>
       </div>
+      ${exactRow}
     `;
   }
 

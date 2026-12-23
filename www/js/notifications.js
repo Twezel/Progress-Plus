@@ -2,7 +2,7 @@
   'use strict';
 
   const App = global.WebetuApp;
-  const NOTIF_CHANNEL_ID = 'progress_alerts_v2';
+  const NOTIF_CHANNEL_ID = 'progress_alerts_v3';
   let notifChannelReady = false;
   let scheduleChain = Promise.resolve(0);
 
@@ -46,6 +46,7 @@
         description: T('تنبيهات الحصص، الحافلات، الامتحانات، النقاط، والكشوف'),
         importance: 4,
         visibility: 1,
+        sound: 'default',
         vibration: true,
         lights: true,
         lightColor: '#10B981'

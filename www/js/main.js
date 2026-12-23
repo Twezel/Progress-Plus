@@ -979,24 +979,6 @@
       return;
     }
 
-    if (action === 'test-anti-waste-notif') {
-      actEl.disabled = true;
-      try {
-        await syncNativeBackgroundConfig();
-        const res = await App.fireTestAntiWasteNotif();
-        if (res && res.delaySec > 0) {
-          showToast(T('سيصلك تنبيه منع التبذير التجريبي خلال {s} ثوانٍ (حتى لو أغلقت الشاشة)', { s: res.delaySec }), 'ok');
-        } else {
-          showToast(T('تم إرسال تنبيه منع التبذير التجريبي'), 'ok');
-        }
-      } catch (err) {
-        showToast((err && err.message) || T('تعذّر إرسال التنبيه التجريبي — تأكد من إذن الإشعارات'), 'danger');
-      } finally {
-        actEl.disabled = false;
-      }
-      return;
-    }
-
     if (action === 'show-meal-qr') {
       const code = `MEAL:${actEl.dataset.id}:${(state.session && state.session.uuid) || ''}`;
       App.openSheet(`
@@ -1311,13 +1293,16 @@
       await consumeNativeBackgroundUpdates();
       showAppShell();
       applyLanguageUi();
-      syncNativeBackgroundConfig();
+      await syncNativeBackgroundConfig();
       syncAllData({ silent: true, force: false });
       if (App.state.policyAcceptedVersion !== App.POLICY_VERSION) {
         App.openPolicySheet(true);
       } else {
-        if (App.state.localNotifEnabled) {
+        if (App.state.localNotifEnabled || (App.state.autoMeals && App.state.autoMeals.enabled)) {
           App.ensureNotifPermission().then(ok => { if (ok) App.scheduleLocalReminders(); });
+        }
+        if (App.state.autoMeals && App.state.autoMeals.enabled) {
+          App.runAutoBooking(true);
         }
         if (typeof App.maybeShowTelegramPopup === 'function') {
           App.maybeShowTelegramPopup({ delayMs: 1600 });
@@ -1337,7 +1322,14 @@
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
-        if (App.state.session) syncAllData({ silent: true, force: false });
+        if (App.state.session) {
+          consumeNativeBackgroundUpdates().then(() => {
+            if (App.state.autoMeals && App.state.autoMeals.enabled) {
+              App.runAutoBooking(true);
+            }
+          });
+          syncAllData({ silent: true, force: false });
+        }
         if (typeof App.checkForAppUpdates === 'function') App.checkForAppUpdates({ manual: false });
       }
     });
@@ -1347,6 +1339,13 @@
         syncAllData({ silent: true, force: false });
       }
     }, AUTO_SYNC_INTERVAL_MS);
+
+    // Lightweight 60s foreground check so due auto-booking / anti-waste executes right on time while app is open
+    setInterval(() => {
+      if (document.visibilityState === 'visible' && App.state.session && App.state.autoMeals && App.state.autoMeals.enabled) {
+        App.runAutoBooking(true);
+      }
+    }, 60 * 1000);
   }
 
   init();

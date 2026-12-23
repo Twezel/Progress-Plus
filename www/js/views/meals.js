@@ -177,13 +177,10 @@
           const nextTxt = nextAw
             ? T('تنبيه منع التبذير القادم: {day} {time}', { day: nextAw.dayLabel, time: nextAw.antiWasteTime })
             : T('تنبيه منع التبذير قبل 15 د ({time})', { time: slots.antiWasteTime });
-          schedBox.className = 'meal-auto-pill meal-auto-pill-rich';
+          schedBox.className = 'meal-auto-pill';
           schedBox.innerHTML = `
-            <div class="meal-auto-pill-copy">
-              <span class="xs bold">${escapeHtml(nextTxt)}</span>
-              <span class="xs muted">${escapeHtml(T('موعد الحجز التلقائي:'))} <span class="ltr num">${escapeHtml(slots.autoBookTime)}</span></span>
-            </div>
-            <button type="button" class="btn btn-soft btn-xs meal-test-aw-btn" data-action="test-anti-waste-notif">${escapeHtml(T('تجربة التنبيه'))}</button>
+            <span class="xs bold">${escapeHtml(T('موعد حجزك:'))} <span class="ltr num">${escapeHtml(slots.autoBookTime)}</span></span>
+            <span class="xs muted">• ${escapeHtml(nextTxt)}</span>
           `;
         } else {
           schedBox.className = 'hidden';

@@ -326,6 +326,8 @@
     'عبر قناتنا على تلجرام': { fr: 'Via notre chaîne Telegram', en: 'Via our Telegram channel' },
     'نسخ رابط قناة تلجرام': { fr: 'Copier le lien Telegram', en: 'Copy Telegram channel link' },
     'نسخ الرابط': { fr: 'Copier le lien', en: 'Copy link' },
-    'تم نسخ رابط قناة تلجرام': { fr: 'Lien de la chaîne Telegram copié', en: 'Telegram channel link copied' }
+    'تم نسخ رابط قناة تلجرام': { fr: 'Lien de la chaîne Telegram copié', en: 'Telegram channel link copied' },
+    'تفعيل المنبّهات الدقيقة للتنبيهات': { fr: 'Activer les alarmes exactes', en: 'Enable exact alarms for alerts' },
+    'تفعيل': { fr: 'Activer', en: 'Enable' }
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -72,8 +72,11 @@ import javax.crypto.spec.SecretKeySpec;
 public class BackgroundSyncWorker extends Worker {
     public static final String PREFS_NAME = "progress_plus_bg_sync";
     public static final String WORK_NAME = "progress_plus_bg_sync_work";
-    public static final String WORK_SPEC_VERSION = "60m_gentle_v2";
-    private static final String CHANNEL_ID = "progress_alerts_v2";
+    public static final String WORK_SPEC_VERSION = "60m_gentle_v3";
+    public static final String AUTO_BOOK_NOW_WORK = "progress_plus_auto_book_now";
+    public static final String AUTO_BOOK_SLOT_WORK = "progress_plus_auto_book_slot";
+    public static final String ANTI_WASTE_BACKUP_WORK = "progress_plus_anti_waste_backup";
+    private static final String CHANNEL_ID = "progress_alerts_v3";
     private static final String WEBETU_INFOS = "https://api-webetu.mesrs.dz/api/infos";
     private static final String DEFAULT_ONOU_BASE = "https://gs-api.onou.dz/api";
     private static final String HMAC_SECRET = "pUzHUW2WX54uCzhO8JC2eQ6g1Ol21upw";
@@ -101,11 +104,40 @@ public class BackgroundSyncWorker extends Worker {
 
         boolean localNotifEnabled = prefs.getBoolean("localNotifEnabled", true);
         boolean autoMealsEnabled = prefs.getBoolean("autoMealsEnabled", false);
+        long now = System.currentTimeMillis();
+        String mode = getInputData().getString("mode");
+
+        // Exact-time anti-waste backup trigger (zero network needed)
+        if ("anti_waste".equals(mode)) {
+            if (autoMealsEnabled) {
+                try {
+                    JSONObject autoMeals = parseJsonObject(prefs.getString("autoMealsJson", "{}"));
+                    TimeZone tz = TimeZone.getTimeZone("Africa/Algiers");
+                    Calendar todayCal = Calendar.getInstance(tz);
+                    SimpleDateFormat isoFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                    isoFmt.setTimeZone(tz);
+                    String todayISO = isoFmt.format(todayCal.getTime());
+                    maybeSendAntiWasteAlert(prefs, autoMeals, uuid, todayCal, todayISO, isoFmt, now);
+                    ReminderScheduler.ensureNextAutoMealAlarms(getApplicationContext());
+                } catch (Exception ignored) {}
+            }
+            return Result.success();
+        }
+
+        // Exact-time auto-booking trigger (fired right at user's scheduled booking minute)
+        if ("auto_book".equals(mode)) {
+            if (autoMealsEnabled && now >= prefs.getLong("backoffUntilMs", 0L)) {
+                try {
+                    runAutoMealBooking(prefs, token, uuid, now, true);
+                } catch (Exception ignored) {}
+            }
+            return Result.success();
+        }
+
         if (!localNotifEnabled && !autoMealsEnabled) {
             return Result.success();
         }
 
-        long now = System.currentTimeMillis();
         long backoffUntil = prefs.getLong("backoffUntilMs", 0L);
         if (now < backoffUntil) {
             return Result.success();
@@ -129,7 +161,8 @@ public class BackgroundSyncWorker extends Worker {
 
         try {
             if (autoMealsEnabled && System.currentTimeMillis() >= prefs.getLong("backoffUntilMs", 0L)) {
-                runAutoMealBooking(prefs, token, uuid, now);
+                runAutoMealBooking(prefs, token, uuid, now, false);
+                ReminderScheduler.ensureNextAutoMealAlarms(getApplicationContext());
             }
         } catch (Exception ignored) {
         }
@@ -720,10 +753,13 @@ public class BackgroundSyncWorker extends Worker {
             .putLong("deferBookingUntilMs", now + 15L * 60L * 1000L)
             .apply();
         recordAndNotify(prefs, title, body, true);
+        try {
+            ReminderScheduler.ensureNextAutoMealAlarms(getApplicationContext());
+        } catch (Exception ignored) {}
         return true;
     }
 
-    private void runAutoMealBooking(SharedPreferences prefs, String progresToken, String uuid, long now) throws Exception {
+    private void runAutoMealBooking(SharedPreferences prefs, String progresToken, String uuid, long now, boolean isExactTrigger) throws Exception {
         String wilaya = prefs.getString("wilaya", "");
         String residence = prefs.getString("residence", "");
         if ((wilaya == null || wilaya.isEmpty()) && (residence == null || residence.isEmpty())) return;
@@ -739,8 +775,8 @@ public class BackgroundSyncWorker extends Worker {
         String lastAutoDate = autoMeals.optString("lastAutoDate", "");
         if (todayISO.equals(lastAutoDate)) return;
 
-        // If we already verified today that enough future days are booked, skip ONOU for the rest of today
-        if (todayISO.equals(prefs.getString("mealVerifiedOkDate", ""))) return;
+        // If we already verified today that enough future days are booked, skip periodic ONOU checks (exact triggers still verify)
+        if (!isExactTrigger && todayISO.equals(prefs.getString("mealVerifiedOkDate", ""))) return;
 
         // 1. Fallback 15-min pre-booking anti-waste alert (zero ONOU requests; runs even if depot cache isn't set yet)
         if (maybeSendAntiWasteAlert(prefs, autoMeals, uuid, todayCal, todayISO, isoFmt, now)) {
@@ -748,16 +784,21 @@ public class BackgroundSyncWorker extends Worker {
         }
 
         String defaultDepot = autoMeals.optString("defaultDepotId", "");
-        if (defaultDepot.isEmpty()) return;
 
         // 2. Staggered per-user booking slot (08:30 - 22:00 Algeria time) + 15-min grace guard:
         int dzNowMin = todayCal.get(Calendar.HOUR_OF_DAY) * 60 + todayCal.get(Calendar.MINUTE);
         int userBookMin = getAutoBookMinuteOfDay(uuid);
         if (dzNowMin < userBookMin) return;
-        if (now < prefs.getLong("deferBookingUntilMs", 0L)) return;
+        long deferUntil = prefs.getLong("deferBookingUntilMs", 0L);
+        if (now < deferUntil) {
+            try {
+                ReminderScheduler.ensureNextAutoMealAlarms(getApplicationContext());
+            } catch (Exception ignored) {}
+            return;
+        }
 
-        // Throttle ONOU checks to at most once every 2 hours after the user's personal booking slot
-        if ((now - prefs.getLong("lastMealCheckMs", 0L)) < (2L * 60L * 60L * 1000L)) return;
+        // Throttle periodic ONOU checks to at most once every 2 hours; exact booking slot trigger runs immediately!
+        if (!isExactTrigger && (now - prefs.getLong("lastMealCheckMs", 0L)) < (2L * 60L * 60L * 1000L)) return;
         prefs.edit().putLong("lastMealCheckMs", now).apply();
 
         String onouBase = prefs.getString("onouBase", DEFAULT_ONOU_BASE);
@@ -927,7 +968,7 @@ public class BackgroundSyncWorker extends Worker {
                 .putString("mealVerifiedOkDate", todayISO)
                 .apply();
             try {
-                ReminderScheduler.ensureNextAntiWasteAlarm(getApplicationContext());
+                ReminderScheduler.ensureNextAutoMealAlarms(getApplicationContext());
             } catch (Exception ignored) {}
             String lang = getAppLang(prefs);
             recordAndNotify(prefs,
@@ -1141,11 +1182,9 @@ public class BackgroundSyncPlugin extends Plugin {
         ed.putString("workSpecVersion", BackgroundSyncWorker.WORK_SPEC_VERSION);
         ed.apply();
 
-        if (autoMealsEnabled && token != null && !token.isEmpty() && uuid != null && !uuid.isEmpty()) {
-            try {
-                ReminderScheduler.ensureNextAntiWasteAlarm(ctx.getApplicationContext());
-            } catch (Exception ignored) {}
-        }
+        try {
+            ReminderScheduler.ensureNextAutoMealAlarms(ctx.getApplicationContext());
+        } catch (Exception ignored) {}
 
         boolean scheduled = false;
         WorkManager wm = WorkManager.getInstance(ctx);
@@ -1181,25 +1220,12 @@ public class BackgroundSyncPlugin extends Plugin {
         String remindersJson = call.getString("remindersJson", "[]");
         int count = ReminderScheduler.replaceAll(ctx, remindersJson);
         try {
-            ReminderScheduler.ensureNextAntiWasteAlarm(ctx.getApplicationContext());
+            ReminderScheduler.ensureNextAutoMealAlarms(ctx.getApplicationContext());
         } catch (Exception ignored) {}
         boolean exactAllowed = ReminderScheduler.canScheduleExact(ctx);
         JSObject ret = new JSObject();
         ret.put("count", count);
         ret.put("exactAllowed", exactAllowed);
-        call.resolve(ret);
-    }
-
-    @PluginMethod
-    public void scheduleTestReminder(PluginCall call) {
-        Context ctx = getContext();
-        long delayMs = call.getLong("delayMs", 5000L);
-        String title = call.getString("title", "Progress Plus");
-        String body = call.getString("body", "");
-        boolean ok = ReminderScheduler.scheduleTest(ctx.getApplicationContext(), delayMs, title, body);
-        JSObject ret = new JSObject();
-        ret.put("scheduled", ok);
-        ret.put("exactAllowed", ReminderScheduler.canScheduleExact(ctx));
         call.resolve(ret);
     }
 
@@ -1242,7 +1268,11 @@ public class BackgroundSyncPlugin extends Plugin {
         Context ctx = getContext();
         ReminderScheduler.cancelAll(ctx);
         ctx.getSharedPreferences(BackgroundSyncWorker.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply();
-        WorkManager.getInstance(ctx).cancelUniqueWork(BackgroundSyncWorker.WORK_NAME);
+        WorkManager wm = WorkManager.getInstance(ctx);
+        wm.cancelUniqueWork(BackgroundSyncWorker.WORK_NAME);
+        wm.cancelUniqueWork(BackgroundSyncWorker.AUTO_BOOK_NOW_WORK);
+        wm.cancelUniqueWork(BackgroundSyncWorker.AUTO_BOOK_SLOT_WORK);
+        wm.cancelUniqueWork(BackgroundSyncWorker.ANTI_WASTE_BACKUP_WORK);
         call.resolve();
     }
 }
@@ -1250,7 +1280,7 @@ public class BackgroundSyncPlugin extends Plugin {
 
 fs.writeFileSync(path.join(javaPkgDir, 'BackgroundSyncPlugin.java'), pluginJava, 'utf8');
 
-// 4. Write ReminderAlarmReceiver.java (exact heads-up notifications on progress_alerts_v2, zero status-bar alarm icon)
+// 4. Write ReminderAlarmReceiver.java (exact heads-up notifications on progress_alerts_v3 + exact auto-booking trigger)
 const alarmReceiverJava = `package dz.webetu.plus;
 
 import android.app.Notification;
@@ -1271,6 +1301,13 @@ import android.os.PowerManager;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
+import androidx.work.Constraints;
+import androidx.work.Data;
+import androidx.work.ExistingWorkPolicy;
+import androidx.work.NetworkType;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.OutOfQuotaPolicy;
+import androidx.work.WorkManager;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -1278,26 +1315,53 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 public class ReminderAlarmReceiver extends BroadcastReceiver {
-    public static final String CHANNEL_ID = "progress_alerts_v2";
+    public static final String CHANNEL_ID = "progress_alerts_v3";
     public static final String EXTRA_ID = "rem_id";
     public static final String EXTRA_TITLE = "rem_title";
     public static final String EXTRA_BODY = "rem_body";
-    public static final int TEST_ANTI_WASTE_ID = 58999;
+    public static final String EXTRA_KIND = "rem_kind";
+    public static final int NATIVE_ANTI_WASTE_ID = 58500;
+    public static final int NATIVE_AUTO_BOOK_ID = 58600;
 
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent == null) return;
+        Context appCtx = context.getApplicationContext();
+        int id = intent.getIntExtra(EXTRA_ID, (int) (45000 + (System.currentTimeMillis() % 10000)));
+        String kind = intent.getStringExtra(EXTRA_KIND);
+
+        // Exact-time auto-booking trigger -> enqueue expedited OneTimeWorkRequest immediately!
+        if (id == NATIVE_AUTO_BOOK_ID || "auto_book".equals(kind)) {
+            try {
+                SharedPreferences bgPrefs = appCtx.getSharedPreferences(BackgroundSyncWorker.PREFS_NAME, Context.MODE_PRIVATE);
+                if (!bgPrefs.getBoolean("autoMealsEnabled", false)) return;
+                Constraints constraints = new Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build();
+                Data input = new Data.Builder().putString("mode", "auto_book").build();
+                OneTimeWorkRequest req = new OneTimeWorkRequest.Builder(BackgroundSyncWorker.class)
+                    .setConstraints(constraints)
+                    .setInputData(input)
+                    .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                    .build();
+                WorkManager.getInstance(appCtx).enqueueUniqueWork(
+                    BackgroundSyncWorker.AUTO_BOOK_NOW_WORK,
+                    ExistingWorkPolicy.REPLACE,
+                    req
+                );
+            } catch (Exception ignored) {}
+            return;
+        }
+
         String title = intent.getStringExtra(EXTRA_TITLE);
         String body = intent.getStringExtra(EXTRA_BODY);
-        int id = intent.getIntExtra(EXTRA_ID, (int) (45000 + (System.currentTimeMillis() % 10000)));
         if (title == null || title.trim().isEmpty()) return;
 
-        // Real anti-waste alarms (58000..58998) — exclude 58999 (user-triggered test alarm)
-        if (id >= 58000 && id < TEST_ANTI_WASTE_ID) {
+        SharedPreferences bgPrefs = appCtx.getSharedPreferences(BackgroundSyncWorker.PREFS_NAME, Context.MODE_PRIVATE);
+        boolean isAntiWaste = (id >= 58000 && id < NATIVE_AUTO_BOOK_ID);
+
+        if (isAntiWaste) {
             try {
-                SharedPreferences bgPrefs = context.getApplicationContext()
-                    .getSharedPreferences(BackgroundSyncWorker.PREFS_NAME, Context.MODE_PRIVATE);
-                // Only abort if autoMealsEnabled was explicitly disabled
                 if (bgPrefs.contains("autoMealsEnabled") && !bgPrefs.getBoolean("autoMealsEnabled", true)) {
                     return;
                 }
@@ -1307,14 +1371,18 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 String todayISO = isoFmt.format(Calendar.getInstance(tz).getTime());
                 if (todayISO.equals(bgPrefs.getString("antiWasteAlertDate", ""))) return;
 
-                // Record alert date + guarantee 15-minute grace window before WorkManager can book
+                // Record alert date + guarantee 15-minute grace window before booking executes
                 bgPrefs.edit()
                     .putString("antiWasteAlertDate", todayISO)
                     .putLong("deferBookingUntilMs", System.currentTimeMillis() + 15L * 60L * 1000L)
                     .apply();
-                BackgroundSyncWorker.appendPendingNotif(bgPrefs, title, body != null ? body : "");
             } catch (Exception ignored) {}
         }
+
+        // Record EVERY fired notification into in-app notifications bell
+        try {
+            BackgroundSyncWorker.appendPendingNotif(bgPrefs, title, body != null ? body : "");
+        } catch (Exception ignored) {}
 
         PowerManager.WakeLock wl = null;
         try {
@@ -1323,10 +1391,11 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ProgressPlus:ReminderWake");
                 wl.acquire(4000L);
             }
-            postNotification(context, id, title, body != null ? body : "");
-            if (id >= 58000 && id < TEST_ANTI_WASTE_ID) {
+            postNotification(appCtx, id, title, body != null ? body : "");
+            if (isAntiWaste) {
                 try {
-                    ReminderScheduler.ensureNextAntiWasteAlarm(context.getApplicationContext());
+                    // Arm exact auto-booking trigger for 15 minutes from now!
+                    ReminderScheduler.ensureNextAutoMealAlarms(appCtx);
                 } catch (Exception ignored) {}
             }
         } catch (Exception ignored) {
@@ -1349,8 +1418,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel existing = nm.getNotificationChannel(CHANNEL_ID);
             if (existing == null) {
-                NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "تنبيهات الحصص والمواعيد", NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription("تنبيهات دقيقة للحصص، الحافلات، الامتحانات، والنقاط، ومنع التبذير");
+                NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "تنبيهات Progress Plus", NotificationManager.IMPORTANCE_HIGH);
+                ch.setDescription("تنبيهات دقيقة للحصص، الحافلات، الامتحانات، النقاط، ومنع التبذير والحجز التلقائي");
                 ch.enableLights(true);
                 ch.setLightColor(Color.parseColor("#10B981"));
                 ch.enableVibration(true);
@@ -1398,7 +1467,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
 fs.writeFileSync(path.join(javaPkgDir, 'ReminderAlarmReceiver.java'), alarmReceiverJava, 'utf8');
 
-// 5. Write ReminderScheduler.java (exact setExactAndAllowWhileIdle + native anti-waste self-rearming)
+// 5. Write ReminderScheduler.java (exact AlarmManager + WorkManager dual-layer anti-waste & auto-booking engine)
 const schedulerJava = `package dz.webetu.plus;
 
 import android.app.AlarmManager;
@@ -1407,6 +1476,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+
+import androidx.work.Constraints;
+import androidx.work.Data;
+import androidx.work.ExistingWorkPolicy;
+import androidx.work.NetworkType;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.WorkManager;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -1419,11 +1495,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.concurrent.TimeUnit;
 
 public class ReminderScheduler {
     private static final String PREFS_NAME = "progress_plus_reminders";
     private static final String KEY_ITEMS = "items_json";
-    private static final int NATIVE_ANTI_WASTE_ID = 58500;
+    private static final int NATIVE_ANTI_WASTE_ID = ReminderAlarmReceiver.NATIVE_ANTI_WASTE_ID;
+    private static final int NATIVE_AUTO_BOOK_ID = ReminderAlarmReceiver.NATIVE_AUTO_BOOK_ID;
     private static final String[] DAYS_AR = new String[]{"الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"};
     private static final String[] DAYS_FR = new String[]{"Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"};
     private static final String[] DAYS_EN = new String[]{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
@@ -1435,11 +1513,6 @@ public class ReminderScheduler {
             return am.canScheduleExactAlarms();
         }
         return true;
-    }
-
-    public static boolean scheduleTest(Context ctx, long delayMs, String title, String body) {
-        long clamped = Math.max(2000L, Math.min(60000L, delayMs));
-        return scheduleSingle(ctx, ReminderAlarmReceiver.TEST_ANTI_WASTE_ID, System.currentTimeMillis() + clamped, title, body);
     }
 
     private static long computeSeed(String uuid) {
@@ -1464,12 +1537,29 @@ public class ReminderScheduler {
         return DAYS_AR[i];
     }
 
-    public static synchronized void ensureNextAntiWasteAlarm(Context ctx) {
+    private static void cancelSingleById(Context ctx, int id) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        PendingIntent pi = buildAlarmIntent(ctx, id, "", "", "", PendingIntent.FLAG_NO_CREATE);
+        if (pi != null) {
+            am.cancel(pi);
+            pi.cancel();
+        }
+    }
+
+    public static synchronized void ensureNextAutoMealAlarms(Context ctx) {
         try {
             SharedPreferences bgPrefs = ctx.getSharedPreferences(BackgroundSyncWorker.PREFS_NAME, Context.MODE_PRIVATE);
-            if (!bgPrefs.getBoolean("autoMealsEnabled", false)) return;
+            WorkManager wm = WorkManager.getInstance(ctx);
+            boolean enabled = bgPrefs.getBoolean("autoMealsEnabled", false);
             String uuid = bgPrefs.getString("uuid", "");
-            if (uuid == null || uuid.isEmpty()) return;
+            if (!enabled || uuid == null || uuid.isEmpty()) {
+                cancelSingleById(ctx, NATIVE_ANTI_WASTE_ID);
+                cancelSingleById(ctx, NATIVE_AUTO_BOOK_ID);
+                wm.cancelUniqueWork(BackgroundSyncWorker.ANTI_WASTE_BACKUP_WORK);
+                wm.cancelUniqueWork(BackgroundSyncWorker.AUTO_BOOK_SLOT_WORK);
+                return;
+            }
 
             String rawAuto = bgPrefs.getString("autoMealsJson", "{}");
             JSONObject autoMeals = new JSONObject(rawAuto != null && !rawAuto.isEmpty() ? rawAuto : "{}");
@@ -1480,6 +1570,7 @@ public class ReminderScheduler {
             int renewThreshold = Math.min(2, Math.max(0, autoMeals.optInt("renewThreshold", 0)));
             String lastAutoDate = autoMeals.optString("lastAutoDate", "");
             String lastAwDate = bgPrefs.getString("antiWasteAlertDate", "");
+            long deferUntilMs = bgPrefs.getLong("deferBookingUntilMs", 0L);
             String lang = bgPrefs.getString("lang", "ar");
 
             Set<String> knownDates = new HashSet<>();
@@ -1494,18 +1585,20 @@ public class ReminderScheduler {
             int autoBookMin = 510 + (int) (computeSeed(uuid) % 810L);
             int antiWasteMin = autoBookMin - 15;
             long now = System.currentTimeMillis();
-            long minFuture = now + 5000L;
 
             TimeZone tz = TimeZone.getTimeZone("Africa/Algiers");
             SimpleDateFormat isoFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
             isoFmt.setTimeZone(tz);
             Calendar baseCal = Calendar.getInstance(tz);
 
-            for (int off = 0; off <= 13; off++) {
+            boolean armedAntiWaste = false;
+            boolean armedAutoBook = false;
+
+            for (int off = 0; off <= 13 && (!armedAntiWaste || !armedAutoBook); off++) {
                 Calendar d = (Calendar) baseCal.clone();
                 d.add(Calendar.DAY_OF_MONTH, off);
                 String dayISO = isoFmt.format(d.getTime());
-                if (off == 0 && (dayISO.equals(lastAutoDate) || dayISO.equals(lastAwDate))) continue;
+                if (off == 0 && dayISO.equals(lastAutoDate)) continue;
 
                 int futureCovered = 0;
                 for (String dt : knownDates) {
@@ -1538,41 +1631,99 @@ public class ReminderScheduler {
                 }
                 if (targetDayNames.isEmpty()) continue;
 
-                Calendar fireCal = (Calendar) d.clone();
-                fireCal.set(Calendar.HOUR_OF_DAY, antiWasteMin / 60);
-                fireCal.set(Calendar.MINUTE, antiWasteMin % 60);
-                fireCal.set(Calendar.SECOND, 0);
-                fireCal.set(Calendar.MILLISECOND, 0);
-                long triggerAtMs = fireCal.getTimeInMillis();
-                if (triggerAtMs <= minFuture) continue;
+                Calendar awCal = (Calendar) d.clone();
+                awCal.set(Calendar.HOUR_OF_DAY, antiWasteMin / 60);
+                awCal.set(Calendar.MINUTE, antiWasteMin % 60);
+                awCal.set(Calendar.SECOND, 0);
+                awCal.set(Calendar.MILLISECOND, 0);
+                long awTriggerMs = awCal.getTimeInMillis();
 
-                StringBuilder daysStr = new StringBuilder();
-                String sep = "ar".equals(lang) ? "، " : ", ";
-                for (int i = 0; i < targetDayNames.size(); i++) {
-                    if (i > 0) daysStr.append(sep);
-                    daysStr.append(targetDayNames.get(i));
+                Calendar bookCal = (Calendar) d.clone();
+                bookCal.set(Calendar.HOUR_OF_DAY, autoBookMin / 60);
+                bookCal.set(Calendar.MINUTE, autoBookMin % 60);
+                bookCal.set(Calendar.SECOND, 0);
+                bookCal.set(Calendar.MILLISECOND, 0);
+                long bookTriggerMs = bookCal.getTimeInMillis();
+
+                // 1. Arm Anti-Waste (exact AlarmManager + WorkManager backup with zero network constraint)
+                if (!armedAntiWaste && !(off == 0 && dayISO.equals(lastAwDate))) {
+                    long effectiveAwMs = awTriggerMs;
+                    if (off == 0 && awTriggerMs <= now + 5000L) {
+                        // Today's anti-waste time just passed and hasn't fired yet -> fire in 5s!
+                        effectiveAwMs = now + 5000L;
+                    }
+                    if (effectiveAwMs > now + 2000L) {
+                        StringBuilder daysStr = new StringBuilder();
+                        String sep = "ar".equals(lang) ? "، " : ", ";
+                        for (int i = 0; i < targetDayNames.size(); i++) {
+                            if (i > 0) daysStr.append(sep);
+                            daysStr.append(targetDayNames.get(i));
+                        }
+                        String batchText = batchDays == 1
+                            ? ("fr".equals(lang) ? "1 jour" : ("en".equals(lang) ? "1 day" : "يوم واحد"))
+                            : (batchDays == 2
+                                ? ("fr".equals(lang) ? "2 jours consécutifs" : ("en".equals(lang) ? "2 consecutive days" : "يومين متتاليين"))
+                                : ("fr".equals(lang) ? "3 jours consécutifs" : ("en".equals(lang) ? "3 consecutive days" : "3 أيام متتالية")));
+                        int dzNowMin = baseCal.get(Calendar.HOUR_OF_DAY) * 60 + baseCal.get(Calendar.MINUTE);
+                        String slotStr = (off == 0 && dzNowMin >= autoBookMin)
+                            ? fmtMin(Math.min(1439, dzNowMin + 15))
+                            : fmtMin(autoBookMin);
+                        String title = hasWeekend
+                            ? ("fr".equals(lang) ? "Rappel avant auto-réservation (dans 15 min) • Week-end"
+                                : ("en".equals(lang) ? "Auto-booking reminder (in 15 min) • Weekend"
+                                    : "تنبيه قبل الحجز التلقائي (بعد 15 دقيقة) • الويكند"))
+                            : ("fr".equals(lang) ? "Rappel avant auto-réservation (dans 15 min)"
+                                : ("en".equals(lang) ? "Auto-booking reminder (in 15 min)"
+                                    : "تنبيه قبل الحجز التلقائي (بعد 15 دقيقة)"));
+                        String body = "fr".equals(lang)
+                            ? ("Réservation auto prévue pour " + batchText + " (" + daysStr + ") à " + slotStr + ". Désactivez-la si vous ne prenez pas vos repas 😁")
+                            : ("en".equals(lang)
+                                ? ("Auto-booking will reserve " + batchText + " (" + daysStr + ") at " + slotStr + ". Pause it if you won't use these meals 😁")
+                                : ("سيتم الحجز التلقائي لـ " + batchText + " (" + daysStr + ") الساعة " + slotStr + "، تأكد من إلغاء الحجز التلقائي إذا لم تكن ستستفيد من الحجوزات 😁"));
+
+                        scheduleSingle(ctx, NATIVE_ANTI_WASTE_ID, effectiveAwMs, title, body, "anti_waste");
+
+                        // WorkManager backup (fires even if MIUI/OEM throttles AlarmManager; deduped via antiWasteAlertDate)
+                        long awDelayMs = Math.max(0L, effectiveAwMs - now);
+                        OneTimeWorkRequest awWork = new OneTimeWorkRequest.Builder(BackgroundSyncWorker.class)
+                            .setInitialDelay(awDelayMs, TimeUnit.MILLISECONDS)
+                            .setInputData(new Data.Builder().putString("mode", "anti_waste").build())
+                            .build();
+                        wm.enqueueUniqueWork(BackgroundSyncWorker.ANTI_WASTE_BACKUP_WORK, ExistingWorkPolicy.REPLACE, awWork);
+                        armedAntiWaste = true;
+                    }
                 }
-                String batchText = batchDays == 1
-                    ? ("fr".equals(lang) ? "1 jour" : ("en".equals(lang) ? "1 day" : "يوم واحد"))
-                    : (batchDays == 2
-                        ? ("fr".equals(lang) ? "2 jours consécutifs" : ("en".equals(lang) ? "2 consecutive days" : "يومين متتاليين"))
-                        : ("fr".equals(lang) ? "3 jours consécutifs" : ("en".equals(lang) ? "3 consecutive days" : "3 أيام متتالية")));
-                String slotStr = fmtMin(autoBookMin);
-                String title = hasWeekend
-                    ? ("fr".equals(lang) ? "Rappel avant auto-réservation (dans 15 min) • Week-end"
-                        : ("en".equals(lang) ? "Auto-booking reminder (in 15 min) • Weekend"
-                            : "تنبيه قبل الحجز التلقائي (بعد 15 دقيقة) • الويكند"))
-                    : ("fr".equals(lang) ? "Rappel avant auto-réservation (dans 15 min)"
-                        : ("en".equals(lang) ? "Auto-booking reminder (in 15 min)"
-                            : "تنبيه قبل الحجز التلقائي (بعد 15 دقيقة)"));
-                String body = "fr".equals(lang)
-                    ? ("Réservation auto prévue pour " + batchText + " (" + daysStr + ") à " + slotStr + ". Désactivez-la si vous ne prenez pas vos repas 😁")
-                    : ("en".equals(lang)
-                        ? ("Auto-booking will reserve " + batchText + " (" + daysStr + ") at " + slotStr + ". Pause it if you won't use these meals 😁")
-                        : ("سيتم الحجز التلقائي لـ " + batchText + " (" + daysStr + ") الساعة " + slotStr + "، تأكد من إلغاء الحجز التلقائي إذا لم تكن ستستفيد من الحجوزات 😁"));
 
-                scheduleSingle(ctx, NATIVE_ANTI_WASTE_ID, triggerAtMs, title, body);
-                return;
+                // 2. Arm Exact-Time Auto-Booking (AlarmManager + WorkManager Connected backup)
+                if (!armedAutoBook) {
+                    long effectiveBookMs = bookTriggerMs;
+                    if (off == 0) {
+                        if (deferUntilMs > effectiveBookMs) {
+                            effectiveBookMs = deferUntilMs;
+                        }
+                        if (!dayISO.equals(lastAwDate) && effectiveBookMs < now + 15L * 60L * 1000L) {
+                            // Ensure 15m after anti-waste fires if anti-waste hasn't fired yet today
+                            effectiveBookMs = now + 15L * 60L * 1000L + 5000L;
+                        } else if (dayISO.equals(lastAwDate) && effectiveBookMs <= now + 5000L) {
+                            // Anti-waste already alerted today and grace window passed -> book in 5s!
+                            effectiveBookMs = now + 5000L;
+                        }
+                    }
+                    if (effectiveBookMs > now + 2000L) {
+                        scheduleSingle(ctx, NATIVE_AUTO_BOOK_ID, effectiveBookMs, "", "", "auto_book");
+                        long bookDelayMs = Math.max(0L, effectiveBookMs - now);
+                        Constraints netConstraints = new Constraints.Builder()
+                            .setRequiredNetworkType(NetworkType.CONNECTED)
+                            .build();
+                        OneTimeWorkRequest bookWork = new OneTimeWorkRequest.Builder(BackgroundSyncWorker.class)
+                            .setConstraints(netConstraints)
+                            .setInitialDelay(bookDelayMs, TimeUnit.MILLISECONDS)
+                            .setInputData(new Data.Builder().putString("mode", "auto_book").build())
+                            .build();
+                        wm.enqueueUniqueWork(BackgroundSyncWorker.AUTO_BOOK_SLOT_WORK, ExistingWorkPolicy.REPLACE, bookWork);
+                        armedAutoBook = true;
+                    }
+                }
             }
         } catch (Exception ignored) {}
     }
@@ -1593,8 +1744,9 @@ public class ReminderScheduler {
                 long triggerAtMs = item.optLong("triggerAtMs", 0L);
                 String title = item.optString("title", "").trim();
                 String body = item.optString("body", "").trim();
+                String kind = item.optString("kind", "");
                 if (id <= 0 || title.isEmpty() || triggerAtMs <= now + 3000L) continue;
-                if (scheduleSingle(ctx, id, triggerAtMs, title, body)) {
+                if (scheduleSingle(ctx, id, triggerAtMs, title, body, kind)) {
                     kept.put(item);
                     scheduled++;
                 }
@@ -1609,7 +1761,7 @@ public class ReminderScheduler {
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String raw = prefs.getString(KEY_ITEMS, "[]");
         replaceAll(ctx, raw);
-        ensureNextAntiWasteAlarm(ctx);
+        ensureNextAutoMealAlarms(ctx);
     }
 
     public static synchronized void cancelAll(Context ctx) {
@@ -1623,17 +1775,10 @@ public class ReminderScheduler {
                     if (item == null) continue;
                     int id = item.optInt("id", 0);
                     if (id <= 0) continue;
-                    PendingIntent pi = buildAlarmIntent(ctx, id, "", "", PendingIntent.FLAG_NO_CREATE);
-                    if (pi != null) {
-                        am.cancel(pi);
-                        pi.cancel();
-                    }
+                    cancelSingleById(ctx, id);
                 }
-                PendingIntent awPi = buildAlarmIntent(ctx, NATIVE_ANTI_WASTE_ID, "", "", PendingIntent.FLAG_NO_CREATE);
-                if (awPi != null) {
-                    am.cancel(awPi);
-                    awPi.cancel();
-                }
+                cancelSingleById(ctx, NATIVE_ANTI_WASTE_ID);
+                cancelSingleById(ctx, NATIVE_AUTO_BOOK_ID);
             } catch (Exception ignored) {}
         }
         prefs.edit().putString(KEY_ITEMS, "[]").apply();
@@ -1653,19 +1798,20 @@ public class ReminderScheduler {
         return count;
     }
 
-    private static PendingIntent buildAlarmIntent(Context ctx, int id, String title, String body, int extraFlags) {
+    private static PendingIntent buildAlarmIntent(Context ctx, int id, String title, String body, String kind, int extraFlags) {
         Intent intent = new Intent(ctx, ReminderAlarmReceiver.class);
         intent.putExtra(ReminderAlarmReceiver.EXTRA_ID, id);
         intent.putExtra(ReminderAlarmReceiver.EXTRA_TITLE, title);
         intent.putExtra(ReminderAlarmReceiver.EXTRA_BODY, body);
+        intent.putExtra(ReminderAlarmReceiver.EXTRA_KIND, kind != null ? kind : "");
         int flags = extraFlags | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
         return PendingIntent.getBroadcast(ctx, id, intent, flags);
     }
 
-    private static boolean scheduleSingle(Context ctx, int id, long triggerAtMs, String title, String body) {
+    private static boolean scheduleSingle(Context ctx, int id, long triggerAtMs, String title, String body, String kind) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return false;
-        PendingIntent pi = buildAlarmIntent(ctx, id, title, body, PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent pi = buildAlarmIntent(ctx, id, title, body, kind, PendingIntent.FLAG_UPDATE_CURRENT);
         if (pi == null) return false;
 
         // Exact alarm WITHOUT setAlarmClock -> NO alarm clock icon next to the battery!
