@@ -169,6 +169,8 @@
         onouBase: String(api.onouBase || 'https://gs-api.onou.dz/api'),
         localNotifEnabled: Boolean(state.localNotifEnabled),
         autoMealsEnabled: Boolean(state.autoMeals && state.autoMeals.enabled),
+        antiWasteAlertDate: String((state.autoMeals && state.autoMeals.lastAntiWasteDate) || ''),
+        deferBookingUntilMs: Number((state.autoMeals && state.autoMeals.deferBookingUntilMs) || 0),
         autoMealsJson: JSON.stringify(autoMealsPayload),
         gradeFingerprintsJson: JSON.stringify(state.gradeFingerprints || {}),
         appealFingerprintsJson: JSON.stringify(state.appealFingerprints || {}),
@@ -199,6 +201,14 @@
           App.state.autoMeals.lastAutoDate = bgAuto.lastAutoDate;
           changed = true;
         }
+      }
+      if (res.antiWasteAlertDate && res.antiWasteAlertDate > String(App.state.autoMeals.lastAntiWasteDate || '')) {
+        App.state.autoMeals.lastAntiWasteDate = res.antiWasteAlertDate;
+        changed = true;
+      }
+      if (res.deferBookingUntilMs && Number(res.deferBookingUntilMs) > Number(App.state.autoMeals.deferBookingUntilMs || 0)) {
+        App.state.autoMeals.deferBookingUntilMs = Number(res.deferBookingUntilMs);
+        changed = true;
       }
       if (res.onouToken && App.state.session && !App.state.session.onouToken) {
         App.state.session.onouToken = res.onouToken;
@@ -290,12 +300,14 @@
       renderActiveView();
 
       await App.syncMealsData({ silent: true, forceDepots: false });
+      await syncNativeBackgroundConfig();
       await App.scheduleLocalReminders();
 
       if (state.autoMeals.enabled) {
         await App.runAutoBooking(true);
+        await syncNativeBackgroundConfig();
+        await App.scheduleLocalReminders();
       }
-      await syncNativeBackgroundConfig();
       if (!silent) showToast(T('تم تحديث البيانات بنجاح'), 'ok');
     } catch (err) {
       if (err && (err.status === 401 || err.status === 403)) {
@@ -967,6 +979,24 @@
       return;
     }
 
+    if (action === 'test-anti-waste-notif') {
+      actEl.disabled = true;
+      try {
+        await syncNativeBackgroundConfig();
+        const res = await App.fireTestAntiWasteNotif();
+        if (res && res.delaySec > 0) {
+          showToast(T('سيصلك تنبيه منع التبذير التجريبي خلال {s} ثوانٍ (حتى لو أغلقت الشاشة)', { s: res.delaySec }), 'ok');
+        } else {
+          showToast(T('تم إرسال تنبيه منع التبذير التجريبي'), 'ok');
+        }
+      } catch (err) {
+        showToast((err && err.message) || T('تعذّر إرسال التنبيه التجريبي — تأكد من إذن الإشعارات'), 'danger');
+      } finally {
+        actEl.disabled = false;
+      }
+      return;
+    }
+
     if (action === 'show-meal-qr') {
       const code = `MEAL:${actEl.dataset.id}:${(state.session && state.session.uuid) || ''}`;
       App.openSheet(`
@@ -1184,14 +1214,24 @@
     if (t.id === 'autoMealToggle') {
       state.autoMeals.enabled = t.checked;
       App.saveState();
-      syncNativeBackgroundConfig();
-      App.scheduleLocalReminders();
       App.renderMeals();
-      if (t.checked && state.session && state.session.uuid && typeof App.getAutoMealScheduleSlots === 'function') {
-        const slots = App.getAutoMealScheduleSlots(state.session.uuid);
-        showToast(T('تم التفعيل • موعد حجزك {book} (تنبيه قبله بـ 15 د الساعة {warn})', { book: slots.autoBookTime, warn: slots.antiWasteTime }), 'ok');
-        App.runAutoBooking(true);
-      }
+      (async () => {
+        await syncNativeBackgroundConfig();
+        if (t.checked) {
+          const permOk = await App.ensureNotifPermission();
+          await App.scheduleLocalReminders();
+          App.renderMeals();
+          if (!permOk) {
+            showToast(T('يرجى السماح بالإشعارات من إعدادات الهاتف ليصلك تنبيه منع التبذير'), 'danger');
+          } else if (state.session && state.session.uuid && typeof App.getAutoMealScheduleSlots === 'function') {
+            const slots = App.getAutoMealScheduleSlots(state.session.uuid);
+            showToast(T('تم التفعيل • موعد حجزك {book} (تنبيه قبله بـ 15 د الساعة {warn})', { book: slots.autoBookTime, warn: slots.antiWasteTime }), 'ok');
+          }
+          await App.runAutoBooking(true);
+        } else {
+          await App.scheduleLocalReminders();
+        }
+      })();
       return;
     }
     if (t.dataset.autoDepot) {

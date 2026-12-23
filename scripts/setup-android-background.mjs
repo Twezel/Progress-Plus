@@ -704,7 +704,8 @@ public class BackgroundSyncWorker extends Worker {
         String batchText = batchDays == 1
             ? tr(lang, "يوم واحد", "1 jour", "1 day")
             : (batchDays == 2 ? tr(lang, "يومين متتاليين", "2 jours consécutifs", "2 consecutive days") : tr(lang, "3 أيام متتالية", "3 jours consécutifs", "3 consecutive days"));
-        String slotStr = formatMinuteOfDay(getAutoBookMinuteOfDay(uuid));
+        int bookMin = getAutoBookMinuteOfDay(uuid);
+        String slotStr = formatMinuteOfDay(dzNowMin >= bookMin ? Math.min(1439, dzNowMin + 15) : bookMin);
         String title = hasWeekend
             ? tr(lang, "تنبيه قبل الحجز التلقائي (بعد 15 دقيقة) • الويكند", "Rappel avant auto-réservation (dans 15 min) • Week-end", "Auto-booking reminder (in 15 min) • Weekend")
             : tr(lang, "تنبيه قبل الحجز التلقائي (بعد 15 دقيقة)", "Rappel avant auto-réservation (dans 15 min)", "Auto-booking reminder (in 15 min)");
@@ -728,8 +729,6 @@ public class BackgroundSyncWorker extends Worker {
         if ((wilaya == null || wilaya.isEmpty()) && (residence == null || residence.isEmpty())) return;
 
         JSONObject autoMeals = parseJsonObject(prefs.getString("autoMealsJson", "{}"));
-        String defaultDepot = autoMeals.optString("defaultDepotId", "");
-        if (defaultDepot.isEmpty()) return;
 
         TimeZone tz = TimeZone.getTimeZone("Africa/Algiers");
         Calendar todayCal = Calendar.getInstance(tz);
@@ -743,10 +742,13 @@ public class BackgroundSyncWorker extends Worker {
         // If we already verified today that enough future days are booked, skip ONOU for the rest of today
         if (todayISO.equals(prefs.getString("mealVerifiedOkDate", ""))) return;
 
-        // 1. Fallback 15-min pre-booking anti-waste alert (zero ONOU requests; grants 15-min grace period if just sent)
+        // 1. Fallback 15-min pre-booking anti-waste alert (zero ONOU requests; runs even if depot cache isn't set yet)
         if (maybeSendAntiWasteAlert(prefs, autoMeals, uuid, todayCal, todayISO, isoFmt, now)) {
             return;
         }
+
+        String defaultDepot = autoMeals.optString("defaultDepotId", "");
+        if (defaultDepot.isEmpty()) return;
 
         // 2. Staggered per-user booking slot (08:30 - 22:00 Algeria time) + 15-min grace guard:
         int dzNowMin = todayCal.get(Calendar.HOUR_OF_DAY) * 60 + todayCal.get(Calendar.MINUTE);
@@ -924,6 +926,9 @@ public class BackgroundSyncWorker extends Worker {
                 .putString("autoMealsJson", autoMeals.toString())
                 .putString("mealVerifiedOkDate", todayISO)
                 .apply();
+            try {
+                ReminderScheduler.ensureNextAntiWasteAlarm(getApplicationContext());
+            } catch (Exception ignored) {}
             String lang = getAppLang(prefs);
             recordAndNotify(prefs,
                 tr(lang, "حجز الوجبات التلقائي", "Auto-réservation repas", "Auto meal booking"),
@@ -1009,7 +1014,7 @@ public class BackgroundSyncWorker extends Worker {
         return 0;
     }
 
-    private void recordAndNotify(SharedPreferences prefs, String title, String body, boolean fireOs) {
+    public static void appendPendingNotif(SharedPreferences prefs, String title, String body) {
         try {
             JSONArray q = new JSONArray(prefs.getString("pendingNotifsJson", "[]"));
             TimeZone tz = TimeZone.getTimeZone("Africa/Algiers");
@@ -1024,49 +1029,16 @@ public class BackgroundSyncWorker extends Worker {
             q.put(item);
             prefs.edit().putString("pendingNotifsJson", q.toString()).apply();
         } catch (Exception ignored) {}
+    }
 
+    private void recordAndNotify(SharedPreferences prefs, String title, String body, boolean fireOs) {
+        appendPendingNotif(prefs, title, body);
         if (fireOs) postOsNotification(title, body);
     }
 
     private void postOsNotification(String title, String body) {
-        Context ctx = getApplicationContext();
-        if (Build.VERSION.SDK_INT >= 33) {
-            if (ContextCompat.checkSelfPermission(ctx, "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
-                return;
-            }
-        }
-        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null) return;
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "تنبيهات Progress Plus", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("تنبيهات الحصص، الحافلات، الامتحانات، النقاط، والحجز التلقائي");
-            ch.enableLights(true);
-            ch.setLightColor(Color.parseColor("#10B981"));
-            ch.enableVibration(true);
-            nm.createNotificationChannel(ch);
-        }
-
-        Intent intent = new Intent(ctx, MainActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
-        PendingIntent pi = PendingIntent.getActivity(ctx, 0, intent, flags);
-
-        int iconRes = ctx.getResources().getIdentifier("ic_stat_webetu", "drawable", ctx.getPackageName());
-        if (iconRes == 0) iconRes = ctx.getApplicationInfo().icon;
-
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(ctx, CHANNEL_ID)
-            .setSmallIcon(iconRes)
-            .setColor(Color.parseColor("#10B981"))
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(pi);
-
         int nid = (int) (60000 + (System.currentTimeMillis() % 30000));
-        nm.notify(nid, builder.build());
+        ReminderAlarmReceiver.postNotification(getApplicationContext(), nid, title, body);
     }
 
     private static String firstNonEmpty(JSONObject obj, String... keys) {
@@ -1152,12 +1124,28 @@ public class BackgroundSyncPlugin extends Plugin {
         ed.putString("onouBase", call.getString("onouBase", "https://gs-api.onou.dz/api"));
         ed.putBoolean("localNotifEnabled", localNotifEnabled);
         ed.putBoolean("autoMealsEnabled", autoMealsEnabled);
+        String inAwDate = call.getString("antiWasteAlertDate", "");
+        String curAwDate = prefs.getString("antiWasteAlertDate", "");
+        if (inAwDate != null && !inAwDate.isEmpty() && inAwDate.compareTo(curAwDate) > 0) {
+            ed.putString("antiWasteAlertDate", inAwDate);
+        }
+        Long inDefer = call.getLong("deferBookingUntilMs", 0L);
+        long curDefer = prefs.getLong("deferBookingUntilMs", 0L);
+        if (inDefer != null && inDefer > curDefer) {
+            ed.putLong("deferBookingUntilMs", inDefer);
+        }
         ed.putString("autoMealsJson", call.getString("autoMealsJson", "{}"));
         ed.putString("gradeFingerprintsJson", call.getString("gradeFingerprintsJson", "{}"));
         ed.putString("appealFingerprintsJson", call.getString("appealFingerprintsJson", "{}"));
         ed.putString("changeFingerprintsJson", call.getString("changeFingerprintsJson", "{}"));
         ed.putString("workSpecVersion", BackgroundSyncWorker.WORK_SPEC_VERSION);
         ed.apply();
+
+        if (autoMealsEnabled && token != null && !token.isEmpty() && uuid != null && !uuid.isEmpty()) {
+            try {
+                ReminderScheduler.ensureNextAntiWasteAlarm(ctx.getApplicationContext());
+            } catch (Exception ignored) {}
+        }
 
         boolean scheduled = false;
         WorkManager wm = WorkManager.getInstance(ctx);
@@ -1192,10 +1180,26 @@ public class BackgroundSyncPlugin extends Plugin {
         Context ctx = getContext();
         String remindersJson = call.getString("remindersJson", "[]");
         int count = ReminderScheduler.replaceAll(ctx, remindersJson);
+        try {
+            ReminderScheduler.ensureNextAntiWasteAlarm(ctx.getApplicationContext());
+        } catch (Exception ignored) {}
         boolean exactAllowed = ReminderScheduler.canScheduleExact(ctx);
         JSObject ret = new JSObject();
         ret.put("count", count);
         ret.put("exactAllowed", exactAllowed);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void scheduleTestReminder(PluginCall call) {
+        Context ctx = getContext();
+        long delayMs = call.getLong("delayMs", 5000L);
+        String title = call.getString("title", "Progress Plus");
+        String body = call.getString("body", "");
+        boolean ok = ReminderScheduler.scheduleTest(ctx.getApplicationContext(), delayMs, title, body);
+        JSObject ret = new JSObject();
+        ret.put("scheduled", ok);
+        ret.put("exactAllowed", ReminderScheduler.canScheduleExact(ctx));
         call.resolve(ret);
     }
 
@@ -1223,6 +1227,8 @@ public class BackgroundSyncPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("pendingNotifsJson", prefs.getString("pendingNotifsJson", "[]"));
         ret.put("autoMealsJson", prefs.getString("autoMealsJson", "{}"));
+        ret.put("antiWasteAlertDate", prefs.getString("antiWasteAlertDate", ""));
+        ret.put("deferBookingUntilMs", prefs.getLong("deferBookingUntilMs", 0L));
         ret.put("onouToken", prefs.getString("onouToken", ""));
         ret.put("gradeFingerprintsJson", prefs.getString("gradeFingerprintsJson", "{}"));
         ret.put("appealFingerprintsJson", prefs.getString("appealFingerprintsJson", "{}"));
@@ -1276,6 +1282,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     public static final String EXTRA_ID = "rem_id";
     public static final String EXTRA_TITLE = "rem_title";
     public static final String EXTRA_BODY = "rem_body";
+    public static final int TEST_ANTI_WASTE_ID = 58999;
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -1285,17 +1292,27 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         int id = intent.getIntExtra(EXTRA_ID, (int) (45000 + (System.currentTimeMillis() % 10000)));
         if (title == null || title.trim().isEmpty()) return;
 
-        if (id >= 58000 && id < 59000) {
+        // Real anti-waste alarms (58000..58998) — exclude 58999 (user-triggered test alarm)
+        if (id >= 58000 && id < TEST_ANTI_WASTE_ID) {
             try {
                 SharedPreferences bgPrefs = context.getApplicationContext()
                     .getSharedPreferences(BackgroundSyncWorker.PREFS_NAME, Context.MODE_PRIVATE);
-                if (!bgPrefs.getBoolean("autoMealsEnabled", false)) return;
+                // Only abort if autoMealsEnabled was explicitly disabled
+                if (bgPrefs.contains("autoMealsEnabled") && !bgPrefs.getBoolean("autoMealsEnabled", true)) {
+                    return;
+                }
                 TimeZone tz = TimeZone.getTimeZone("Africa/Algiers");
                 SimpleDateFormat isoFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
                 isoFmt.setTimeZone(tz);
                 String todayISO = isoFmt.format(Calendar.getInstance(tz).getTime());
                 if (todayISO.equals(bgPrefs.getString("antiWasteAlertDate", ""))) return;
-                bgPrefs.edit().putString("antiWasteAlertDate", todayISO).apply();
+
+                // Record alert date + guarantee 15-minute grace window before WorkManager can book
+                bgPrefs.edit()
+                    .putString("antiWasteAlertDate", todayISO)
+                    .putLong("deferBookingUntilMs", System.currentTimeMillis() + 15L * 60L * 1000L)
+                    .apply();
+                BackgroundSyncWorker.appendPendingNotif(bgPrefs, title, body != null ? body : "");
             } catch (Exception ignored) {}
         }
 
@@ -1307,6 +1324,11 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                 wl.acquire(4000L);
             }
             postNotification(context, id, title, body != null ? body : "");
+            if (id >= 58000 && id < TEST_ANTI_WASTE_ID) {
+                try {
+                    ReminderScheduler.ensureNextAntiWasteAlarm(context.getApplicationContext());
+                } catch (Exception ignored) {}
+            }
         } catch (Exception ignored) {
         } finally {
             try {
@@ -1328,7 +1350,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
             NotificationChannel existing = nm.getNotificationChannel(CHANNEL_ID);
             if (existing == null) {
                 NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "تنبيهات الحصص والمواعيد", NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription("تنبيهات دقيقة للحصص، الحافلات، الامتحانات، والنقاط");
+                ch.setDescription("تنبيهات دقيقة للحصص، الحافلات، الامتحانات، والنقاط، ومنع التبذير");
                 ch.enableLights(true);
                 ch.setLightColor(Color.parseColor("#10B981"));
                 ch.enableVibration(true);
@@ -1376,7 +1398,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
 
 fs.writeFileSync(path.join(javaPkgDir, 'ReminderAlarmReceiver.java'), alarmReceiverJava, 'utf8');
 
-// 5. Write ReminderScheduler.java (exact setExactAndAllowWhileIdle — NO setAlarmClock so NO status-bar alarm icon)
+// 5. Write ReminderScheduler.java (exact setExactAndAllowWhileIdle + native anti-waste self-rearming)
 const schedulerJava = `package dz.webetu.plus;
 
 import android.app.AlarmManager;
@@ -1389,9 +1411,22 @@ import android.os.Build;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TimeZone;
+
 public class ReminderScheduler {
     private static final String PREFS_NAME = "progress_plus_reminders";
     private static final String KEY_ITEMS = "items_json";
+    private static final int NATIVE_ANTI_WASTE_ID = 58500;
+    private static final String[] DAYS_AR = new String[]{"الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"};
+    private static final String[] DAYS_FR = new String[]{"Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"};
+    private static final String[] DAYS_EN = new String[]{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
 
     public static boolean canScheduleExact(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -1400,6 +1435,146 @@ public class ReminderScheduler {
             return am.canScheduleExactAlarms();
         }
         return true;
+    }
+
+    public static boolean scheduleTest(Context ctx, long delayMs, String title, String body) {
+        long clamped = Math.max(2000L, Math.min(60000L, delayMs));
+        return scheduleSingle(ctx, ReminderAlarmReceiver.TEST_ANTI_WASTE_ID, System.currentTimeMillis() + clamped, title, body);
+    }
+
+    private static long computeSeed(String uuid) {
+        String s = (uuid != null && !uuid.isEmpty()) ? uuid : "student";
+        long h = 2166136261L;
+        for (int i = 0; i < s.length(); i++) {
+            h ^= (s.charAt(i) & 0xFFFF);
+            h = (h * 16777619L) & 0xFFFFFFFFL;
+        }
+        return h;
+    }
+
+    private static String fmtMin(int mins) {
+        int m = Math.max(0, Math.min(1439, mins));
+        return String.format(Locale.US, "%02d:%02d", m / 60, m % 60);
+    }
+
+    private static String dayName(String lang, int idx) {
+        int i = ((idx % 7) + 7) % 7;
+        if ("fr".equals(lang)) return DAYS_FR[i];
+        if ("en".equals(lang)) return DAYS_EN[i];
+        return DAYS_AR[i];
+    }
+
+    public static synchronized void ensureNextAntiWasteAlarm(Context ctx) {
+        try {
+            SharedPreferences bgPrefs = ctx.getSharedPreferences(BackgroundSyncWorker.PREFS_NAME, Context.MODE_PRIVATE);
+            if (!bgPrefs.getBoolean("autoMealsEnabled", false)) return;
+            String uuid = bgPrefs.getString("uuid", "");
+            if (uuid == null || uuid.isEmpty()) return;
+
+            String rawAuto = bgPrefs.getString("autoMealsJson", "{}");
+            JSONObject autoMeals = new JSONObject(rawAuto != null && !rawAuto.isEmpty() ? rawAuto : "{}");
+            JSONObject plan = autoMeals.optJSONObject("plan");
+            if (plan == null) return;
+
+            int batchDays = Math.min(3, Math.max(1, autoMeals.optInt("batchDays", 3)));
+            int renewThreshold = Math.min(2, Math.max(0, autoMeals.optInt("renewThreshold", 0)));
+            String lastAutoDate = autoMeals.optString("lastAutoDate", "");
+            String lastAwDate = bgPrefs.getString("antiWasteAlertDate", "");
+            String lang = bgPrefs.getString("lang", "ar");
+
+            Set<String> knownDates = new HashSet<>();
+            JSONArray knownArr = autoMeals.optJSONArray("knownBookedDates");
+            if (knownArr != null) {
+                for (int i = 0; i < knownArr.length(); i++) {
+                    String dt = knownArr.optString(i, "");
+                    if (!dt.isEmpty()) knownDates.add(dt);
+                }
+            }
+
+            int autoBookMin = 510 + (int) (computeSeed(uuid) % 810L);
+            int antiWasteMin = autoBookMin - 15;
+            long now = System.currentTimeMillis();
+            long minFuture = now + 5000L;
+
+            TimeZone tz = TimeZone.getTimeZone("Africa/Algiers");
+            SimpleDateFormat isoFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            isoFmt.setTimeZone(tz);
+            Calendar baseCal = Calendar.getInstance(tz);
+
+            for (int off = 0; off <= 13; off++) {
+                Calendar d = (Calendar) baseCal.clone();
+                d.add(Calendar.DAY_OF_MONTH, off);
+                String dayISO = isoFmt.format(d.getTime());
+                if (off == 0 && (dayISO.equals(lastAutoDate) || dayISO.equals(lastAwDate))) continue;
+
+                int futureCovered = 0;
+                for (String dt : knownDates) {
+                    if (dt.compareTo(dayISO) > 0) futureCovered++;
+                }
+                if (futureCovered > renewThreshold) continue;
+
+                List<String> targetDayNames = new ArrayList<>();
+                boolean hasWeekend = false;
+                for (int k = 1; k <= batchDays; k++) {
+                    Calendar td = (Calendar) d.clone();
+                    td.add(Calendar.DAY_OF_MONTH, k);
+                    String tIso = isoFmt.format(td.getTime());
+                    if (knownDates.contains(tIso)) continue;
+                    int jsDay = td.get(Calendar.DAY_OF_WEEK) - 1;
+                    JSONObject dayPlan = plan.optJSONObject(String.valueOf(jsDay));
+                    if (dayPlan == null) continue;
+                    boolean hasAny = false;
+                    for (int mId = 1; mId <= 3; mId++) {
+                        JSONObject slot = dayPlan.optJSONObject(String.valueOf(mId));
+                        if (slot != null && slot.optBoolean("enabled", false)) {
+                            hasAny = true;
+                            break;
+                        }
+                    }
+                    if (hasAny) {
+                        targetDayNames.add(dayName(lang, jsDay));
+                        if (jsDay == 5 || jsDay == 6) hasWeekend = true;
+                    }
+                }
+                if (targetDayNames.isEmpty()) continue;
+
+                Calendar fireCal = (Calendar) d.clone();
+                fireCal.set(Calendar.HOUR_OF_DAY, antiWasteMin / 60);
+                fireCal.set(Calendar.MINUTE, antiWasteMin % 60);
+                fireCal.set(Calendar.SECOND, 0);
+                fireCal.set(Calendar.MILLISECOND, 0);
+                long triggerAtMs = fireCal.getTimeInMillis();
+                if (triggerAtMs <= minFuture) continue;
+
+                StringBuilder daysStr = new StringBuilder();
+                String sep = "ar".equals(lang) ? "، " : ", ";
+                for (int i = 0; i < targetDayNames.size(); i++) {
+                    if (i > 0) daysStr.append(sep);
+                    daysStr.append(targetDayNames.get(i));
+                }
+                String batchText = batchDays == 1
+                    ? ("fr".equals(lang) ? "1 jour" : ("en".equals(lang) ? "1 day" : "يوم واحد"))
+                    : (batchDays == 2
+                        ? ("fr".equals(lang) ? "2 jours consécutifs" : ("en".equals(lang) ? "2 consecutive days" : "يومين متتاليين"))
+                        : ("fr".equals(lang) ? "3 jours consécutifs" : ("en".equals(lang) ? "3 consecutive days" : "3 أيام متتالية")));
+                String slotStr = fmtMin(autoBookMin);
+                String title = hasWeekend
+                    ? ("fr".equals(lang) ? "Rappel avant auto-réservation (dans 15 min) • Week-end"
+                        : ("en".equals(lang) ? "Auto-booking reminder (in 15 min) • Weekend"
+                            : "تنبيه قبل الحجز التلقائي (بعد 15 دقيقة) • الويكند"))
+                    : ("fr".equals(lang) ? "Rappel avant auto-réservation (dans 15 min)"
+                        : ("en".equals(lang) ? "Auto-booking reminder (in 15 min)"
+                            : "تنبيه قبل الحجز التلقائي (بعد 15 دقيقة)"));
+                String body = "fr".equals(lang)
+                    ? ("Réservation auto prévue pour " + batchText + " (" + daysStr + ") à " + slotStr + ". Désactivez-la si vous ne prenez pas vos repas 😁")
+                    : ("en".equals(lang)
+                        ? ("Auto-booking will reserve " + batchText + " (" + daysStr + ") at " + slotStr + ". Pause it if you won't use these meals 😁")
+                        : ("سيتم الحجز التلقائي لـ " + batchText + " (" + daysStr + ") الساعة " + slotStr + "، تأكد من إلغاء الحجز التلقائي إذا لم تكن ستستفيد من الحجوزات 😁"));
+
+                scheduleSingle(ctx, NATIVE_ANTI_WASTE_ID, triggerAtMs, title, body);
+                return;
+            }
+        } catch (Exception ignored) {}
     }
 
     public static synchronized int replaceAll(Context ctx, String remindersJson) {
@@ -1434,6 +1609,7 @@ public class ReminderScheduler {
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String raw = prefs.getString(KEY_ITEMS, "[]");
         replaceAll(ctx, raw);
+        ensureNextAntiWasteAlarm(ctx);
     }
 
     public static synchronized void cancelAll(Context ctx) {
@@ -1452,6 +1628,11 @@ public class ReminderScheduler {
                         am.cancel(pi);
                         pi.cancel();
                     }
+                }
+                PendingIntent awPi = buildAlarmIntent(ctx, NATIVE_ANTI_WASTE_ID, "", "", PendingIntent.FLAG_NO_CREATE);
+                if (awPi != null) {
+                    am.cancel(awPi);
+                    awPi.cancel();
                 }
             } catch (Exception ignored) {}
         }

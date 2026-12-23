@@ -173,10 +173,17 @@
       if (schedBox) {
         if (isOn && state.session && state.session.uuid && typeof App.getAutoMealScheduleSlots === 'function') {
           const slots = App.getAutoMealScheduleSlots(state.session.uuid);
-          schedBox.className = 'meal-auto-pill';
+          const nextAw = typeof App.getNextAntiWasteInfo === 'function' ? App.getNextAntiWasteInfo() : null;
+          const nextTxt = nextAw
+            ? T('تنبيه منع التبذير القادم: {day} {time}', { day: nextAw.dayLabel, time: nextAw.antiWasteTime })
+            : T('تنبيه منع التبذير قبل 15 د ({time})', { time: slots.antiWasteTime });
+          schedBox.className = 'meal-auto-pill meal-auto-pill-rich';
           schedBox.innerHTML = `
-            <span class="xs bold">${escapeHtml(T('موعد حجزك:'))} <span class="ltr">${escapeHtml(slots.autoBookTime)}</span></span>
-            <span class="xs muted">${escapeHtml(T('• تنبيه منع التبذير قبل 15 د'))} (<span class="ltr">${escapeHtml(slots.antiWasteTime)}</span>)</span>
+            <div class="meal-auto-pill-copy">
+              <span class="xs bold">${escapeHtml(nextTxt)}</span>
+              <span class="xs muted">${escapeHtml(T('موعد الحجز التلقائي:'))} <span class="ltr num">${escapeHtml(slots.autoBookTime)}</span></span>
+            </div>
+            <button type="button" class="btn btn-soft btn-xs meal-test-aw-btn" data-action="test-anti-waste-notif">${escapeHtml(T('تجربة التنبيه'))}</button>
           `;
         } else {
           schedBox.className = 'hidden';
@@ -423,28 +430,16 @@
       (state.reservations || []).map(r => `${String(r.date_reserve || r.date || '').slice(0, 10)}_${App.getReservationMealId(r)}`)
     );
 
-    if (silent) {
-      const futureDays = new Set(
-        (state.reservations || [])
-          .map(r => String(r.date_reserve || r.date || '').slice(0, 10))
-          .filter(d => d > todayISO)
-      ).size;
-      if (futureDays > Number(state.autoMeals.renewThreshold ?? 0)) return;
-      if (state.autoMeals.lastAutoDate === todayISO) return;
-
-      if (typeof App.getAutoMealScheduleSlots === 'function' && typeof App.getAlgeriaNowMinutes === 'function') {
-        const slots = App.getAutoMealScheduleSlots(state.session.uuid);
-        if (App.getAlgeriaNowMinutes() < slots.autoBookMin) return;
-      }
-    }
-
     const batchDays = Math.min(3, Math.max(1, Number(state.autoMeals.batchDays || 3)));
     const groups = new Map();
+    const targetDayNames = [];
+    let hasWeekend = false;
 
     for (let off = 1; off <= batchDays; off++) {
       const d = addDays(today, off);
       const iso = formatDateISO(d);
       const dayPlan = state.autoMeals.plan[d.getDay()] || {};
+      let dayAdded = false;
       for (const m of MEALS) {
         const slot = dayPlan[m.id];
         if (!slot || !slot.enabled) continue;
@@ -456,6 +451,54 @@
         const gk = `${m.id}_${dep}`;
         if (!groups.has(gk)) groups.set(gk, { menuType: m.id, mealShort: m.short, depotId: dep, dates: [] });
         groups.get(gk).dates.push(iso);
+        dayAdded = true;
+      }
+      if (dayAdded) {
+        targetDayNames.push(global.I18n ? global.I18n.dayName(d.getDay()) : App.DAYS_AR[d.getDay()]);
+        if (d.getDay() === 5 || d.getDay() === 6) hasWeekend = true;
+      }
+    }
+
+    if (silent) {
+      const futureDays = new Set(
+        (state.reservations || [])
+          .map(r => String(r.date_reserve || r.date || '').slice(0, 10))
+          .filter(d => d > todayISO)
+      ).size;
+      if (futureDays > Number(state.autoMeals.renewThreshold ?? 0)) return;
+      if (state.autoMeals.lastAutoDate === todayISO) return;
+      if (!groups.size) return;
+
+      if (typeof App.getAutoMealScheduleSlots === 'function' && typeof App.getAlgeriaNowMinutes === 'function') {
+        const slots = App.getAutoMealScheduleSlots(state.session.uuid);
+        const nowMin = App.getAlgeriaNowMinutes();
+        if (nowMin < slots.antiWasteMin) return;
+
+        // Guarantee anti-waste alert + 15-min cancel window BEFORE silent booking runs
+        if (state.autoMeals.lastAntiWasteDate !== todayISO) {
+          const daysListStr = targetDayNames.join(global.I18n && !global.I18n.isRtl() ? ', ' : '، ');
+          const batchText = batchDays === 1 ? T('يوم واحد') : (batchDays === 2 ? T('يومين متتاليين') : T('3 أيام متتالية'));
+          const effectiveBookTime = nowMin >= slots.autoBookMin
+            ? App.formatMinuteOfDay(Math.min(1439, nowMin + 15))
+            : slots.autoBookTime;
+          const title = hasWeekend
+            ? T('تنبيه قبل الحجز التلقائي (بعد 15 دقيقة) • الويكند')
+            : T('تنبيه قبل الحجز التلقائي (بعد 15 دقيقة)');
+          const body = T('سيتم الحجز التلقائي لـ {batch} ({days}) الساعة {time}، تأكد من إلغاء الحجز التلقائي إذا لم تكن ستستفيد من الحجوزات 😁', {
+            batch: batchText,
+            days: daysListStr,
+            time: effectiveBookTime
+          });
+          state.autoMeals.lastAntiWasteDate = todayISO;
+          state.autoMeals.deferBookingUntilMs = Date.now() + 15 * 60 * 1000;
+          App.saveState();
+          if (typeof App.syncNativeBackgroundConfig === 'function') await App.syncNativeBackgroundConfig();
+          App.pushNotif(title, body, { fireOs: true });
+          return;
+        }
+
+        if (nowMin < slots.autoBookMin) return;
+        if (Date.now() < Number(state.autoMeals.deferBookingUntilMs || 0)) return;
       }
     }
 
@@ -505,8 +548,8 @@
           state.reservations = resList;
         } catch (_) {}
         App.saveState();
-        if (typeof App.syncNativeBackgroundConfig === 'function') App.syncNativeBackgroundConfig();
-        if (typeof App.scheduleLocalReminders === 'function') App.scheduleLocalReminders();
+        if (typeof App.syncNativeBackgroundConfig === 'function') await App.syncNativeBackgroundConfig();
+        if (typeof App.scheduleLocalReminders === 'function') await App.scheduleLocalReminders();
         App.renderActiveView();
         App.pushNotif(T('حجز الوجبات التلقائي'), T('تم حجز {n} وجبة بنجاح', { n: bookedCount }));
         if (!silent) {

@@ -125,6 +125,8 @@
         batchDays: 3,
         renewThreshold: 0,
         lastAutoDate: '',
+        lastAntiWasteDate: '',
+        deferBookingUntilMs: 0,
         plan: defaultWeeklyPlan()
       }
     };

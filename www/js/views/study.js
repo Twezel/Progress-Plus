@@ -763,7 +763,10 @@
       }
       if (!dia) throw new Error(T('تعذّر تحديد التسجيل البيداغوجي الحالي'));
 
-      const study = await api.fetchStudyData(state.session.token, state.session.uuid, dia, state.study, { includeSlow: true });
+      const study = await api.fetchStudyData(state.session.token, state.session.uuid, dia, {
+        existingStudy: state.study,
+        includeSlow: true
+      });
       state.study = study;
       state.syncMeta.studyAt = Date.now();
       state.syncMeta.slowStudyAt = Date.now();
