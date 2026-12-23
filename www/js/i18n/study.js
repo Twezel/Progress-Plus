@@ -152,6 +152,163 @@
       fr: 'Il vous manque {pts} pts pondérés pour atteindre 10,00',
       en: 'You need {pts} weighted points to reach 10.00'
     },
-    'إضافة مقياس': { fr: 'Ajouter un module', en: 'Add module' }
+    'إضافة مقياس': { fr: 'Ajouter un module', en: 'Add module' },
+
+    // Custom Exam Schedule, Official Sync & Home Countdown
+    'إضافة حصة': { fr: 'Ajouter cours', en: 'Add class' },
+    'إضافة امتحان': { fr: 'Ajouter examen', en: 'Add exam' },
+    'جلب الرسمي': { fr: 'Sync. officiel', en: 'Fetch official' },
+    'تصدير': { fr: 'Exporter', en: 'Export' },
+    'رسمي': { fr: 'Officiel', en: 'Official' },
+    'مخصّص': { fr: 'Perso', en: 'Custom' },
+    'حذف الحصة': { fr: 'Supprimer le cours', en: 'Delete class' },
+    'حذف الامتحان': { fr: 'Supprimer l’examen', en: 'Delete exam' },
+    'تم حذف الامتحان': { fr: 'Examen supprimé', en: 'Exam deleted' },
+    'حفظ الامتحان': { fr: 'Enregistrer l’examen', en: 'Save exam' },
+    'التاريخ': { fr: 'Date', en: 'Date' },
+    'التوقيت': { fr: 'Heure', en: 'Time' },
+    'القاعة / المدرج (اختياري)': { fr: 'Salle / Amphi (optionnel)', en: 'Room / Hall (optional)' },
+    'تمت إضافة الامتحان وتفعيل التذكير اليومي': {
+      fr: 'Examen ajouté et rappel quotidien activé',
+      en: 'Exam added & daily reminder enabled'
+    },
+    'جاري جلب الرزنامة الرسمية من خادم PROGRES...': {
+      fr: 'Récupération du calendrier officiel depuis PROGRES...',
+      en: 'Fetching official schedule from PROGRES...'
+    },
+    'يرجى تسجيل الدخول أولاً': { fr: 'Veuillez d’abord vous connecter', en: 'Please sign in first' },
+    'تعذّر تحديد التسجيل البيداغوجي الحالي': {
+      fr: 'Impossible de détecter l’inscription actuelle',
+      en: 'Could not detect current academic enrollment'
+    },
+    'تم جلب {n} امتحان رسمي من الخادم': {
+      fr: '{n} examen(s) officiel(s) importé(s)',
+      en: 'Fetched {n} official exam(s) from server'
+    },
+    'الجامعة لم تنشر رزنامة الامتحانات الرسمية بعد — يمكنك إضافتها يدوياً': {
+      fr: 'Calendrier officiel non encore publié — vous pouvez les ajouter manuellement',
+      en: 'Official exam schedule not published yet — you can add them manually'
+    },
+    'تم جلب {n} حصة رسمية من الخادم': {
+      fr: '{n} cours officiel(s) importé(s)',
+      en: 'Fetched {n} official class(es) from server'
+    },
+    'الجامعة لم تنشر جدول الحصص الرسمي بعد — يمكنك إضافته يدوياً': {
+      fr: 'Emploi du temps officiel non encore publié — vous pouvez l’ajouter manuellement',
+      en: 'Official class timetable not published yet — you can add classes manually'
+    },
+    'تعذّر جلب الرزنامة الرسمية من الخادم': {
+      fr: 'Impossible de récupérer le calendrier officiel',
+      en: 'Failed to fetch official schedule from server'
+    },
+    'لا توجد امتحانات مسجلة بعد — أنشئ جدولك أو اجلب الرزنامة الرسمية': {
+      fr: 'Aucun examen enregistré — créez votre planning ou synchronisez l’officiel',
+      en: 'No exams yet — build your own schedule or fetch the official one'
+    },
+    'لا توجد امتحانات مسجلة بعد': { fr: 'Aucun examen enregistré', en: 'No exams recorded yet' },
+    'جدول الامتحانات': { fr: 'Calendrier des examens', en: 'Exam Schedule' },
+    'صورة جدول الامتحانات': { fr: 'Image du calendrier d’examens', en: 'Exam Schedule Image' },
+    'أقرب امتحان': { fr: 'Prochain examen', en: 'Next Exam' },
+    'أقرب امتحان قادم': { fr: 'Prochain examen à venir', en: 'Next upcoming exam' },
+    'أقرب امتحان وتحفيز اليوم': { fr: 'Prochain examen et motivation', en: 'Next exam & daily motivation' },
+    '{n} متبقٍ': { fr: '{n} restant(s)', en: '{n} left' },
+    '{n} امتحان متبقٍ': { fr: '{n} examen(s) restant(s)', en: '{n} exam(s) remaining' },
+    'منتهٍ': { fr: 'Passé', en: 'Done' },
+    'غداً': { fr: 'Demain', en: 'Tomorrow' },
+    'بعد {d} أيام': { fr: 'Dans {d} j', en: 'In {d} days' },
+    'بعد {d} يوم': { fr: 'Dans {d} j', en: 'In {d} days' },
+    '{d} ي': { fr: 'J-{d}', en: '{d}d' },
+    'يوم واحد': { fr: '1 jour', en: '1 day' },
+    'أيام متبقية': { fr: 'jours restants', en: 'days left' },
+    'يوماً متبقياً': { fr: 'jours restants', en: 'days left' },
+    'بالتوفيق!': { fr: 'Bon courage !', en: 'Good luck!' },
+    'العدّاد اليومي للامتحانات': { fr: 'Compte à rebours des examens', en: 'Daily Exam Countdown' },
+    'أضف امتحاناتك أو اجلب الرزنامة الرسمية ليصلك تذكير وتحفيز يومي': {
+      fr: 'Ajoutez vos examens ou importez le planning officiel pour un rappel quotidien',
+      en: 'Add your exams or fetch the official schedule for daily reminders & quotes'
+    },
+    'رزنامة الامتحانات': { fr: 'Examens', en: 'Exam Schedule' },
+    'امتحان اليوم: {name}': { fr: 'Examen aujourd’hui : {name}', en: 'Exam today: {name}' },
+    'بقي يوم واحد على امتحان {name}': { fr: 'Plus qu’un jour avant {name}', en: '1 day left until {name}' },
+    'بقي {d} يوم على امتحان {name}': { fr: 'J-{d} avant l’examen : {name}', en: '{d} days left until {name}' },
+
+    // Home Agenda Meals & Academic Pulse
+    'حجوزات الإطعام ({day})': { fr: 'Repas réservés ({day})', en: 'Booked Meals ({day})' },
+    'حجوزات الإطعام': { fr: 'Restauration universitaire', en: 'Campus Meals' },
+    'الحجز التلقائي مفعّل — جاهز للتجديد': {
+      fr: 'Réservation auto activée — prête à renouveler',
+      en: 'Auto-booking enabled — ready to renew'
+    },
+    'لا توجد وجبات محجوزة لليوم أو الغد': {
+      fr: 'Aucun repas réservé pour aujourd’hui ou demain',
+      en: 'No meals booked for today or tomorrow'
+    },
+    'حجز': { fr: 'Réserver', en: 'Book' },
+    'المسار الأكاديمي': { fr: 'Parcours académique', en: 'Academic Pulse' },
+    'آخر معدل رسمي': { fr: 'Dernière moyenne', en: 'Latest Official GPA' },
+    'المعدل المتوقع': { fr: 'Moyenne estimée', en: 'Projected GPA' },
+    'مسار ناجح': { fr: 'Parcours validé', en: 'On track' },
+    'يحتاج تعزيزاً': { fr: 'À renforcer', en: 'Needs boost' },
+    'افتح الكشف للتفاصيل': { fr: 'Ouvrir le relevé', en: 'Open transcript' },
+    'النقاط المنشورة': { fr: 'Notes publiées', en: 'Published Grades' },
+    '{ex} امتحان • {cc} مراقبة': { fr: '{ex} exam • {cc} CC', en: '{ex} exam • {cc} CC' },
+
+    // Daily Motivational Study Quotes
+    'قليلٌ دائم خيرٌ من كثيرٍ منقطع — ابدأ بمراجعة فصل واحد اليوم.': {
+      fr: 'Un peu chaque jour vaut mieux que beaucoup en une fois — révisez un chapitre aujourd’hui.',
+      en: 'Small consistent effort beats cramming — review one chapter today.'
+    },
+    'ساعة مركّزة اليوم توفّر عليك ساعات من التوتر ليلة الامتحان.': {
+      fr: 'Une heure concentrée aujourd’hui évite des heures de stress la veille.',
+      en: 'One focused hour today saves hours of stress the night before.'
+    },
+    'كل صفحة تلخّصها الآن تقرّبك خطوة ثابتة من النجاح.': {
+      fr: 'Chaque page résumée maintenant vous rapproche solidement de la réussite.',
+      en: 'Every page you summarize now brings you one steady step closer to success.'
+    },
+    'لا تنتظر الحماس لتبدأ؛ ابدأ أول 15 دقيقة وسيأتيك التركيز.': {
+      fr: 'N’attendez pas la motivation : commencez 15 minutes et la concentration suivra.',
+      en: 'Don’t wait for motivation — start for 15 minutes and focus will follow.'
+    },
+    'نظّم وقتك، راجع التمارين المهمة، وثق بأن جهدك لن يضيع.': {
+      fr: 'Organisez votre temps, revoyez les exercices clés et faites confiance à vos efforts.',
+      en: 'Organize your time, review key exercises, and trust that your effort pays off.'
+    },
+    'التكرار المتباعد وحلّ المواضيع السابقة هما أسرع طريق للتمكّن.': {
+      fr: 'La répétition espacée et les annales sont le chemin le plus rapide vers la maîtrise.',
+      en: 'Spaced repetition and past papers are the fastest path to mastery.'
+    },
+    'قسّم المقياس الصعب إلى أجزاء صغيرة وأنجز جزءاً واحداً كل مرة.': {
+      fr: 'Découpez le module difficile en petites étapes et avancez une par une.',
+      en: 'Break tough subjects into small parts and finish one piece at a time.'
+    },
+    'راحة قصيرة بعد كل 45 دقيقة دراسة تضاعف قدرتك على الاستيعاب.': {
+      fr: 'Une courte pause toutes les 45 minutes double votre capacité de mémorisation.',
+      en: 'A short break after every 45 minutes of study doubles your retention.'
+    },
+    'اكتب ملخصك بيدك؛ ما تكتبه وتفهمه يبقى راسخاً يوم الامتحان.': {
+      fr: 'Écrivez vos fiches à la main : ce que vous comprenez et notez reste gravé.',
+      en: 'Write your own notes — what you understand and write sticks on exam day.'
+    },
+    'التفوّق ليس ضربة حظ، بل عادة يومية هادئة ومنظّمة.': {
+      fr: 'L’excellence n’est pas un coup de chance, mais une habitude calme et régulière.',
+      en: 'Excellence isn’t luck — it’s a calm, structured daily habit.'
+    },
+    'ابدأ بأصعب محور وأنت في قمة نشاطك، واترك المراجعة الخفيفة للمساء.': {
+      fr: 'Attaquez le chapitre le plus dur à pleine énergie et gardez le léger pour le soir.',
+      en: 'Tackle the hardest topic at peak energy and save light review for the evening.'
+    },
+    'أغلق المشتّتات لنصف ساعة فقط، وستُدهش من حجم ما تنجزه.': {
+      fr: 'Coupez les distractions pendant 30 minutes : vous serez surpris du résultat.',
+      en: 'Silence distractions for just 30 minutes and you’ll be amazed at your progress.'
+    },
+    'أنت أقرب مما تظن — كل جهد صادق اليوم يظهر أثره في كشف النقاط.': {
+      fr: 'Vous êtes plus proche que vous ne le pensez — chaque effort se verra sur votre relevé.',
+      en: 'You’re closer than you think — every honest hour shows up on your transcript.'
+    },
+    'لا تقارن بدايتك بنهاية غيرك؛ ركّز على تقدّمك اليوم مقارنة بالأمس.': {
+      fr: 'Ne comparez pas votre début à la fin des autres : concentrez-vous sur votre progrès.',
+      en: 'Don’t compare your start to someone else’s finish — beat yesterday’s version of you.'
+    }
   });
 })(typeof window !== 'undefined' ? window : globalThis);

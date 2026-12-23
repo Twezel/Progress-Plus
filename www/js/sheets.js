@@ -300,6 +300,23 @@
     `);
   }
 
+  function openAddExamSheet() {
+    const { escapeHtml, openSheet, getAlgeriaToday, formatDateISO, addDays } = App;
+    const defDate = formatDateISO(addDays(getAlgeriaToday(), 7));
+    openSheet(`
+      <div class="sheet-title">${escapeHtml(T('إضافة امتحان'))}</div>
+      <form id="addExamForm" class="stack">
+        <div class="field"><label for="exTitle">${escapeHtml(T('اسم المقياس'))}</label><input id="exTitle" class="input" required /></div>
+        <div class="bento-2">
+          <div class="field"><label for="exDate">${escapeHtml(T('التاريخ'))}</label><input id="exDate" class="input ltr" type="date" value="${escapeHtml(defDate)}" required /></div>
+          <div class="field"><label for="exTime">${escapeHtml(T('التوقيت'))}</label><input id="exTime" class="input ltr" type="time" value="08:30" required /></div>
+        </div>
+        <div class="field"><label for="exRoom">${escapeHtml(T('القاعة / المدرج (اختياري)'))}</label><input id="exRoom" class="input" /></div>
+        <button type="submit" class="btn btn-primary">${escapeHtml(T('حفظ الامتحان'))}</button>
+      </form>
+    `);
+  }
+
   function openAddBusSheet() {
     const { escapeHtml } = App;
     App.openSheet(`
@@ -423,6 +440,7 @@
     openNotifsSheet,
     openAppealSheet,
     openAddClassSheet,
+    openAddExamSheet,
     openAddBusSheet,
     openTelegramPopup,
     closeTelegramPopup,

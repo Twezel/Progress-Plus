@@ -339,18 +339,21 @@
       if (!added) break;
     }
 
-    // Schedule exam reminders (evening before at 19:00 + 1 hour before exam)
-    const exams = (App.state.study && App.state.study.examSchedule) || [];
+    // Schedule exam reminders (evening before at 19:00 + 1 hour before exam) for both official & custom exams
+    const exams = typeof App.getAllExams === 'function'
+      ? App.getAllExams()
+      : ((App.state.study && App.state.study.examSchedule) || []);
     for (const ex of exams) {
       if (examItems.length >= 16) break;
       const parsed = parseExamTriggerUtcMs(ex);
       if (!parsed) continue;
-      const name = pick(ex.mcLibelleAr, ex.mcLibelleFr) || ex.libelle || T('امتحان');
-      const room = ex.salle || ex.refLieuDesignation || '';
+      const name = ex.title || pick(ex.mcLibelleAr, ex.mcLibelleFr) || ex.libelle || T('امتحان');
+      const room = ex.room || ex.salle || ex.refLieuDesignation || '';
       if (parsed.dayBefore19UtcMs > minFutureMs && examItems.length < 16) {
         examItems.push({
           id: nid++,
           triggerAtMs: parsed.dayBefore19UtcMs,
+          kind: 'exam',
           title: T('امتحان غداً: {name}', { name }),
           body: `${parsed.hh}:${parsed.mm}${room ? ' • ' + room : ''}`
         });
@@ -360,8 +363,35 @@
         examItems.push({
           id: nid++,
           triggerAtMs: hourBeforeMs,
+          kind: 'exam',
           title: T('امتحان بعد ساعة: {name}', { name }),
           body: `${parsed.hh}:${parsed.mm}${room ? ' • ' + room : ''}`
+        });
+      }
+    }
+
+    // Schedule daily 09:00 Algeria-time countdown + motivational quote for the nearest upcoming exam (next 7 days)
+    const dailyExamItems = [];
+    if (typeof App.getNextUpcomingExam === 'function' && typeof App.getDailyMotivation === 'function') {
+      for (let off = 0; off <= 6; off++) {
+        const d = App.addDays(dzToday, off);
+        const dayMorning = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 0, 0, 0);
+        const nextInfo = App.getNextUpcomingExam(dayMorning);
+        if (!nextInfo || !nextInfo.exam) continue;
+        const triggerAtMs = algeriaWallTimeToUtcMs(d, 9 * 60);
+        if (triggerAtMs <= minFutureMs) continue;
+        const quote = App.getDailyMotivation(d);
+        const title = nextInfo.daysLeft === 0
+          ? T('امتحان اليوم: {name}', { name: nextInfo.exam.title })
+          : (nextInfo.daysLeft === 1
+            ? T('بقي يوم واحد على امتحان {name}', { name: nextInfo.exam.title })
+            : T('بقي {d} يوم على امتحان {name}', { d: nextInfo.daysLeft, name: nextInfo.exam.title }));
+        dailyExamItems.push({
+          id: 59000 + off,
+          triggerAtMs,
+          kind: 'exam_daily',
+          title,
+          body: quote
         });
       }
     }
@@ -432,7 +462,7 @@
       }
     }
 
-    return [...classItems, ...busItems, ...examItems, ...antiWasteItems];
+    return [...classItems, ...busItems, ...examItems, ...dailyExamItems, ...antiWasteItems];
   }
 
   async function _scheduleLocalRemindersInternal() {
@@ -534,7 +564,9 @@
     }
     const classTotal = [0, 1, 2, 3, 4, 5, 6].reduce((acc, d) => acc + App.getAllClassesForDay(d).length, 0);
     const favBusTotal = App.getAllBuses().filter(b => App.state.favBusIds.includes(String(b.id))).length;
-    const examTotal = ((App.state.study && App.state.study.examSchedule) || []).length;
+    const examTotal = typeof App.getAllExams === 'function'
+      ? App.getAllExams().length
+      : ((App.state.study && App.state.study.examSchedule) || []).length;
     App.ui.notifDiag = {
       isNative: Boolean(plug || nativeRem),
       displayPerm,

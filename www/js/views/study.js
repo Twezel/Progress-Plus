@@ -621,16 +621,31 @@
     }
   }
 
+  function formatExamCountdownBadge(dateISO, todayISO) {
+    if (!dateISO) return { label: '', cls: '' };
+    if (dateISO < todayISO) return { label: T('منتهٍ'), cls: 'exam-chip-past' };
+    if (dateISO === todayISO) return { label: T('اليوم'), cls: 'exam-chip-today' };
+    const [ty, tm, td] = todayISO.split('-').map(Number);
+    const [ey, em, ed] = dateISO.split('-').map(Number);
+    const diff = Math.round((Date.UTC(ey, em - 1, ed) - Date.UTC(ty, tm - 1, td)) / 86400000);
+    if (diff === 1) return { label: T('غداً'), cls: 'exam-chip-soon' };
+    if (diff <= 3) return { label: T('بعد {d} أيام', { d: diff }), cls: 'exam-chip-soon' };
+    return { label: T('بعد {d} يوم', { d: diff }), cls: 'exam-chip-upcoming' };
+  }
+
   function renderTimetable() {
-    const { $, escapeHtml, ICONS, DAYS_AR, DAYS_SHORT, ui, state } = App;
+    const { $, escapeHtml, ICONS, DAYS_AR, DAYS_SHORT, ui, state, getAlgeriaToday, formatDateISO } = App;
     const dayName = (d) => (global.I18n ? global.I18n.dayName(d) : DAYS_AR[d]);
     const dayShort = (d) => (global.I18n ? global.I18n.dayShort(d) : DAYS_SHORT[d]);
 
     document.querySelectorAll('[data-tt-mode]').forEach(b => b.classList.toggle('active', b.dataset.ttMode === ui.ttMode));
     $('ttClassesWrap').classList.toggle('hidden', ui.ttMode !== 'classes');
     $('ttExamsWrap').classList.toggle('hidden', ui.ttMode !== 'exams');
-    $('btnAddClass').classList.toggle('hidden', ui.ttMode !== 'classes');
-    $('btnExportTT').classList.toggle('hidden', ui.ttMode !== 'classes');
+
+    const addLbl = $('btnAddScheduleLabel');
+    if (addLbl) addLbl.textContent = ui.ttMode === 'exams' ? T('إضافة امتحان') : T('إضافة حصة');
+    const syncBtn = $('btnSyncOfficialSchedule');
+    if (syncBtn) syncBtn.dataset.mode = ui.ttMode;
 
     if (ui.ttMode === 'classes') {
       $('ttDayStrip').innerHTML = DAYS_SHORT.map((_, idx) => {
@@ -653,7 +668,10 @@
         return `<div class="card" style="padding:12px 14px">
           <div class="hero-row">
             <div style="min-width:0;flex:1">
-              <div class="bold">${escapeHtml(c.title)}</div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <div class="bold">${escapeHtml(c.title)}</div>
+                <span class="tag ${c.isCustom ? '' : 'tag-ok'}" style="font-size:10px;padding:1px 7px">${escapeHtml(c.isCustom ? T('مخصّص') : T('رسمي'))}</span>
+              </div>
               <div class="xs muted" style="margin-top:2px">
                 ${escapeHtml([c.type ? T(c.type) : '', c.room].filter(Boolean).join(' • ') || dayName(c.day))}
               </div>
@@ -665,33 +683,220 @@
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:6px">
-              <span class="time-pill" style="padding:5px 9px;font-size:11.5px">${escapeHtml(c.start)}</span>
-              ${c.isCustom ? `<button type="button" class="btn btn-danger-soft btn-xs" data-action="del-class" data-id="${escapeHtml(c.id)}">${ICONS.trash}</button>` : ''}
+              <span class="time-pill ltr num" style="padding:5px 9px;font-size:11.5px">${escapeHtml(c.start)}</span>
+              ${c.isCustom ? `<button type="button" class="btn btn-danger-soft btn-xs" data-action="del-class" data-id="${escapeHtml(c.id)}" aria-label="${escapeHtml(T('حذف الحصة'))}">${ICONS.trash}</button>` : ''}
             </div>
           </div>
         </div>`;
-      }).join('') : `<div class="card empty-state">${escapeHtml(T('لا توجد حصص يوم {day}', { day: dayName(ui.ttDay) }))}</div>`;
+      }).join('') : `<div class="card empty-state tt-empty-box">
+        <div>${escapeHtml(T('لا توجد حصص يوم {day}', { day: dayName(ui.ttDay) }))}</div>
+        <div class="tt-empty-actions">
+          <button type="button" class="btn btn-accent-soft btn-xs" data-action="open-add-class">${ICONS.plus}<span>${escapeHtml(T('إضافة حصة'))}</span></button>
+          <button type="button" class="btn btn-soft btn-xs" data-action="sync-official-schedule" data-mode="classes">${escapeHtml(T('جلب الرسمي'))}</button>
+        </div>
+      </div>`;
     } else {
-      const exams = state.study.examSchedule || [];
-      $('ttExamsWrap').innerHTML = exams.length ? exams.map(ex => {
-        const name = pick(ex.mcLibelleAr, ex.mcLibelleFr) || ex.libelle || T('امتحان');
-        const date = String(ex.dateExamen || ex.date || '').slice(0, 10);
-        const time = String(ex.heureDebut || ex.heure || '').slice(0, 5);
-        const room = ex.salle || ex.refLieuDesignation || '';
-        return `<div class="card" style="padding:12px 14px">
+      const todayISO = formatDateISO(getAlgeriaToday());
+      const exams = App.getAllExams();
+      const nextInfo = App.getNextUpcomingExam();
+
+      const summaryHtml = nextInfo ? `
+        <div class="card exam-mini-banner">
+          <div class="exam-mini-badge num">${escapeHtml(nextInfo.daysLeft === 0 ? T('اليوم') : (nextInfo.daysLeft === 1 ? T('غداً') : T('{d} ي', { d: nextInfo.daysLeft })))}</div>
+          <div style="min-width:0;flex:1">
+            <div class="xs muted">${escapeHtml(T('أقرب امتحان قادم'))} • ${escapeHtml(T('{n} امتحان متبقٍ', { n: nextInfo.upcomingCount }))}</div>
+            <div class="bold sm" style="margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(nextInfo.exam.title)}</div>
+          </div>
+          ${nextInfo.exam.time ? `<span class="time-pill ltr num" style="padding:4px 8px;font-size:11px">${escapeHtml(nextInfo.exam.time)}</span>` : ''}
+        </div>
+      ` : '';
+
+      const listHtml = exams.length ? exams.map(ex => {
+        const chip = formatExamCountdownBadge(ex.date, todayISO);
+        const isPast = ex.date && ex.date < todayISO;
+        return `<div class="card exam-row-card ${isPast ? 'is-past' : ''}" style="padding:12px 14px">
           <div class="hero-row">
-            <div>
-              <div class="bold">${escapeHtml(name)}</div>
-              <div class="xs muted">${escapeHtml([date, room].filter(Boolean).join(' • '))}</div>
+            <div style="min-width:0;flex:1">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <div class="bold">${escapeHtml(ex.title)}</div>
+                <span class="tag ${ex.isCustom ? '' : 'tag-ok'}" style="font-size:10px;padding:1px 7px">${escapeHtml(ex.isCustom ? T('مخصّص') : T('رسمي'))}</span>
+              </div>
+              <div class="xs muted" style="margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                ${ex.date ? `<span class="ltr num">${escapeHtml(ex.date)}</span>` : ''}
+                ${ex.room ? `<span>• ${escapeHtml(ex.room)}</span>` : ''}
+                ${chip.label ? `<span class="exam-chip ${chip.cls}">${escapeHtml(chip.label)}</span>` : ''}
+              </div>
             </div>
-            ${time ? `<div class="time-pill">${escapeHtml(time)}</div>` : ''}
+            <div style="display:flex;align-items:center;gap:6px">
+              ${ex.time ? `<span class="time-pill ltr num" style="padding:5px 9px;font-size:11.5px">${escapeHtml(ex.time)}</span>` : ''}
+              ${ex.isCustom ? `<button type="button" class="btn btn-danger-soft btn-xs" data-action="del-exam" data-id="${escapeHtml(ex.id)}" aria-label="${escapeHtml(T('حذف الامتحان'))}">${ICONS.trash}</button>` : ''}
+            </div>
           </div>
         </div>`;
-      }).join('') : `<div class="card empty-state">${escapeHtml(T('روزنامة الامتحانات غير منشورة بعد'))}</div>`;
+      }).join('') : `<div class="card empty-state tt-empty-box">
+        <div>${escapeHtml(T('لا توجد امتحانات مسجلة بعد — أنشئ جدولك أو اجلب الرزنامة الرسمية'))}</div>
+        <div class="tt-empty-actions">
+          <button type="button" class="btn btn-accent-soft btn-xs" data-action="open-add-exam">${ICONS.plus}<span>${escapeHtml(T('إضافة امتحان'))}</span></button>
+          <button type="button" class="btn btn-soft btn-xs" data-action="sync-official-schedule" data-mode="exams">${escapeHtml(T('جلب الرسمي'))}</button>
+        </div>
+      </div>`;
+
+      $('ttExamsWrap').innerHTML = summaryHtml + listHtml;
     }
   }
 
+  async function syncOfficialSchedule(mode = 'classes') {
+    const { $, state, api, showToast, ui } = App;
+    if (!state.session || !state.session.token) {
+      showToast(T('يرجى تسجيل الدخول أولاً'), 'danger');
+      return;
+    }
+    const btn = $('btnSyncOfficialSchedule');
+    if (btn) btn.disabled = true;
+    showToast(T('جاري جلب الرزنامة الرسمية من خادم PROGRES...'), '');
+    try {
+      let dia = state.profile && state.profile.dia;
+      if (!dia) {
+        const prof = await api.fetchAcademicProfile(state.session.token, state.session.uuid, state.profile);
+        state.profile = prof;
+        dia = prof && prof.dia;
+      }
+      if (!dia) throw new Error(T('تعذّر تحديد التسجيل البيداغوجي الحالي'));
+
+      const study = await api.fetchStudyData(state.session.token, state.session.uuid, dia, state.study, { includeSlow: true });
+      state.study = study;
+      state.syncMeta.studyAt = Date.now();
+      state.syncMeta.slowStudyAt = Date.now();
+      App.saveState();
+      App.scheduleLocalReminders();
+      renderTimetable();
+      if (ui.activeTab === 'home') App.renderHome();
+
+      if (mode === 'exams') {
+        const count = Array.isArray(study.examSchedule) ? study.examSchedule.length : 0;
+        if (count > 0) showToast(T('تم جلب {n} امتحان رسمي من الخادم', { n: count }), 'ok');
+        else showToast(T('الجامعة لم تنشر رزنامة الامتحانات الرسمية بعد — يمكنك إضافتها يدوياً'), '');
+      } else {
+        const count = Array.isArray(study.timetable) ? study.timetable.length : 0;
+        if (count > 0) showToast(T('تم جلب {n} حصة رسمية من الخادم', { n: count }), 'ok');
+        else showToast(T('الجامعة لم تنشر جدول الحصص الرسمي بعد — يمكنك إضافته يدوياً'), '');
+      }
+    } catch (err) {
+      showToast((err && err.message) || T('تعذّر جلب الرزنامة الرسمية من الخادم'), 'danger');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function exportExamScheduleLockscreen() {
+    const { escapeHtml, formatDateISO, getAlgeriaToday, showToast, openSheet, ui } = App;
+    const isRtl = global.I18n ? global.I18n.isRtl() : true;
+    const W = 1080, H = 1920;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { showToast(T('تعذّر إنشاء الصورة'), 'danger'); return; }
+
+    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+    bgGrad.addColorStop(0, '#070D0B');
+    bgGrad.addColorStop(0.55, '#0D1915');
+    bgGrad.addColorStop(1, '#08120F');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    const glow = ctx.createRadialGradient(W * 0.82, H * 0.12, 10, W * 0.82, H * 0.12, 420);
+    glow.addColorStop(0, 'rgba(16, 185, 129, 0.2)');
+    glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    const drawRoundedRect = (x, y, w, h, r, fill) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    };
+
+    const info = App.getStudentDisplay();
+    const textEdge = isRtl ? W - 76 : 76;
+    ctx.direction = isRtl ? 'rtl' : 'ltr';
+    ctx.textAlign = isRtl ? 'right' : 'left';
+    ctx.fillStyle = '#34D399';
+    ctx.font = '700 34px "IBM Plex Sans Arabic", Cairo, sans-serif';
+    ctx.fillText(T('جدول الامتحانات'), textEdge, 405);
+
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '600 24px "IBM Plex Sans Arabic", Cairo, sans-serif';
+    ctx.fillText(`${info.displayName || info.fullAr} • ${info.year}`, textEdge, 448);
+
+    const exams = App.getAllExams();
+    let y = 498;
+    if (!exams.length) {
+      drawRoundedRect(72, y, W - 144, 150, 28, '#13201C');
+      ctx.fillStyle = '#94A3B8';
+      ctx.textAlign = 'center';
+      ctx.font = '600 30px "IBM Plex Sans Arabic", Cairo, sans-serif';
+      ctx.fillText(T('لا توجد امتحانات مسجلة بعد'), W / 2, y + 86);
+    } else {
+      for (const ex of exams) {
+        if (y + 104 > H - 100) break;
+        drawRoundedRect(64, y, W - 128, 92, 22, '#13201C');
+        const pillX = isRtl ? 86 : (W - 86 - 178);
+        drawRoundedRect(pillX, y + 18, 178, 56, 16, 'rgba(16, 185, 129, 0.16)');
+        ctx.fillStyle = '#34D399';
+        ctx.textAlign = 'center';
+        ctx.font = '700 22px "IBM Plex Sans Arabic", Cairo, sans-serif';
+        ctx.fillText(String(ex.date || ''), pillX + 89, y + 44);
+        if (ex.time) {
+          ctx.fillStyle = '#E2E8F0';
+          ctx.font = '600 18px "IBM Plex Sans Arabic", Cairo, sans-serif';
+          ctx.fillText(String(ex.time), pillX + 89, y + 66);
+        }
+
+        const titleX = isRtl ? (W - 92) : 92;
+        ctx.textAlign = isRtl ? 'right' : 'left';
+        ctx.fillStyle = '#F8FAFC';
+        ctx.font = '700 26px "IBM Plex Sans Arabic", Cairo, sans-serif';
+        ctx.fillText(String(ex.title || '').slice(0, 32), titleX, y + 40);
+
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '500 20px "IBM Plex Sans Arabic", Cairo, sans-serif';
+        const meta = [ex.isCustom ? T('مخصّص') : T('رسمي'), ex.room].filter(Boolean).join(' • ');
+        if (meta) ctx.fillText(meta.slice(0, 36), titleX, y + 70);
+        y += 108;
+      }
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#475569';
+    ctx.font = '700 22px "IBM Plex Sans Arabic", Cairo, sans-serif';
+    ctx.fillText('Progress Plus', W / 2, H - 48);
+
+    const fileName = `progress-exams-${formatDateISO(getAlgeriaToday())}.png`;
+    const dataUrl = canvas.toDataURL('image/png');
+    ui.lastExportDataUrl = dataUrl;
+    ui.lastExportFileName = fileName;
+    openSheet(`
+      <div class="sheet-title">${escapeHtml(T('صورة جدول الامتحانات'))}</div>
+      <img class="tt-export-preview" src="${dataUrl}" alt="" />
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" data-action="save-lockscreen-img">${escapeHtml(T('حفظ أو مشاركة'))}</button>
+        <button type="button" class="btn btn-soft" data-action="close-sheet">${escapeHtml(T('إغلاق'))}</button>
+      </div>
+    `);
+  }
+
   function exportTimetableLockscreen() {
+    if (App.ui && App.ui.ttMode === 'exams') {
+      exportExamScheduleLockscreen();
+      return;
+    }
     const { escapeHtml, DAYS_AR, formatDateISO, getAlgeriaToday, showToast, openSheet, ui } = App;
     const isRtl = global.I18n ? global.I18n.isRtl() : true;
     const dayName = (d) => (global.I18n ? global.I18n.dayName(d) : DAYS_AR[d]);
@@ -703,9 +908,9 @@
     if (!ctx) { showToast(T('تعذّر إنشاء الصورة'), 'danger'); return; }
 
     const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-    bgGrad.addColorStop(0, '#070B12');
-    bgGrad.addColorStop(0.55, '#0D1526');
-    bgGrad.addColorStop(1, '#09121F');
+    bgGrad.addColorStop(0, '#070D0B');
+    bgGrad.addColorStop(0.55, '#0D1915');
+    bgGrad.addColorStop(1, '#08120F');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
@@ -731,22 +936,22 @@
     const textEdge = isRtl ? W - 76 : 76;
     ctx.direction = isRtl ? 'rtl' : 'ltr';
     ctx.textAlign = isRtl ? 'right' : 'left';
-    ctx.fillStyle = '#10B981';
-    ctx.font = '800 32px "SF Arabic", Cairo, sans-serif';
+    ctx.fillStyle = '#34D399';
+    ctx.font = '700 32px "IBM Plex Sans Arabic", Cairo, sans-serif';
     ctx.fillText(T('جدول الحصص الأسبوعي'), textEdge, 405);
 
     ctx.fillStyle = '#94A3B8';
-    ctx.font = '700 24px "SF Arabic", Cairo, sans-serif';
+    ctx.font = '600 24px "IBM Plex Sans Arabic", Cairo, sans-serif';
     ctx.fillText(`${info.displayName || info.fullAr} • ${info.year}`, textEdge, 448);
 
     const activeDays = [0, 1, 2, 3, 4, 5, 6].filter(d => App.getAllClassesForDay(d).length > 0);
     let y = 495;
 
     if (!activeDays.length) {
-      drawRoundedRect(72, y, W - 144, 150, 28, '#131B2B');
+      drawRoundedRect(72, y, W - 144, 150, 28, '#13201C');
       ctx.fillStyle = '#94A3B8';
       ctx.textAlign = 'center';
-      ctx.font = '700 32px "SF Arabic", Cairo, sans-serif';
+      ctx.font = '600 32px "IBM Plex Sans Arabic", Cairo, sans-serif';
       ctx.fillText(T('لا توجد حصص مسجلة بعد'), W / 2, y + 86);
     } else {
       for (const d of activeDays) {
@@ -754,33 +959,33 @@
         const blockH = 74 + classes.length * 88 + 18;
         if (y + blockH > H - 100) break;
 
-        drawRoundedRect(64, y, W - 128, blockH, 28, '#131B2B');
+        drawRoundedRect(64, y, W - 128, blockH, 28, '#13201C');
         const badgeW = 176;
         const badgeX = isRtl ? (W - 92 - badgeW) : 92;
         drawRoundedRect(badgeX, y + 20, badgeW, 42, 21, 'rgba(16, 185, 129, 0.16)');
-        ctx.fillStyle = '#10B981';
+        ctx.fillStyle = '#34D399';
         ctx.textAlign = 'center';
-        ctx.font = '900 24px "SF Arabic", Cairo, sans-serif';
+        ctx.font = '700 24px "IBM Plex Sans Arabic", Cairo, sans-serif';
         ctx.fillText(dayName(d), badgeX + badgeW / 2, y + 49);
 
         let cy = y + 82;
         for (const c of classes) {
-          drawRoundedRect(88, cy, W - 176, 74, 18, '#1A253A');
+          drawRoundedRect(88, cy, W - 176, 74, 18, '#1A2B25');
           const pillX = isRtl ? 104 : (W - 104 - 138);
           drawRoundedRect(pillX, cy + 14, 138, 46, 14, 'rgba(56, 189, 248, 0.15)');
           ctx.fillStyle = '#38BDF8';
           ctx.textAlign = 'center';
-          ctx.font = '900 24px "SF Arabic", Cairo, sans-serif';
+          ctx.font = '700 24px "IBM Plex Sans Arabic", Cairo, sans-serif';
           ctx.fillText(String(c.start || ''), pillX + 69, cy + 45);
 
           const titleX = isRtl ? (W - 110) : 110;
           ctx.textAlign = isRtl ? 'right' : 'left';
           ctx.fillStyle = '#F1F5F9';
-          ctx.font = '900 26px "SF Arabic", Cairo, sans-serif';
+          ctx.font = '700 26px "IBM Plex Sans Arabic", Cairo, sans-serif';
           ctx.fillText(String(c.title || '').slice(0, 34), titleX, cy + 34);
 
           ctx.fillStyle = '#94A3B8';
-          ctx.font = '700 20px "SF Arabic", Cairo, sans-serif';
+          ctx.font = '500 20px "IBM Plex Sans Arabic", Cairo, sans-serif';
           const meta = [c.type ? T(c.type) : '', c.room].filter(Boolean).join(' • ');
           if (meta) ctx.fillText(meta.slice(0, 38), titleX, cy + 62);
 
@@ -792,7 +997,7 @@
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#475569';
-    ctx.font = '800 22px "SF Arabic", Cairo, sans-serif';
+    ctx.font = '700 22px "IBM Plex Sans Arabic", Cairo, sans-serif';
     ctx.fillText('Progress Plus', W / 2, H - 48);
 
     const fileName = `progress-timetable-${formatDateISO(getAlgeriaToday())}.png`;
@@ -1155,7 +1360,9 @@
     renderGrades,
     renderBilans,
     renderTimetable,
+    syncOfficialSchedule,
     exportTimetableLockscreen,
+    exportExamScheduleLockscreen,
     saveLockscreenImage,
     renderStatus,
     describeHebergement,

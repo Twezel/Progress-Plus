@@ -35,36 +35,6 @@
   }
   App.spawnSparkleBurst = spawnSparkleBurst;
 
-  function initSnowLayer() {
-    const layer = App.$('snowLayer');
-    if (!layer || layer.childElementCount > 0) return;
-    if (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const count = 22;
-    const frag = document.createDocumentFragment();
-    for (let i = 0; i < count; i++) {
-      const flake = document.createElement('span');
-      const isCrystal = (i % 5 === 0);
-      flake.className = isCrystal ? 'snowflake is-crystal' : 'snowflake';
-      const size = isCrystal ? (10 + (i % 4) * 2) : (4 + (i % 5) * 1.4);
-      const leftPct = ((i * 37 + 11) % 96) + 2;
-      const durSec = 10 + (i % 7) * 2.1;
-      const delaySec = -((i * 1.9) % durSec);
-      const swayPx = (i % 2 === 0 ? 1 : -1) * (12 + (i % 4) * 7);
-      const opacity = isCrystal ? 0.52 : (0.45 + (i % 4) * 0.12);
-
-      flake.style.left = `${leftPct}%`;
-      flake.style.setProperty('--sz', `${size.toFixed(1)}px`);
-      flake.style.setProperty('--dur', `${durSec.toFixed(1)}s`);
-      flake.style.setProperty('--delay', `${delaySec.toFixed(1)}s`);
-      flake.style.setProperty('--sway', `${swayPx}px`);
-      flake.style.setProperty('--op', opacity.toFixed(2));
-      if (isCrystal) flake.textContent = '❄';
-      frag.appendChild(flake);
-    }
-    layer.appendChild(frag);
-  }
-
   const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
 
   function closeLoginLangMenu() {
@@ -398,9 +368,12 @@
     const { $, ui, state, api, ICONS, MEALS, QRGen, escapeHtml, showToast, getAlgeriaToday, formatDateISO, addDays } = App;
 
     const navEl = e.target.closest('[data-nav]');
-    if (navEl) {
+    const innerAct = e.target.closest('[data-action]');
+    if (navEl && (!innerAct || !navEl.contains(innerAct))) {
       const target = navEl.dataset.nav;
       const sub = navEl.dataset.studySub;
+      const ttSub = navEl.dataset.ttSub;
+      if (ttSub === 'classes' || ttSub === 'exams') ui.ttMode = ttSub;
       switchTab(target);
       if (target === 'study' && sub) switchStudyTab(sub);
       return;
@@ -668,12 +641,35 @@
 
     if (action === 'export-lockscreen') { App.exportTimetableLockscreen(); return; }
     if (action === 'open-add-class') { App.openAddClassSheet(); return; }
+    if (action === 'open-add-exam') { App.openAddExamSheet(); return; }
+    if (action === 'open-add-schedule') {
+      if (ui.ttMode === 'exams') App.openAddExamSheet();
+      else App.openAddClassSheet();
+      return;
+    }
+    if (action === 'sync-official-schedule') {
+      if (typeof App.syncOfficialSchedule === 'function') {
+        await App.syncOfficialSchedule(actEl.dataset.mode || ui.ttMode);
+      }
+      return;
+    }
 
     if (action === 'del-class') {
       state.customClasses = (state.customClasses || []).filter(c => String(c.id) !== String(actEl.dataset.id));
       App.saveState();
       App.scheduleLocalReminders();
       App.renderTimetable();
+      if (ui.activeTab === 'home') App.renderHome();
+      return;
+    }
+
+    if (action === 'del-exam') {
+      state.customExams = (state.customExams || []).filter(ex => String(ex.id) !== String(actEl.dataset.id));
+      App.saveState();
+      App.scheduleLocalReminders();
+      App.renderTimetable();
+      if (ui.activeTab === 'home') App.renderHome();
+      showToast(T('تم حذف الامتحان'), '');
       return;
     }
 
@@ -1090,7 +1086,31 @@
       App.scheduleLocalReminders();
       App.closeSheet();
       App.renderTimetable();
+      if (ui.activeTab === 'home') App.renderHome();
       showToast(T('تمت إضافة الحصة'), 'ok');
+      return;
+    }
+
+    if (e.target.id === 'addExamForm') {
+      e.preventDefault();
+      const title = $('exTitle').value.trim();
+      const date = $('exDate').value.trim();
+      if (!title || !date) return;
+      if (!Array.isArray(state.customExams)) state.customExams = [];
+      state.customExams.push({
+        id: `ex_${Date.now()}`,
+        title,
+        date,
+        time: ($('exTime').value || '09:00').trim(),
+        room: ($('exRoom').value || '').trim()
+      });
+      ui.ttMode = 'exams';
+      App.saveState();
+      App.scheduleLocalReminders();
+      App.closeSheet();
+      App.renderTimetable();
+      if (ui.activeTab === 'home') App.renderHome();
+      showToast(T('تمت إضافة الامتحان وتفعيل التذكير اليومي'), 'ok');
       return;
     }
 
@@ -1248,7 +1268,6 @@
     }
     App.applyTheme();
     applyLanguageUi();
-    initSnowLayer();
 
     if (App.state.session && App.state.session.token) {
       await consumeNativeBackgroundUpdates();
@@ -1279,8 +1298,6 @@
     }
 
     document.addEventListener('visibilitychange', () => {
-      const snow = App.$('snowLayer');
-      if (snow) snow.classList.toggle('snow-paused', document.hidden);
       if (document.visibilityState === 'visible') {
         if (App.state.session) syncAllData({ silent: true, force: false });
         if (typeof App.checkForAppUpdates === 'function') App.checkForAppUpdates({ manual: false });

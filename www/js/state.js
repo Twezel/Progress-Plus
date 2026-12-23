@@ -97,6 +97,7 @@
       depots: [],
       reservations: [],
       customClasses: [],
+      customExams: [],
       customBuses: [],
       apiBuses: [],
       favBusIds: [],
@@ -639,6 +640,124 @@
     return null;
   }
 
+  const MOTIVATION_QUOTES = [
+    'قليلٌ دائم خيرٌ من كثيرٍ منقطع — ابدأ بمراجعة فصل واحد اليوم.',
+    'ساعة مركّزة اليوم توفّر عليك ساعات من التوتر ليلة الامتحان.',
+    'كل صفحة تلخّصها الآن تقرّبك خطوة ثابتة من النجاح.',
+    'لا تنتظر الحماس لتبدأ؛ ابدأ أول 15 دقيقة وسيأتيك التركيز.',
+    'نظّم وقتك، راجع التمارين المهمة، وثق بأن جهدك لن يضيع.',
+    'التكرار المتباعد وحلّ المواضيع السابقة هما أسرع طريق للتمكّن.',
+    'قسّم المقياس الصعب إلى أجزاء صغيرة وأنجز جزءاً واحداً كل مرة.',
+    'راحة قصيرة بعد كل 45 دقيقة دراسة تضاعف قدرتك على الاستيعاب.',
+    'اكتب ملخصك بيدك؛ ما تكتبه وتفهمه يبقى راسخاً يوم الامتحان.',
+    'التفوّق ليس ضربة حظ، بل عادة يومية هادئة ومنظّمة.',
+    'ابدأ بأصعب محور وأنت في قمة نشاطك، واترك المراجعة الخفيفة للمساء.',
+    'أغلق المشتّتات لنصف ساعة فقط، وستُدهش من حجم ما تنجزه.',
+    'أنت أقرب مما تظن — كل جهد صادق اليوم يظهر أثره في كشف النقاط.',
+    'لا تقارن بدايتك بنهاية غيرك؛ ركّز على تقدّمك اليوم مقارنة بالأمس.'
+  ];
+
+  function getDailyMotivation(dateObj) {
+    const d = dateObj instanceof Date ? dateObj : getAlgeriaToday();
+    const startOfYear = new Date(d.getFullYear(), 0, 0);
+    const dayOfYear = Math.floor((d - startOfYear) / 86400000);
+    const raw = MOTIVATION_QUOTES[Math.abs(dayOfYear) % MOTIVATION_QUOTES.length];
+    return global.I18n ? global.I18n.t(raw) : raw;
+  }
+
+  function parseExamDateISO(rawDate) {
+    if (rawDate == null || rawDate === '') return '';
+    if (typeof rawDate === 'number') {
+      const dt = new Date(rawDate + 3600000);
+      const y = dt.getUTCFullYear();
+      const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(dt.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    const ds = String(rawDate).trim();
+    const isoMatch = ds.match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+    const dmyMatch = ds.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    if (dmyMatch) return `${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}`;
+    const parsed = new Date(ds);
+    if (!Number.isNaN(parsed.getTime())) {
+      const dt = new Date(parsed.getTime() + 3600000);
+      const y = dt.getUTCFullYear();
+      const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(dt.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    return '';
+  }
+
+  function normalizeExamItem(ex, isCustom) {
+    if (!ex) return null;
+    const tr = (s) => (global.I18n ? global.I18n.t(s) : s);
+    const pickTxt = (a, b) => (global.I18n ? global.I18n.pick(a, b) : (a || b || ''));
+    const title = isCustom
+      ? String(ex.title || '').trim()
+      : (pickTxt(ex.mcLibelleAr, ex.mcLibelleFr) || ex.libelle || ex.title || tr('امتحان'));
+    const date = parseExamDateISO(isCustom ? ex.date : (ex.dateExamen ?? ex.date));
+    const rawTime = String(isCustom ? (ex.time || '') : (ex.heureDebut ?? ex.heure ?? '')).trim();
+    const timeMatch = rawTime.match(/(\d{1,2}):(\d{2})/);
+    const time = timeMatch ? `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}` : '';
+    const room = String(isCustom ? (ex.room || '') : (ex.salle || ex.refLieuDesignation || '')).trim();
+    return {
+      id: String(ex.id || `${isCustom ? 'cex' : 'oex'}_${date}_${time}_${title}`),
+      title: title || tr('امتحان'),
+      date,
+      time,
+      room,
+      isCustom: Boolean(isCustom),
+      // Keep fields compatible with parseExamTriggerUtcMs
+      dateExamen: date,
+      heureDebut: time,
+      mcLibelleAr: title,
+      salle: room
+    };
+  }
+
+  function getAllExams() {
+    const official = ((App.state.study && App.state.study.examSchedule) || [])
+      .map(ex => normalizeExamItem(ex, false))
+      .filter(Boolean);
+    const custom = (App.state.customExams || [])
+      .map(ex => normalizeExamItem(ex, true))
+      .filter(Boolean);
+    return [...official, ...custom].sort((a, b) => {
+      const da = a.date || '9999-12-31';
+      const db = b.date || '9999-12-31';
+      if (da !== db) return da.localeCompare(db);
+      return (parseMinutes(a.time) ?? 9999) - (parseMinutes(b.time) ?? 9999);
+    });
+  }
+
+  function getNextUpcomingExam(nowObj) {
+    const now = nowObj instanceof Date ? nowObj : getAlgeriaToday();
+    const todayISO = formatDateISO(now);
+    const curMin = now.getHours() * 60 + now.getMinutes();
+    const todayMidnight = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const all = getAllExams().filter(ex => ex.date);
+    const upcoming = all.filter(ex => {
+      if (ex.date > todayISO) return true;
+      if (ex.date < todayISO) return false;
+      const tm = parseMinutes(ex.time);
+      // Treat exam on today as still upcoming until 2 hours after its start time
+      return tm === null || (tm + 120) >= curMin;
+    });
+    if (!upcoming.length) return null;
+    const next = upcoming[0];
+    const parts = next.date.split('-').map(Number);
+    const exMidnight = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+    const daysLeft = Math.max(0, Math.round((exMidnight - todayMidnight) / 86400000));
+    return {
+      exam: next,
+      daysLeft,
+      upcomingCount: upcoming.length,
+      totalCount: all.length
+    };
+  }
+
   Object.assign(App, {
     APP_VERSION,
     ICONS,
@@ -648,6 +767,7 @@
     MEALS,
     TAB_TITLES,
     WILAYAS_DZ,
+    MOTIVATION_QUOTES,
     api,
     getAlgeriaToday,
     formatDateISO,
@@ -683,6 +803,11 @@
     normalizeOfficialClass,
     getAllClassesForDay,
     getNextClassInfo,
+    getDailyMotivation,
+    parseExamDateISO,
+    normalizeExamItem,
+    getAllExams,
+    getNextUpcomingExam,
     getAllBuses,
     getNextBusDeparture,
     getNextSavedBus,

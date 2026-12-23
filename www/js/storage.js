@@ -189,6 +189,7 @@
       uiStyleVersion: 'studyzen_green_v2',
       session: session || null,
       study: { ...base.study, ...(parsed.study || {}) },
+      customExams: Array.isArray(parsed.customExams) ? parsed.customExams : [],
       yearArchiveCache: { ...(parsed.yearArchiveCache || {}) },
       syncMeta: { ...base.syncMeta, ...(parsed.syncMeta || {}) },
       autoMeals: {

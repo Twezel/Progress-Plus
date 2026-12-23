@@ -1,9 +1,98 @@
 @font-face {
-  font-family: 'SF Arabic';
-  src: url('assets/fonts/SF-Arabic.woff2') format('woff2');
-  font-weight: 100 900;
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('assets/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('assets/fonts/ibm-plex-sans-arabic-latin-ext-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('assets/fonts/ibm-plex-sans-arabic-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('assets/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('assets/fonts/ibm-plex-sans-arabic-latin-ext-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('assets/fonts/ibm-plex-sans-arabic-latin-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('assets/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('assets/fonts/ibm-plex-sans-arabic-latin-ext-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('assets/fonts/ibm-plex-sans-arabic-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('assets/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2') format('woff2');
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('assets/fonts/ibm-plex-sans-arabic-latin-ext-700-normal.woff2') format('woff2');
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('assets/fonts/ibm-plex-sans-arabic-latin-700-normal.woff2') format('woff2');
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 @font-face {
   font-family: 'Cairo';
@@ -107,10 +196,10 @@ html, body {
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: 'SF Arabic', 'Cairo', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.5;
+  font-weight: 500;
+  line-height: 1.55;
   direction: rtl;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
@@ -6214,3 +6303,367 @@ select:focus-visible,
   color: var(--text-2);
   opacity: 1;
 }
+
+/* ====== v4.2 IBM Plex Sans Arabic, Snow Removal, Rich Home & Exam Schedule ====== */
+html,
+body,
+html[dir="ltr"],
+html[dir="ltr"] body,
+button,
+input,
+select,
+textarea {
+  font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+.of-exact-layer,
+.of-exact-layer * {
+  font-family: 'Cairo', sans-serif !important;
+}
+.snow-layer,
+.snowflake {
+  display: none !important;
+  animation: none !important;
+}
+
+/* WCAG AA guaranteed contrast on active week-day pills */
+.week-day.active {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: var(--accent-text) !important;
+}
+.week-day.active span {
+  color: var(--accent-text) !important;
+  background: transparent !important;
+}
+
+/* Home Nearest Exam Countdown + Daily Motivation Card */
+.home-exam-wrap {
+  margin-bottom: 2px;
+}
+.exam-countdown-card {
+  padding: 15px 16px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-out), border-color 0.16s ease;
+}
+.exam-countdown-card:active {
+  transform: scale(0.99);
+}
+.exam-countdown-card.is-setup {
+  cursor: default;
+}
+.exam-countdown-card.is-setup:active {
+  transform: none;
+}
+.exam-cd-top {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.exam-days-box {
+  min-width: 72px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  flex-shrink: 0;
+}
+.exam-days-num {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--accent-deep);
+}
+[data-theme="dark"] .exam-days-num {
+  color: #6EE7B7;
+}
+.exam-days-unit {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--accent-deep);
+  margin-top: 2px;
+}
+[data-theme="dark"] .exam-days-unit {
+  color: #A7F3D0;
+}
+.exam-days-box.is-soon {
+  background: var(--amber-soft);
+  border-color: color-mix(in srgb, var(--amber) 34%, transparent);
+}
+.exam-days-box.is-soon .exam-days-num,
+.exam-days-box.is-soon .exam-days-unit {
+  color: #92400E;
+}
+[data-theme="dark"] .exam-days-box.is-soon .exam-days-num,
+[data-theme="dark"] .exam-days-box.is-soon .exam-days-unit {
+  color: #FCD34D;
+}
+.exam-days-box.is-urgent {
+  background: var(--danger-soft);
+  border-color: color-mix(in srgb, var(--danger) 34%, transparent);
+}
+.exam-days-box.is-urgent .exam-days-num,
+.exam-days-box.is-urgent .exam-days-unit {
+  color: #9F1239;
+}
+[data-theme="dark"] .exam-days-box.is-urgent .exam-days-num,
+[data-theme="dark"] .exam-days-box.is-urgent .exam-days-unit {
+  color: #FDA4AF;
+}
+.exam-cd-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.exam-cd-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.exam-cd-count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.exam-cd-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.exam-cd-meta {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.exam-quote-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+.exam-quote-ico {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+[data-theme="dark"] .exam-quote-ico {
+  color: #6EE7B7;
+}
+.exam-quote-txt {
+  font-size: 12.2px;
+  font-weight: 500;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.exam-setup-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.exam-setup-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .exam-setup-ico {
+  color: #6EE7B7;
+}
+.exam-setup-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.exam-setup-actions .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Home Meals Agenda Row Icon & Ring */
+.plan-ico-meal {
+  background: var(--amber-soft);
+  color: #B45309;
+}
+[data-theme="dark"] .plan-ico-meal {
+  color: #FBBF24;
+}
+.plan-ring-fg.ring-meal {
+  stroke: #D97706;
+}
+[data-theme="dark"] .plan-ring-fg.ring-meal {
+  stroke: #FBBF24;
+}
+
+/* Home Compact Academic Pulse Strip */
+.academic-pulse-card {
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  align-items: stretch;
+  overflow: hidden;
+}
+.academic-pulse-col {
+  background: transparent;
+  border: none;
+  padding: 14px 14px 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: start;
+  cursor: pointer;
+  color: var(--text);
+  transition: background-color 0.14s ease;
+}
+.academic-pulse-col:active {
+  background: var(--surface-2);
+}
+.academic-pulse-div {
+  background: var(--border-subtle);
+  margin: 12px 0;
+}
+.academic-pulse-lbl {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.academic-pulse-val {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text);
+}
+.academic-pulse-val.is-pass {
+  color: var(--accent-deep);
+}
+[data-theme="dark"] .academic-pulse-val.is-pass {
+  color: #34D399;
+}
+.academic-pulse-val.is-fail {
+  color: var(--danger);
+}
+.academic-pulse-sub {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+/* Timetable & Exam Schedule 3-button Toolbar */
+.tt-action-bar {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr auto;
+  gap: 8px;
+}
+.tt-action-bar .btn {
+  width: 100%;
+  justify-content: center;
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+.tt-empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 16px;
+}
+.tt-empty-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.exam-mini-banner {
+  padding: 11px 13px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: var(--surface);
+}
+.exam-mini-badge {
+  min-width: 48px;
+  height: 38px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 14px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .exam-mini-badge {
+  color: #6EE7B7;
+}
+.exam-chip {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.exam-chip-upcoming {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+[data-theme="dark"] .exam-chip-upcoming {
+  color: #6EE7B7;
+}
+.exam-chip-soon {
+  background: var(--amber-soft);
+  color: #92400E;
+}
+[data-theme="dark"] .exam-chip-soon {
+  color: #FCD34D;
+}
+.exam-chip-today {
+  background: var(--danger-soft);
+  color: #9F1239;
+}
+[data-theme="dark"] .exam-chip-today {
+  color: #FDA4AF;
+}
+.exam-chip-past {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.exam-row-card.is-past {
+  opacity: 0.68;
+}
+
