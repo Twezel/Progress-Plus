@@ -118,26 +118,19 @@
     <main id="view-home" class="view active">
       <div id="homeHero" class="home-header"></div>
 
+      <div id="homeQuickBar" class="quick-pills-row"></div>
+
       <section class="home-section">
         <div class="home-sec-head">
           <div class="home-sec-label" data-i18n>برنامج اليوم</div>
           <button type="button" class="home-see-all" data-nav="study" data-study-sub="timetable" data-i18n>عرض الكل</button>
         </div>
-        <div class="plan-list">
-          <div id="homeNextClass" class="card card-tap plan-card" data-nav="study" data-study-sub="timetable"></div>
-          <div id="homeNextBus" class="card card-tap plan-card" data-nav="transport"></div>
+        <div class="card plan-group-card">
+          <div id="homeNextClass" class="plan-card plan-row-item" data-nav="study" data-study-sub="timetable"></div>
+          <div class="plan-row-divider" aria-hidden="true"></div>
+          <div id="homeNextBus" class="plan-card plan-row-item" data-nav="transport"></div>
         </div>
       </section>
-
-      <section class="home-section">
-        <div class="home-sec-label" data-i18n>نظرة سريعة</div>
-        <div class="bento-2">
-          <div id="homeGpaCard" class="card card-tap pastel-stat pastel-mint" data-nav="study" data-study-sub="grades"></div>
-          <div id="homeMealsStat" class="card card-tap pastel-stat pastel-sky" data-nav="meals"></div>
-        </div>
-      </section>
-
-      <div id="homeQuickBar" class="quick-pills-row"></div>
     </main>
 
     <!-- 2. Cards -->
@@ -294,15 +287,15 @@
 
       <div id="depotsStatusBanner" class="hidden"></div>
 
-      <!-- Manual Meal Booking (Clean 3-Step Flow) -->
+      <!-- Manual Meal Booking (Simple & Direct) -->
       <div id="meals-manual" class="card meal-card stack">
         <div class="meal-step">
-          <div class="meal-step-lbl" data-i18n>1. اختر الأيام</div>
+          <div class="meal-step-lbl" data-i18n>الأيام</div>
           <div id="manualDayPills" class="day-pills"></div>
         </div>
 
         <div class="meal-step">
-          <div class="meal-step-lbl" data-i18n>2. اختر الوجبات</div>
+          <div class="meal-step-lbl" data-i18n>الوجبات</div>
           <div id="manualSlots"></div>
         </div>
 
@@ -311,44 +304,51 @@
         <button id="btnConfirmManualMeal" type="button" class="btn btn-primary" data-action="book-manual" data-i18n>تأكيد الحجز</button>
       </div>
 
-      <!-- Auto Weekly Meal Booking (Calm & Organized) -->
-      <div id="meals-auto" class="stack hidden" style="gap:12px">
+      <!-- Auto Weekly Meal Booking (Single Clean Card + Collapsible Advanced Options) -->
+      <div id="meals-auto" class="stack hidden">
         <div class="card meal-card stack">
           <div class="hero-row">
             <div style="display:flex;align-items:center;gap:8px">
-              <span class="bold" style="font-size:14.5px" data-i18n>الحجز التلقائي</span>
+              <span class="bold" style="font-size:15px" data-i18n>الحجز التلقائي</span>
               <span id="autoMealStatusTag" class="tag" data-i18n>متوقف</span>
             </div>
             <label class="switch">
-              <input id="autoMealToggle" type="checkbox" />
+              <input id="autoMealToggle" type="checkbox" aria-label="تفعيل الحجز التلقائي" data-i18n-attr="aria-label" />
               <span class="switch-track"></span>
             </label>
           </div>
           <div id="autoScheduleInfo" class="hidden"></div>
-          <div class="meal-auto-controls">
-            <div class="meal-auto-ctrl-row">
-              <span class="xs muted bold" data-i18n>مدة الدفعة</span>
-              <div id="autoBatchPills" class="auto-pill-group"></div>
-            </div>
-            <div class="meal-auto-ctrl-row">
-              <span class="xs muted bold" data-i18n>وقت التجديد</span>
-              <div id="autoThreshPills" class="auto-pill-group"></div>
-            </div>
-          </div>
-        </div>
 
-        <div class="card meal-card stack">
-          <div class="meal-step-row">
-            <span class="bold sm" data-i18n>البرنامج الأسبوعي</span>
-            <div style="display:flex;gap:6px">
-              <button type="button" class="meal-link-btn" data-action="copy-day-work" data-i18n>نسخ لأحد–خميس</button>
-              <span class="xs muted">•</span>
-              <button type="button" class="meal-link-btn" data-action="copy-day-all" data-i18n>لكل الأسبوع</button>
-            </div>
+          <div class="meal-divider" aria-hidden="true"></div>
+
+          <div class="meal-step">
+            <div class="meal-step-lbl" data-i18n>البرنامج الأسبوعي</div>
+            <div id="autoWeekStrip" class="week-strip"></div>
           </div>
-          <div id="autoWeekStrip" class="week-strip"></div>
+
           <div id="autoDaySlots"></div>
           <div id="autoDepotBox"></div>
+
+          <details class="meal-adv-details">
+            <summary class="meal-adv-summary" data-i18n>إعدادات متقدمة</summary>
+            <div class="meal-adv-body stack">
+              <div class="meal-auto-controls">
+                <div class="meal-auto-ctrl-row">
+                  <span class="xs muted bold" data-i18n>مدة الدفعة</span>
+                  <div id="autoBatchPills" class="auto-pill-group"></div>
+                </div>
+                <div class="meal-auto-ctrl-row">
+                  <span class="xs muted bold" data-i18n>وقت التجديد</span>
+                  <div id="autoThreshPills" class="auto-pill-group"></div>
+                </div>
+              </div>
+              <div class="meal-copy-row">
+                <button type="button" class="btn btn-soft btn-xs" style="flex:1" data-action="copy-day-work" data-i18n>نسخ لأحد–خميس</button>
+                <button type="button" class="btn btn-soft btn-xs" style="flex:1" data-action="copy-day-all" data-i18n>لكل الأسبوع</button>
+              </div>
+            </div>
+          </details>
+
           <button id="btnRunAutoNow" type="button" class="btn btn-primary" data-action="run-auto-now" data-i18n>حجز الدفعة الآن</button>
         </div>
       </div>

@@ -270,8 +270,66 @@
     return String(pick(ar, fr) || fb).trim();
   }
 
+  function getDepotRuFlag(d) {
+    if (!d || typeof d !== 'object') return null;
+    const raw = d.isRu ?? d.is_ru ?? d.isRU ?? d.isResidence;
+    if (raw === true || raw === 1 || String(raw) === '1' || String(raw).toLowerCase() === 'true') return 1;
+    if (raw === false || raw === 0 || String(raw) === '0' || String(raw).toLowerCase() === 'false') return 0;
+    return null;
+  }
+
+  function isResidenceDepot(d) {
+    return getDepotRuFlag(d) === 1;
+  }
+
+  function isCentralOnlyDepot(d) {
+    return getDepotRuFlag(d) === 0;
+  }
+
+  function getDepotsForMeal(mealId) {
+    const depots = Array.isArray(App.state.depots) ? App.state.depots : [];
+    const mId = Number(mealId);
+    if (mId === 1 || mId === 3) {
+      const ruList = depots.filter(d => getDepotRuFlag(d) === 1);
+      if (ruList.length) return ruList;
+      const unknownList = depots.filter(d => getDepotRuFlag(d) === null);
+      if (unknownList.length) return unknownList;
+    }
+    return depots;
+  }
+
   function getDefaultDepotId() {
-    return (App.state.depots && App.state.depots[0]) ? getDepotIdVal(App.state.depots[0]) : '';
+    const depots = Array.isArray(App.state.depots) ? App.state.depots : [];
+    const ru = depots.find(d => getDepotRuFlag(d) === 1);
+    const chosen = ru || depots[0];
+    return chosen ? getDepotIdVal(chosen) : '';
+  }
+
+  function getDefaultDepotIdForMeal(mealId) {
+    const list = getDepotsForMeal(mealId);
+    return list[0] ? getDepotIdVal(list[0]) : getDefaultDepotId();
+  }
+
+  function resolveDepotIdForMeal(selectedDepotId, mealId) {
+    const depots = Array.isArray(App.state.depots) ? App.state.depots : [];
+    const mId = Number(mealId);
+    const idStr = String(selectedDepotId || '').trim();
+    const chosen = idStr ? depots.find(d => getDepotIdVal(d) === idStr) : null;
+
+    if (mId === 1 || mId === 3) {
+      const ruList = depots.filter(d => getDepotRuFlag(d) === 1);
+      // If user picked a Central/Campus-only restaurant (isRu=0) for Breakfast/Dinner,
+      // automatically route to their Residence restaurant (isRu=1) when available.
+      if (chosen && getDepotRuFlag(chosen) === 0 && ruList.length) {
+        return getDepotIdVal(ruList[0]);
+      }
+      if (!chosen && ruList.length) {
+        return getDepotIdVal(ruList[0]);
+      }
+    }
+
+    if (chosen) return getDepotIdVal(chosen);
+    return getDefaultDepotIdForMeal(mId);
   }
 
   function getDepotName(depotId) {
@@ -286,9 +344,9 @@
     const direct = Number(r.menu_type ?? r.mealId ?? r.type_repas ?? 0);
     if (direct === 1 || direct === 2 || direct === 3) return direct;
     const lbl = `${r.mealtype_fr || ''} ${r.mealtype_ar || ''} ${r.mealLabel || ''}`.toLowerCase();
-    if (lbl.includes('petit') || lbl.includes('فطور')) return 1;
-    if (lbl.includes('déjeuner') || lbl.includes('dejeuner') || lbl.includes('غداء')) return 2;
-    if (lbl.includes('dîner') || lbl.includes('diner') || lbl.includes('عشاء')) return 3;
+    if (lbl.includes('petit') || lbl.includes('فطور') || lbl.includes('breakfast')) return 1;
+    if (lbl.includes('déjeuner') || lbl.includes('dejeuner') || lbl.includes('غداء') || lbl.includes('lunch')) return 2;
+    if (lbl.includes('dîner') || lbl.includes('diner') || lbl.includes('عشاء') || lbl.includes('dinner')) return 3;
     return 0;
   }
 
@@ -611,7 +669,13 @@
     getStudentWilayaInfo,
     getDepotIdVal,
     formatDepotLabel,
+    getDepotRuFlag,
+    isResidenceDepot,
+    isCentralOnlyDepot,
+    getDepotsForMeal,
     getDefaultDepotId,
+    getDefaultDepotIdForMeal,
+    resolveDepotIdForMeal,
     getDepotName,
     getReservationMealId,
     getReservationDepotName,

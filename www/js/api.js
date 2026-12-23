@@ -327,12 +327,13 @@
       }
       const hebergements = Array.isArray(hebList) ? hebList : [];
       const hebergement = hebergements.find(x => x && x.idAnneeAcademique === anneeId)
-        || [...hebergements].reverse().find(x => x && x.idResidance != null)
+        || [...hebergements].reverse().find(x => x && (x.idResidance ?? x.idResidence ?? x.residenceId) != null)
         || hebergements[hebergements.length - 1]
         || null;
       if (wilaya == null) {
         wilaya = dia.wilayaId ?? dia.refCodeWilaya ?? (hebergement && (hebergement.idWilaya ?? hebergement.wilayaId)) ?? null;
       }
+      const residenceId = hebergement ? (hebergement.idResidance ?? hebergement.idResidence ?? hebergement.residenceId ?? null) : null;
 
       return {
         annee,
@@ -340,7 +341,7 @@
         dia,
         dias,
         wilaya,
-        residence: (hebergement && hebergement.idResidance != null) ? hebergement.idResidance : null,
+        residence: residenceId,
         hebergement,
         hebergements,
         transport: Array.isArray(transportResp) ? transportResp[0] : transportResp,
@@ -548,6 +549,36 @@
         payload: { uuid, wilaya: wilaya ?? null, residence: residence ?? null, token: progresToken, details },
         authHeader: `Bearer ${onouToken}`
       });
+    }
+
+    async reserveMealBatchResilient(opts) {
+      const dates = Array.isArray(opts.dates) ? opts.dates.filter(Boolean).slice(0, 3) : [];
+      if (!dates.length) return { booked: 0, failedDates: [], lastError: null };
+      try {
+        await this.reserveMealBatch({ ...opts, dates });
+        return { booked: dates.length, failedDates: [], lastError: null };
+      } catch (batchErr) {
+        // Propagate auth errors immediately so withOnouRetry can refresh the ONOU token
+        if (batchErr && (batchErr.status === 401 || batchErr.status === 403)) throw batchErr;
+        if (dates.length <= 1) {
+          return { booked: 0, failedDates: dates, lastError: batchErr };
+        }
+        // Retry date-by-date so a single unavailable/already-booked day never blocks the rest
+        let booked = 0;
+        const failedDates = [];
+        let lastError = batchErr;
+        for (const dt of dates) {
+          try {
+            await this.reserveMealBatch({ ...opts, dates: [dt] });
+            booked += 1;
+          } catch (singleErr) {
+            if (singleErr && (singleErr.status === 401 || singleErr.status === 403)) throw singleErr;
+            failedDates.push(dt);
+            lastError = singleErr;
+          }
+        }
+        return { booked, failedDates, lastError };
+      }
     }
 
     async deleteReservation({ id, onouToken, uuid, wilaya, residence, progresToken }) {

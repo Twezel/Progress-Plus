@@ -170,11 +170,18 @@
         .map(r => String(r.date_reserve || r.date || '').slice(0, 10))
         .filter(dt => dt && dt >= todayISO)
     )).sort();
+    const ruDepots = (state.depots || []).filter(d => App.isResidenceDepot && App.isResidenceDepot(d));
+    const centralOnlyDepotIds = (state.depots || [])
+      .filter(d => App.isCentralOnlyDepot && App.isCentralOnlyDepot(d))
+      .map(d => App.getDepotIdVal(d))
+      .filter(Boolean);
     const autoMealsPayload = {
       batchDays: Math.min(3, Math.max(1, Number((state.autoMeals && state.autoMeals.batchDays) || 3))),
       renewThreshold: Math.min(2, Math.max(0, Number((state.autoMeals && state.autoMeals.renewThreshold) ?? 0))),
       lastAutoDate: (state.autoMeals && state.autoMeals.lastAutoDate) || '',
       defaultDepotId: App.getDefaultDepotId(),
+      defaultRuDepotId: ruDepots[0] ? App.getDepotIdVal(ruDepots[0]) : '',
+      centralOnlyDepotIds,
       knownBookedDates,
       plan: (state.autoMeals && state.autoMeals.plan) || {}
     };
@@ -784,11 +791,12 @@
 
     if (action === 'toggle-manual-meal') {
       const mId = Number(actEl.dataset.mealId);
-      const cur = ui.manualSelection[mId] || { enabled: false, depotId: App.getDefaultDepotId() };
+      const cur = ui.manualSelection[mId] || { enabled: false, depotId: App.getDefaultDepotIdForMeal(mId) };
       const unifiedEl = $('manualAllDepot');
-      const inheritedDepot = (!ui.manualCustomDepots && unifiedEl && unifiedEl.value) ? unifiedEl.value : (cur.depotId || App.getDefaultDepotId());
+      const rawInherited = (!ui.manualCustomDepots && unifiedEl && unifiedEl.value) ? unifiedEl.value : (cur.depotId || App.getDefaultDepotIdForMeal(mId));
+      const safeDepot = App.resolveDepotIdForMeal(rawInherited, mId);
       const nextOn = !cur.enabled;
-      ui.manualSelection[mId] = { enabled: nextOn, depotId: nextOn ? inheritedDepot : (cur.depotId || App.getDefaultDepotId()) };
+      ui.manualSelection[mId] = { enabled: nextOn, depotId: safeDepot };
       if (nextOn) spawnSparkleBurst(actEl);
       App.renderMeals();
       return;
@@ -800,7 +808,7 @@
         const firstOn = MEALS.find(m => ui.manualSelection[m.id] && ui.manualSelection[m.id].enabled);
         const primary = (firstOn && ui.manualSelection[firstOn.id].depotId) || App.getDefaultDepotId();
         MEALS.forEach(m => {
-          if (ui.manualSelection[m.id]) ui.manualSelection[m.id].depotId = primary;
+          if (ui.manualSelection[m.id]) ui.manualSelection[m.id].depotId = App.resolveDepotIdForMeal(primary, m.id);
         });
       }
       App.renderMeals();
@@ -810,11 +818,12 @@
     if (action === 'toggle-auto-meal') {
       const mId = Number(actEl.dataset.mealId);
       if (!state.autoMeals.plan[ui.autoEditDay]) state.autoMeals.plan[ui.autoEditDay] = {};
-      const cur = state.autoMeals.plan[ui.autoEditDay][mId] || { enabled: false, depotId: App.getDefaultDepotId() };
+      const cur = state.autoMeals.plan[ui.autoEditDay][mId] || { enabled: false, depotId: App.getDefaultDepotIdForMeal(mId) };
       const unifiedEl = $('autoAllDepot');
-      const inheritedDepot = (!ui.autoCustomDepots && unifiedEl && unifiedEl.value) ? unifiedEl.value : (cur.depotId || App.getDefaultDepotId());
+      const rawInherited = (!ui.autoCustomDepots && unifiedEl && unifiedEl.value) ? unifiedEl.value : (cur.depotId || App.getDefaultDepotIdForMeal(mId));
+      const safeDepot = App.resolveDepotIdForMeal(rawInherited, mId);
       const nextOn = !cur.enabled;
-      state.autoMeals.plan[ui.autoEditDay][mId] = { enabled: nextOn, depotId: nextOn ? inheritedDepot : (cur.depotId || App.getDefaultDepotId()) };
+      state.autoMeals.plan[ui.autoEditDay][mId] = { enabled: nextOn, depotId: safeDepot };
       if (nextOn) spawnSparkleBurst(actEl);
       App.saveState();
       syncNativeBackgroundConfig();
@@ -830,7 +839,7 @@
         const firstOn = MEALS.find(m => dp[m.id] && dp[m.id].enabled);
         const primary = (firstOn && dp[firstOn.id].depotId) || App.getDefaultDepotId();
         MEALS.forEach(m => {
-          if (dp[m.id]) dp[m.id].depotId = primary;
+          if (dp[m.id]) dp[m.id].depotId = App.resolveDepotIdForMeal(primary, m.id);
         });
         App.saveState();
         syncNativeBackgroundConfig();
@@ -866,34 +875,76 @@
       const offs = (Array.isArray(ui.manualDays) && ui.manualDays.length ? ui.manualDays : [1]).slice(0, 3);
       const today = getAlgeriaToday();
       const targetDates = offs.map(off => formatDateISO(addDays(today, off)));
-      const defDepot = App.getDefaultDepotId();
       const selected = MEALS.filter(m => ui.manualSelection[m.id] && ui.manualSelection[m.id].enabled);
       if (!selected.length) { showToast(T('اختر وجبة واحدة على الأقل'), 'danger'); return; }
       btn.disabled = true;
       try {
-        for (const m of selected) {
-          const depotId = ui.manualSelection[m.id].depotId || defDepot;
-          if (!depotId) throw new Error(T('اختر المطعم أولاً أو اضغط على تحديث المطاعم'));
-          await App.withOnouRetry(onouToken => api.reserveMealBatch({
-            onouToken,
-            uuid: state.session.uuid,
-            wilaya: state.profile.wilaya,
-            residence: state.profile.residence ?? null,
-            progresToken: state.session.token,
-            dates: targetDates,
-            menuType: m.id,
-            depotId
-          }));
+        if (!state.depots || !state.depots.length) {
+          await App.syncMealsData({ silent: true, forceDepots: true });
         }
-        state.reservations = await api.fetchReservations(
-          state.session.uuid, state.profile.wilaya, state.profile.residence ?? null, state.session.token, state.session.onouToken
+        const existingKeys = new Set(
+          (state.reservations || []).map(r => `${String(r.date_reserve || r.date || '').slice(0, 10)}_${App.getReservationMealId(r)}`)
         );
-        App.saveState();
-        syncNativeBackgroundConfig();
-        App.scheduleLocalReminders();
-        App.renderMeals();
-        spawnSparkleBurst(btn);
-        showToast(T(targetDates.length === 1 ? 'تم تأكيد الحجز ({n} يوم)' : 'تم تأكيد الحجز ({n} أيام)', { n: targetDates.length }), 'ok');
+        let bookedTotal = 0;
+        let skippedExisting = 0;
+        const failedMeals = [];
+        let lastErrMsg = '';
+
+        for (const m of selected) {
+          const pendingDates = targetDates.filter(dt => !existingKeys.has(`${dt}_${m.id}`));
+          if (!pendingDates.length) {
+            skippedExisting += targetDates.length;
+            continue;
+          }
+          const rawDep = (ui.manualSelection[m.id] && ui.manualSelection[m.id].depotId) || '';
+          const depotId = App.resolveDepotIdForMeal(rawDep, m.id);
+          if (!depotId) {
+            failedMeals.push(T(m.short));
+            lastErrMsg = T('اختر المطعم أولاً أو اضغط على تحديث المطاعم');
+            continue;
+          }
+          try {
+            const res = await App.withOnouRetry(onouToken => api.reserveMealBatchResilient({
+              onouToken,
+              uuid: state.session.uuid,
+              wilaya: state.profile.wilaya,
+              residence: state.profile.residence ?? null,
+              progresToken: state.session.token,
+              dates: pendingDates,
+              menuType: m.id,
+              depotId
+            }));
+            bookedTotal += res.booked;
+            if (res.failedDates.length) {
+              failedMeals.push(T(m.short));
+              if (res.lastError && res.lastError.message) lastErrMsg = res.lastError.message;
+            }
+          } catch (mealErr) {
+            failedMeals.push(T(m.short));
+            if (mealErr && mealErr.message) lastErrMsg = mealErr.message;
+          }
+        }
+
+        if (bookedTotal > 0) {
+          try {
+            state.reservations = await api.fetchReservations(
+              state.session.uuid, state.profile.wilaya, state.profile.residence ?? null, state.session.token, state.session.onouToken
+            );
+          } catch (_) {}
+          App.saveState();
+          syncNativeBackgroundConfig();
+          App.scheduleLocalReminders();
+          App.renderMeals();
+          spawnSparkleBurst(btn);
+          const okMsg = failedMeals.length
+            ? T('تم حجز {n} وجبة • تعذّر: {meals}', { n: bookedTotal, meals: Array.from(new Set(failedMeals)).join('، ') })
+            : T('تم حجز {n} وجبة', { n: bookedTotal });
+          showToast(okMsg, 'ok');
+        } else if (skippedExisting > 0 && !failedMeals.length) {
+          showToast(T('الوجبات المختارة محجوزة مسبقاً'), 'ok');
+        } else {
+          showToast(lastErrMsg || T('فشل الحجز'), 'danger');
+        }
       } catch (err) {
         showToast(err.message || T('فشل الحجز'), 'danger');
       } finally {
@@ -1067,9 +1118,11 @@
     if (t.id === 'manualAllDepot') {
       const val = t.value;
       App.MEALS.forEach(m => {
-        if (!ui.manualSelection[m.id]) ui.manualSelection[m.id] = { enabled: false, depotId: val };
-        else ui.manualSelection[m.id].depotId = val;
+        const dep = App.resolveDepotIdForMeal(val, m.id);
+        if (!ui.manualSelection[m.id]) ui.manualSelection[m.id] = { enabled: false, depotId: dep };
+        else ui.manualSelection[m.id].depotId = dep;
       });
+      App.renderMeals();
       return;
     }
     if (t.id === 'autoAllDepot') {
@@ -1077,10 +1130,12 @@
       if (!state.autoMeals.plan[ui.autoEditDay]) state.autoMeals.plan[ui.autoEditDay] = {};
       App.MEALS.forEach(m => {
         const cur = state.autoMeals.plan[ui.autoEditDay][m.id];
-        state.autoMeals.plan[ui.autoEditDay][m.id] = { enabled: Boolean(cur && cur.enabled), depotId: val };
+        const dep = App.resolveDepotIdForMeal(val, m.id);
+        state.autoMeals.plan[ui.autoEditDay][m.id] = { enabled: Boolean(cur && cur.enabled), depotId: dep };
       });
       App.saveState();
       syncNativeBackgroundConfig();
+      App.renderMeals();
       return;
     }
     if (t.dataset.manualDepot) {

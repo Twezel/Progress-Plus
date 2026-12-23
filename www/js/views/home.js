@@ -248,51 +248,7 @@
       `;
     }
 
-    // 3. Pastel Overview Stat Tiles (GPA with live projected fallback + Meals)
-    let gpa = App.getLatestGpa();
-    let isProjected = false;
-    if (!gpa && typeof App.computeStudyProjection === 'function') {
-      const proj = App.computeStudyProjection(App.state.study);
-      if (proj && proj.projectedAvg !== null && proj.completeCount > 0) {
-        gpa = { val: proj.projectedAvg, label: T('تقديري') };
-        isProjected = true;
-      } else if (proj && proj.ccOnlyAvg !== null && proj.ccCount > 0) {
-        gpa = { val: proj.ccOnlyAvg, label: T('معدل CC') };
-        isProjected = true;
-      }
-    }
-
-    const gpaPct = gpa ? Math.max(0, Math.min(100, Math.round((gpa.val / 20) * 100))) : 0;
-    $('homeGpaCard').innerHTML = `
-      <div class="pastel-top">
-        <span class="pastel-ico pastel-ico-mint">${HOME_ICONS.grades}</span>
-        <span class="pastel-pct ltr num">${gpa ? `${gpaPct}%` : '—'}</span>
-      </div>
-      <div class="pastel-val ltr num">${gpa ? gpa.val.toFixed(2) : '—'}</div>
-      <div class="pastel-lbl">${escapeHtml(gpa ? (isProjected ? T('المعدل ({lbl})', { lbl: gpa.label }) : gpa.label) : T('المعدل العام'))}</div>
-      <div class="pastel-sub ${gpa ? (gpa.val >= 10 ? 'txt-ok' : 'txt-danger') : ''}">
-        ${escapeHtml(!gpa ? T('بانتظار النقاط') : (gpa.val >= 10 ? T('في مسار النجاح') : T('يحتاج استدراك')))}
-      </div>
-    `;
-
-    const todayISO = formatDateISO(now);
-    const upcoming = (App.state.reservations || []).filter(r => String(r.date_reserve || '').slice(0, 10) >= todayISO);
-    const uniqueDays = Math.min(3, new Set(upcoming.map(r => String(r.date_reserve || '').slice(0, 10))).size);
-    const mealsPct = Math.round((uniqueDays / 3) * 100);
-
-    $('homeMealsStat').innerHTML = `
-      <div class="pastel-top">
-        <span class="pastel-ico pastel-ico-sky">${HOME_ICONS.meal}</span>
-        <span class="pastel-pct ltr num">${mealsPct}%</span>
-      </div>
-      <div class="pastel-val ltr num">${uniqueDays} / 3</div>
-      <div class="pastel-lbl">${escapeHtml(T('حجز الوجبات'))}</div>
-      <div class="pastel-sub ${App.state.autoMeals.enabled ? 'txt-ok' : ''}">
-        ${escapeHtml(App.state.autoMeals.enabled ? T('حجز تلقائي مفعّل') : T('حجز يدوي'))}
-      </div>
-    `;
-
-    // 4. Tactile 4-shortcut Dock
+    // 3. Clean 4-shortcut Dock
     const quickBar = $('homeQuickBar');
     if (quickBar) {
       quickBar.innerHTML = `

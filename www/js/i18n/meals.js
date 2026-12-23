@@ -94,9 +94,26 @@
     'حجز الوجبات التلقائي': { fr: 'Auto-réservation repas', en: 'Auto meal booking' },
     'تم حجز {n} وجبة بنجاح': { fr: '{n} repas réservé(s) avec succès', en: '{n} meal(s) booked successfully' },
     'تم حجز {n} وجبة': { fr: '{n} repas réservé(s)', en: '{n} meal(s) booked' },
+    'تم حجز {n} وجبة • تعذّر: {meals}': { fr: '{n} repas réservé(s) • Échec : {meals}', en: '{n} meal(s) booked • Failed: {meals}' },
+    'الوجبات المختارة محجوزة مسبقاً': { fr: 'Les repas sélectionnés sont déjà réservés', en: 'Selected meals are already booked' },
+    'الأيام': { fr: 'Jours', en: 'Days' },
+    'الوجبات': { fr: 'Repas', en: 'Meals' },
+    'إعدادات متقدمة': { fr: 'Options avancées', en: 'Advanced options' },
+    'تفعيل الحجز التلقائي': { fr: 'Activer la réservation automatique', en: 'Enable automatic meal booking' },
+    'تنبيه: الفطور والعشاء متاحان فقط لطلبة الإقامة الجامعية': {
+      fr: 'Note : le petit-déjeuner et le dîner sont réservés aux étudiants résidents (RU)',
+      en: 'Note: breakfast and dinner are available for residence (RU) students only'
+    },
+    'سيُحجز الفطور والعشاء تلقائياً في مطعم الإقامة: {name}': {
+      fr: 'Petit-déjeuner & dîner seront réservés au resto RU : {name}',
+      en: 'Breakfast & dinner will auto-use your residence restaurant: {name}'
+    },
     'تعذّر حجز الوجبات': { fr: 'Impossible de réserver les repas', en: 'Could not book meals' },
 
     // Transport view
+    'إزالة من المحفوظة': { fr: 'Retirer des favoris', en: 'Remove from favorites' },
+    'حفظ في المفضلة': { fr: 'Ajouter aux favoris', en: 'Save to favorites' },
+    'حذف الخط': { fr: 'Supprimer la ligne', en: 'Delete bus line' },
     'جاري جلب خطوط ولاية {w}...': { fr: 'Chargement des lignes ({w})...', en: 'Loading bus lines for {w}...' },
     'اقتراح خطوط ولايتي تلقائياً (ولاية {w})': { fr: 'Suggérer les lignes de ma wilaya ({w})', en: 'Auto-suggest lines for my wilaya ({w})' },
     'جاري البحث وجلب أوقات الانطلاق الرسمية...': { fr: 'Recherche et chargement des horaires officiels...', en: 'Searching and fetching official departure times...' },

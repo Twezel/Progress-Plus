@@ -801,6 +801,16 @@ public class BackgroundSyncWorker extends Worker {
         JSONObject plan = autoMeals.optJSONObject("plan");
         if (plan == null) return;
 
+        String defaultRuDepot = autoMeals.optString("defaultRuDepotId", "");
+        Set<String> centralOnlyDepots = new HashSet<>();
+        JSONArray centralArr = autoMeals.optJSONArray("centralOnlyDepotIds");
+        if (centralArr != null) {
+            for (int ci = 0; ci < centralArr.length(); ci++) {
+                String cid = centralArr.optString(ci, "");
+                if (!cid.isEmpty()) centralOnlyDepots.add(cid);
+            }
+        }
+
         Map<String, List<String>> groups = new HashMap<>();
         Map<String, Object[]> groupMeta = new HashMap<>();
 
@@ -817,6 +827,9 @@ public class BackgroundSyncWorker extends Worker {
                 if (slot == null || !slot.optBoolean("enabled", false)) continue;
                 if (existingKeys.contains(iso + "_" + mId)) continue;
                 String dep = slot.optString("depotId", "");
+                if ((mId == 1 || mId == 3) && !defaultRuDepot.isEmpty() && (dep.isEmpty() || centralOnlyDepots.contains(dep))) {
+                    dep = defaultRuDepot;
+                }
                 if (dep.isEmpty()) dep = defaultDepot;
                 if (dep.isEmpty()) continue;
 
@@ -877,6 +890,28 @@ public class BackgroundSyncWorker extends Worker {
             if (resp.status >= 200 && resp.status < 300) {
                 bookedCount += limit;
                 for (int i = 0; i < limit; i++) newlyBookedDates.add(dates.get(i));
+            } else if (limit > 1 && resp.status != 401 && resp.status != 403) {
+                // Retry date-by-date so one rejected/closed date doesn't block the others
+                for (int i = 0; i < limit; i++) {
+                    JSONArray singleArr = new JSONArray();
+                    JSONObject singleItem = new JSONObject();
+                    singleItem.put("date_reserve", dates.get(i));
+                    singleItem.put("menu_type", meta[0]);
+                    singleItem.put("idDepot", meta[1]);
+                    singleArr.put(singleItem.toString());
+                    JSONObject singleBody = buildOnouPayload(uuid, wilaya, residence, progresToken);
+                    singleBody.put("details", singleArr);
+                    pauseQuietly(250);
+                    HttpResp sResp = httpRequest("POST", onouBase + "/reservemeal", singleBody.toString(), "Bearer " + onouToken);
+                    if (isPressureStatus(sResp.status)) {
+                        markServerPressure(prefs);
+                        break;
+                    }
+                    if (sResp.status >= 200 && sResp.status < 300) {
+                        bookedCount += 1;
+                        newlyBookedDates.add(dates.get(i));
+                    }
+                }
             }
         }
 

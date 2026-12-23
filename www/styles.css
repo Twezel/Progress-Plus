@@ -6040,3 +6040,177 @@ select:focus-visible,
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* ====== v4.1 Decluttered Home Agenda & Simplified Meals ====== */
+.plan-group-card {
+  padding: 4px 0;
+  overflow: hidden;
+}
+.plan-row-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  cursor: pointer;
+  transition: background-color 0.14s ease, transform 0.12s var(--ease-out);
+}
+.plan-row-item:active {
+  background: var(--surface-2);
+  transform: scale(0.99);
+}
+.plan-row-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 0 15px;
+}
+
+/* Simplified Meals Controls */
+.meal-card {
+  gap: 14px;
+}
+.meal-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 2px 0;
+}
+.meal-chip-card {
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-bottom: 1.5px solid var(--border);
+  box-shadow: none;
+  padding: 13px 8px 11px;
+  transition: transform 0.14s var(--ease-out), background-color 0.14s ease, border-color 0.14s ease;
+}
+.meal-chip-card:active {
+  transform: scale(0.96);
+  border-bottom-width: 1.5px;
+}
+.meal-chip-card.is-on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: none;
+}
+.meal-chip-check {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+}
+.meal-chip-card.is-on .meal-chip-check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.meal-ru-hint {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent-deep);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+[data-theme="dark"] .meal-ru-hint {
+  color: #6EE7B7;
+}
+.meal-ru-hint.is-warn {
+  background: var(--amber-soft);
+  border-color: color-mix(in srgb, var(--amber) 28%, transparent);
+  color: var(--amber);
+}
+.meal-adv-details {
+  border: 1px solid var(--border-subtle);
+  border-radius: 13px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.meal-adv-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 11px 13px;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-2);
+  user-select: none;
+}
+.meal-adv-summary::-webkit-details-marker {
+  display: none;
+}
+.meal-adv-summary::after {
+  content: '▾';
+  font-size: 13px;
+  color: var(--text-3);
+  transition: transform 0.18s var(--ease-out);
+}
+.meal-adv-details[open] .meal-adv-summary::after {
+  transform: rotate(180deg);
+}
+.meal-adv-body {
+  padding: 4px 13px 13px;
+  gap: 10px;
+}
+.meal-copy-row {
+  display: flex;
+  gap: 8px;
+}
+.auto-mini-pill {
+  min-height: 36px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-2);
+  box-shadow: none;
+}
+.auto-mini-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  box-shadow: none;
+}
+.week-day {
+  min-height: 48px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  box-shadow: none;
+}
+.week-day.active,
+.week-day.active span {
+  background: var(--accent);
+  background-image: none;
+  border-color: var(--accent);
+  color: var(--accent-text);
+  opacity: 1;
+}
+.week-day.active {
+  box-shadow: 0 4px 12px var(--accent-glow);
+}
+.week-day.active span {
+  background: transparent;
+  border: none;
+}
+.week-day.active .week-dot {
+  background: var(--accent-text);
+}
+.meal-ticket-row {
+  border-radius: 13px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+}
+.meal-ticket-row .muted {
+  color: var(--text-2);
+  opacity: 1;
+}
