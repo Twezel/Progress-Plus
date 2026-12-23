@@ -3,7 +3,6 @@
 
   const App = global.WebetuApp;
 
-  const SUPPORT_EMAIL = 'bamyn.187@gmail.com';
   const TELEGRAM_CHANNEL_URL = 'https://t.me/Progress_plus12';
   const TELEGRAM_HANDLE = '@Progress_plus12';
   const TELEGRAM_SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -16,7 +15,6 @@
   ];
 
   const SHEET_ICONS = {
-    mail: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
     copy: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
     update: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
     logout: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
@@ -48,12 +46,17 @@
       : `<span>${escapeHtml(info.initial)}</span>`;
 
     const accents = [
-      { id: 'emerald', hex: '#10B981' },
-      { id: 'sky', hex: '#0EA5E9' },
-      { id: 'violet', hex: '#6C5CE7' },
-      { id: 'amber', hex: '#F59E0B' },
-      { id: 'rose', hex: '#F43F5E' }
+      { id: 'emerald', hex: '#059669', label: T('أخضر زمردي') },
+      { id: 'teal', hex: '#0D9488', label: T('تركواز') },
+      { id: 'sky', hex: '#0284C7', label: T('أزرق سماوي') },
+      { id: 'indigo', hex: '#4F46E5', label: T('نيلي') },
+      { id: 'violet', hex: '#7C3AED', label: T('بنفسجي') },
+      { id: 'rose', hex: '#E11D48', label: T('وردي قرمزي') },
+      { id: 'amber', hex: '#D97706', label: T('عنبري') },
+      { id: 'slate', hex: '#475569', label: T('رمادي فحمي') }
     ];
+    const activeAccent = state.accent || 'emerald';
+    const activeTheme = state.theme || 'light';
     const remindMin = Number(state.classRemindBeforeMin || 15);
     const notifOn = Boolean(state.localNotifEnabled);
     const curLang = global.I18n ? global.I18n.getLang() : 'ar';
@@ -80,18 +83,25 @@
             </div>
           </div>
           <div class="settings-divider"></div>
-          <div class="settings-row">
-            <span class="sm bold">${escapeHtml(T('الوضع'))}</span>
-            <div class="seg seg-subtle" style="width:142px">
-              <button type="button" class="seg-btn ${state.theme === 'dark' ? 'active' : ''}" data-action="set-theme" data-val="dark">${escapeHtml(T('داكن'))}</button>
-              <button type="button" class="seg-btn ${state.theme === 'light' ? 'active' : ''}" data-action="set-theme" data-val="light">${escapeHtml(T('فاتح'))}</button>
+          <div class="settings-col">
+            <div class="settings-row-tight">
+              <span class="sm bold">${escapeHtml(T('الوضع'))}</span>
+              ${activeTheme === 'system' ? `<span class="xs muted">${escapeHtml(T('يتبع نظام الجهاز'))}</span>` : ''}
+            </div>
+            <div class="seg seg-subtle theme-seg-3">
+              <button type="button" class="seg-btn ${activeTheme === 'system' ? 'active' : ''}" data-action="set-theme" data-val="system">${escapeHtml(T('النظام'))}</button>
+              <button type="button" class="seg-btn ${activeTheme === 'light' ? 'active' : ''}" data-action="set-theme" data-val="light">${escapeHtml(T('فاتح'))}</button>
+              <button type="button" class="seg-btn ${activeTheme === 'dark' ? 'active' : ''}" data-action="set-theme" data-val="dark">${escapeHtml(T('داكن'))}</button>
             </div>
           </div>
           <div class="settings-divider"></div>
-          <div class="settings-row">
-            <span class="sm bold">${escapeHtml(T('اللون الرئيسي'))}</span>
-            <div class="swatches">
-              ${accents.map(a => `<button type="button" class="swatch ${state.accent === a.id ? 'active' : ''}" style="background:${a.hex}" data-action="set-accent" data-val="${a.id}" aria-label="${a.id}"></button>`).join('')}
+          <div class="settings-col">
+            <div class="settings-row-tight">
+              <span class="sm bold">${escapeHtml(T('لون التطبيق'))}</span>
+              <span class="xs muted">${escapeHtml((accents.find(a => a.id === activeAccent) || accents[0]).label)}</span>
+            </div>
+            <div class="swatches swatches-grid">
+              ${accents.map(a => `<button type="button" class="swatch ${activeAccent === a.id ? 'active' : ''}" style="background:${a.hex}" data-action="set-accent" data-val="${a.id}" aria-label="${escapeHtml(a.label)}" aria-pressed="${activeAccent === a.id ? 'true' : 'false'}"></button>`).join('')}
             </div>
           </div>
         </div>
@@ -106,7 +116,7 @@
               <div class="xs muted">${escapeHtml(T('تعمل في الخلفية للنقاط، الامتحانات، الحصص والإطعام'))}</div>
             </div>
             <label class="switch">
-              <input id="localNotifToggle" type="checkbox" ${notifOn ? 'checked' : ''} />
+              <input id="localNotifToggle" type="checkbox" aria-label="${escapeHtml(T('تنبيهات الهاتف'))}" ${notifOn ? 'checked' : ''} />
               <span class="switch-track"></span>
             </label>
           </div>
@@ -148,14 +158,17 @@
       <div class="settings-section">
         <div class="settings-sec-title">${escapeHtml(T('الدعم والمعلومات'))}</div>
         <div class="settings-group">
-          <button type="button" class="settings-row settings-row-btn" data-action="open-telegram-popup">
-            <span class="settings-ico-wrap settings-ico-tg">${SHEET_ICONS.telegram}</span>
-            <span class="settings-row-copy">
-              <span class="sm bold">${escapeHtml(T('قناة التطبيق على تلجرام'))}</span>
-              <span class="xs muted ltr">${TELEGRAM_HANDLE}</span>
-            </span>
-            <span class="muted dir-chev">${ICONS.chevronLeft}</span>
-          </button>
+          <div class="settings-action-wrap">
+            <button type="button" class="settings-row settings-row-btn" data-action="contact-support">
+              <span class="settings-ico-wrap settings-ico-tg">${SHEET_ICONS.telegram}</span>
+              <span class="settings-row-copy">
+                <span class="sm bold">${escapeHtml(T('التبليغ عن مشكلة أو اقتراح'))}</span>
+                <span class="xs muted">${escapeHtml(T('عبر قناتنا على تلجرام'))} • <span class="ltr">${TELEGRAM_HANDLE}</span></span>
+              </span>
+              <span class="muted dir-chev">${ICONS.chevronLeft}</span>
+            </button>
+            <button type="button" class="settings-copy-btn" data-action="copy-telegram-link" aria-label="${escapeHtml(T('نسخ رابط قناة تلجرام'))}" title="${escapeHtml(T('نسخ الرابط'))}">${SHEET_ICONS.copy}</button>
+          </div>
           <div class="settings-divider"></div>
           <button type="button" class="settings-row settings-row-btn" data-action="check-app-update">
             <span class="settings-ico-wrap settings-ico-blue">${SHEET_ICONS.update}</span>
@@ -165,18 +178,6 @@
             </span>
             <span class="muted dir-chev">${ICONS.chevronLeft}</span>
           </button>
-          <div class="settings-divider"></div>
-          <div class="settings-action-wrap">
-            <button type="button" class="settings-row settings-row-btn" data-action="contact-support">
-              <span class="settings-ico-wrap settings-ico-accent">${SHEET_ICONS.mail}</span>
-              <span class="settings-row-copy">
-                <span class="sm bold">${escapeHtml(T('التبليغ عن مشكلة أو اقتراح'))}</span>
-                <span class="xs muted ltr">${SUPPORT_EMAIL}</span>
-              </span>
-              <span class="muted dir-chev">${ICONS.chevronLeft}</span>
-            </button>
-            <button type="button" class="settings-copy-btn" data-action="copy-support-email" aria-label="${escapeHtml(T('نسخ البريد الإلكتروني'))}" title="${escapeHtml(T('نسخ البريد'))}">${SHEET_ICONS.copy}</button>
-          </div>
           <div class="settings-divider"></div>
           <button type="button" class="settings-row settings-row-btn" data-action="open-policy">
             <span class="settings-ico-wrap settings-ico-amber">${ICONS.shield}</span>

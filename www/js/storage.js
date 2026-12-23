@@ -184,7 +184,7 @@
     const merged = {
       ...base,
       ...parsed,
-      theme: migratedStyle ? (parsed.theme || 'light') : (parsed.theme || 'light'),
+      theme: parsed.theme || 'system',
       accent: migratedStyle ? 'emerald' : (parsed.accent || 'emerald'),
       uiStyleVersion: 'studyzen_green_v2',
       session: session || null,

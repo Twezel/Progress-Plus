@@ -688,22 +688,20 @@
     }
 
     if (action === 'contact-support') {
-      const subject = encodeURIComponent(T('Progress Plus — تبليغ عن مشكلة أو اقتراح'));
-      const body = encodeURIComponent(T('مرحباً،\n\nأود مشاركة الملاحظة أو الاقتراح التالي حول تطبيق Progress Plus:\n'));
-      window.location.href = `mailto:bamyn.187@gmail.com?subject=${subject}&body=${body}`;
+      if (typeof App.openTelegramChannel === 'function') App.openTelegramChannel();
       return;
     }
 
-    if (action === 'copy-support-email') {
-      const email = 'bamyn.187@gmail.com';
+    if (action === 'copy-telegram-link') {
+      const tgUrl = App.TELEGRAM_CHANNEL_URL || 'https://t.me/Progress_plus12';
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(email);
-          showToast(T('تم نسخ البريد: {email}', { email }), 'ok');
+          await navigator.clipboard.writeText(tgUrl);
+          showToast(T('تم نسخ رابط قناة تلجرام'), 'ok');
           return;
         }
       } catch (_) {}
-      showToast(T('البريد: {email}', { email }), '');
+      showToast(tgUrl, '');
       return;
     }
 

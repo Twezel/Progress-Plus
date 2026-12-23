@@ -83,7 +83,7 @@
 
   function defaultState() {
     return {
-      theme: 'light',
+      theme: 'system',
       accent: 'emerald',
       uiStyleVersion: 'studyzen_green_v2',
       session: null,
@@ -173,11 +173,40 @@
     lastExportFileName: ''
   };
 
+  const systemDarkMq = (typeof window !== 'undefined' && window.matchMedia)
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null;
+
+  function resolveEffectiveTheme(pref) {
+    if (pref === 'dark') return 'dark';
+    if (pref === 'light') return 'light';
+    if (pref === 'system' || pref === 'auto') {
+      return (systemDarkMq && systemDarkMq.matches) ? 'dark' : 'light';
+    }
+    return 'light';
+  }
+
   function applyTheme() {
-    document.documentElement.setAttribute('data-theme', App.state.theme || 'light');
-    document.documentElement.setAttribute('data-accent', App.state.accent || 'emerald');
+    const pref = (App.state && App.state.theme) || 'system';
+    const effective = resolveEffectiveTheme(pref);
+    document.documentElement.setAttribute('data-theme', effective);
+    document.documentElement.setAttribute('data-theme-pref', pref);
+    document.documentElement.setAttribute('data-accent', (App.state && App.state.accent) || 'emerald');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', App.state.theme === 'dark' ? '#0B0E0D' : '#F6F7F5');
+    if (meta) meta.setAttribute('content', effective === 'dark' ? '#0B0E0D' : '#F6F7F5');
+  }
+
+  if (systemDarkMq) {
+    const onSysThemeChange = () => {
+      if (App.state && (App.state.theme === 'system' || App.state.theme === 'auto')) {
+        applyTheme();
+      }
+    };
+    if (typeof systemDarkMq.addEventListener === 'function') {
+      systemDarkMq.addEventListener('change', onSysThemeChange);
+    } else if (typeof systemDarkMq.addListener === 'function') {
+      systemDarkMq.addListener(onSysThemeChange);
+    }
   }
 
   function openSheet(html) {
@@ -781,6 +810,7 @@
     defaultState,
     saveState,
     ui,
+    resolveEffectiveTheme,
     applyTheme,
     openSheet,
     closeSheet,

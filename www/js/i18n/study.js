@@ -309,6 +309,23 @@
     'لا تقارن بدايتك بنهاية غيرك؛ ركّز على تقدّمك اليوم مقارنة بالأمس.': {
       fr: 'Ne comparez pas votre début à la fin des autres : concentrez-vous sur votre progrès.',
       en: 'Don’t compare your start to someone else’s finish — beat yesterday’s version of you.'
-    }
+    },
+
+    // System Theme, Multi-Color Accents & Telegram Support
+    'النظام': { fr: 'Système', en: 'System' },
+    'يتبع نظام الجهاز': { fr: 'Suit l’appareil', en: 'Follows device' },
+    'لون التطبيق': { fr: 'Couleur de l’app', en: 'App Color' },
+    'أخضر زمردي': { fr: 'Émeraude', en: 'Emerald' },
+    'تركواز': { fr: 'Turquoise', en: 'Teal' },
+    'أزرق سماوي': { fr: 'Bleu océan', en: 'Ocean Sky' },
+    'نيلي': { fr: 'Indigo', en: 'Indigo' },
+    'بنفسجي': { fr: 'Violet', en: 'Violet' },
+    'وردي قرمزي': { fr: 'Rose carmin', en: 'Crimson Rose' },
+    'عنبري': { fr: 'Ambre', en: 'Amber' },
+    'رمادي فحمي': { fr: 'Ardoise', en: 'Graphite Slate' },
+    'عبر قناتنا على تلجرام': { fr: 'Via notre chaîne Telegram', en: 'Via our Telegram channel' },
+    'نسخ رابط قناة تلجرام': { fr: 'Copier le lien Telegram', en: 'Copy Telegram channel link' },
+    'نسخ الرابط': { fr: 'Copier le lien', en: 'Copy link' },
+    'تم نسخ رابط قناة تلجرام': { fr: 'Lien de la chaîne Telegram copié', en: 'Telegram channel link copied' }
   });
 })(typeof window !== 'undefined' ? window : globalThis);
