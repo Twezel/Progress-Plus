@@ -131,7 +131,11 @@
 
   function switchStudyTab(sub) {
     App.ui.studyTab = sub;
-    document.querySelectorAll('[data-study-tab]').forEach(b => b.classList.toggle('active', b.dataset.studyTab === sub));
+    document.querySelectorAll('[data-study-tab]').forEach(b => {
+      const isAct = b.dataset.studyTab === sub;
+      b.classList.toggle('active', isAct);
+      b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    });
     ['grades', 'bilan', 'timetable', 'status'].forEach(k => {
       App.$(`study-${k}`).classList.toggle('hidden', k !== sub);
     });

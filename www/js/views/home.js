@@ -143,16 +143,20 @@
         : `<span>${escapeHtml(info.initial)}</span>`;
       const focus = computeTodayProgress(now);
 
+      const focusR = 26;
+      const focusCirc = 2 * Math.PI * focusR;
+      const focusOff = focusCirc * (1 - Math.max(0, Math.min(100, focus.pct)) / 100);
+
       heroEl.innerHTML = `
         <div class="home-header-row">
           <div class="home-identity">
             <button type="button" class="home-avatar" data-action="open-account" aria-label="${escapeHtml(T('حساب الطالب'))}">${avatarInner}</button>
             <div class="home-header-copy">
               <div class="home-header-sub">${escapeHtml(getGreeting(now.getHours()))} • ${escapeHtml(dateReadable)}</div>
-              <h1 class="home-header-name">${escapeHtml(info.first)}</h1>
+              <h2 class="home-header-name">${escapeHtml(info.first)}</h2>
             </div>
           </div>
-          <span class="home-year-chip ltr">${escapeHtml(info.year)}</span>
+          <span class="home-year-chip ltr num">${escapeHtml(info.year)}</span>
         </div>
 
         <div class="hero-focus-card" data-nav="${focus.ctaNav}" data-study-sub="${focus.ctaSub}">
@@ -164,8 +168,15 @@
             </div>
             <button type="button" class="hero-focus-cta" data-nav="${focus.ctaNav}" data-study-sub="${focus.ctaSub}">${escapeHtml(focus.ctaLabel)}</button>
           </div>
-          <div class="hero-focus-art" aria-hidden="true">
-            <img src="assets/ui/hero-books.webp" alt="" width="118" height="72" />
+          <div class="hero-focus-gauge" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+              <circle class="hero-gauge-bg" cx="32" cy="32" r="${focusR}"/>
+              <circle class="hero-gauge-fg" cx="32" cy="32" r="${focusR}"
+                stroke-dasharray="${focusCirc.toFixed(1)}"
+                stroke-dashoffset="${focusCirc.toFixed(1)}"
+                data-ring-target="${focusOff.toFixed(1)}"/>
+            </svg>
+            <span class="hero-gauge-val ltr num">${focus.pct}%</span>
           </div>
         </div>
       `;

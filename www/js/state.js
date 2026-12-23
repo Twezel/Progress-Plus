@@ -176,7 +176,7 @@
     document.documentElement.setAttribute('data-theme', App.state.theme || 'light');
     document.documentElement.setAttribute('data-accent', App.state.accent || 'emerald');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', App.state.theme === 'dark' ? '#0B1514' : '#F2FBF7');
+    if (meta) meta.setAttribute('content', App.state.theme === 'dark' ? '#0B0E0D' : '#F6F7F5');
   }
 
   function openSheet(html) {
