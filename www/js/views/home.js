@@ -191,7 +191,6 @@
       heroEl.innerHTML = `
         <div class="home-header-row">
           <div class="home-identity">
-            <button type="button" class="home-avatar" data-action="open-account" aria-label="${escapeHtml(T('حساب الطالب'))}">${avatarInner}</button>
             <div class="home-header-copy">
               <div class="home-header-sub">${escapeHtml(getGreeting(now.getHours()))} • ${escapeHtml(dateReadable)}</div>
               <h2 class="home-header-name">${escapeHtml(info.first)}</h2>
@@ -271,21 +270,25 @@
       }
     }
 
-    // 3. Clean 4-shortcut Dock
+    // 3. Clean 4-shortcut Bento Dock
     const quickBar = $('homeQuickBar');
     if (quickBar) {
       quickBar.innerHTML = `
         <button type="button" class="quick-pill" data-nav="cards">
-          ${HOME_ICONS.card}<span>${escapeHtml(T('بطاقاتي'))}</span>
+          <span class="quick-pill-ico is-accent" aria-hidden="true">${HOME_ICONS.card}</span>
+          <span>${escapeHtml(T('بطاقاتي'))}</span>
         </button>
         <button type="button" class="quick-pill" data-action="open-gpa-calc">
-          ${HOME_ICONS.calc}<span>${escapeHtml(T('المحاكي'))}</span>
+          <span class="quick-pill-ico is-cyan" aria-hidden="true">${HOME_ICONS.calc}</span>
+          <span>${escapeHtml(T('المحاكي'))}</span>
         </button>
         <button type="button" class="quick-pill" data-action="open-bourse-pdf">
-          ${HOME_ICONS.bourse}<span>${escapeHtml(T('المنحة'))}</span>
+          <span class="quick-pill-ico is-amber" aria-hidden="true">${HOME_ICONS.bourse}</span>
+          <span>${escapeHtml(T('المنحة'))}</span>
         </button>
         <button type="button" class="quick-pill" data-nav="study" data-study-sub="grades">
-          ${HOME_ICONS.grades}<span>${escapeHtml(T('النقاط'))}</span>
+          <span class="quick-pill-ico is-indigo" aria-hidden="true">${HOME_ICONS.grades}</span>
+          <span>${escapeHtml(T('النقاط'))}</span>
         </button>
       `;
     }
@@ -303,10 +306,11 @@
         const diff = Math.max(0, startMin - curMin);
         classPct = Math.max(15, Math.min(95, Math.round((1 - Math.min(diff, 180) / 180) * 100)));
       }
+      const clsTitle = nextClass.title || nextClass.subject || T('حصة دراسية');
       $('homeNextClass').innerHTML = `
         <div class="plan-ico plan-ico-accent">${HOME_ICONS.book}</div>
         <div class="plan-body">
-          <div class="plan-title">${escapeHtml(nextClass.title)}</div>
+          <div class="plan-title">${escapeHtml(clsTitle)}</div>
           <div class="plan-meta">
             <span class="plan-meta-item ${isLiveNow ? 'is-live-txt' : ''}">${HOME_ICONS.clock}<span>${escapeHtml(countdown)}</span></span>
             ${nextClass.room ? `<span class="plan-meta-item">${HOME_ICONS.pin}<span>${escapeHtml(nextClass.room)}</span></span>` : ''}
