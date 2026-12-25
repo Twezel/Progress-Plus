@@ -6983,3 +6983,127 @@ textarea {
   color: var(--text-2);
 }
 
+/* ====== Redesigned Settings Backup, Battery & Feature Sheets ====== */
+.backup-card-row {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.backup-card-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.backup-action-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.backup-act-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-out), background-color 0.14s ease, border-color 0.14s ease;
+}
+.backup-act-btn:active {
+  transform: scale(0.97);
+}
+.backup-act-btn.is-accent {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--accent-deep);
+}
+[data-theme="dark"] .backup-act-btn.is-accent {
+  color: #6EE7B7;
+}
+.diag-row-rich {
+  gap: 11px;
+}
+.feature-sheet-hero {
+  width: 54px;
+  height: 54px;
+  margin: 4px auto 10px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.feature-sheet-hero svg {
+  width: 26px;
+  height: 26px;
+}
+.feature-sheet-hero.is-amber {
+  background: var(--amber-soft);
+  color: #B45309;
+  border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
+}
+[data-theme="dark"] .feature-sheet-hero.is-amber {
+  color: #FBBF24;
+}
+.feature-sheet-hero.is-accent {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+[data-theme="dark"] .feature-sheet-hero.is-accent {
+  color: #6EE7B7;
+}
+.feature-sheet-title {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.feature-sheet-sub {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+.feature-benefit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+}
+.feature-benefit-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.45;
+}
+.feature-benefit-ico {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .feature-benefit-ico {
+  color: #6EE7B7;
+}
+
+

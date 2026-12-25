@@ -35,7 +35,8 @@
   function formatClassCountdown(nextClass, now) {
     if (!nextClass) return '';
     const startMin = App.parseMinutes(nextClass.start);
-    const endMin = App.parseMinutes(nextClass.end);
+    const rawEnd = App.parseMinutes(nextClass.end);
+    const endMin = (startMin !== null && rawEnd !== null && rawEnd > startMin) ? rawEnd : (startMin !== null ? startMin + 90 : null);
     if (nextClass.dayOffset !== 0 || startMin === null) return nextClass.dayLabel;
 
     const curMin = now.getHours() * 60 + now.getMinutes();
@@ -59,7 +60,7 @@
         mode: 'free',
         title: graded > 0 ? T('متابعة النقاط والمعدل') : T('يومك الدراسي جاهز'),
         sub: graded > 0 ? T('{n} نقطة منشورة في PROGRES حالياً', { n: graded }) : T('لا توجد حصص مجدولة اليوم — يوم مثالي للمراجعة'),
-        pct: graded > 0 ? Math.min(100, Math.max(25, graded * 10)) : 100,
+        pct: graded > 0 ? Math.min(100, Math.max(25, graded * 10)) : 0,
         ctaLabel: graded > 0 ? T('عرض النقاط') : T('إضافة حصص'),
         ctaNav: 'study',
         ctaSub: graded > 0 ? 'grades' : 'timetable'
@@ -69,20 +70,45 @@
     const curMin = now.getHours() * 60 + now.getMinutes();
     let done = 0;
     let activeNow = null;
+    let firstUpcoming = null;
     todayClasses.forEach(c => {
       const s = App.parseMinutes(c.start);
-      const e = App.parseMinutes(c.end) ?? (s !== null ? s + 90 : null);
-      if (e !== null && curMin >= e) done += 1;
-      else if (s !== null && e !== null && curMin >= s && curMin < e) activeNow = c;
+      if (s === null) return;
+      const rawE = App.parseMinutes(c.end);
+      const e = (rawE !== null && rawE > s) ? rawE : (s + 90);
+      if (curMin >= e) {
+        done += 1;
+      } else if (curMin >= s && curMin < e) {
+        activeNow = c;
+      } else if (!firstUpcoming) {
+        firstUpcoming = c;
+      }
     });
 
-    const pct = Math.max(8, Math.min(100, Math.round(((done + (activeNow ? 0.5 : 0)) / total) * 100)));
+    const pct = (done === 0 && !activeNow)
+      ? 0
+      : Math.min(100, Math.round(((done + (activeNow ? 0.5 : 0)) / total) * 100));
+
+    let title = T('تركيز اليوم الدراسي');
+    let sub = '';
+    if (activeNow) {
+      title = activeNow.title;
+      sub = done > 0
+        ? T('الحصة جارية الآن • أتممت {done} من {total} حصص', { done, total })
+        : T('الحصة جارية الآن • لديك {total} حصص اليوم', { total });
+    } else if (done >= total) {
+      title = T('أنهيت حصص اليوم!');
+      sub = T('أتممت {done} من {total} حصص اليوم', { done, total });
+    } else if (done === 0 && firstUpcoming) {
+      sub = T('لديك {total} حصص اليوم • تبدأ الأولى الساعة {time}', { total, time: firstUpcoming.start });
+    } else {
+      sub = T('أتممت {done} من {total} حصص اليوم', { done, total });
+    }
+
     return {
       mode: 'classes',
-      title: activeNow ? activeNow.title : (done >= total ? T('أنهيت حصص اليوم!') : T('تركيز اليوم الدراسي')),
-      sub: activeNow
-        ? T('الحصة جارية الآن • أتممت {done} من {total} حصص', { done, total })
-        : T('أتممت {done} من {total} حصص اليوم', { done, total }),
+      title,
+      sub,
       pct,
       ctaLabel: T('عرض التوقيت'),
       ctaNav: 'study',
@@ -198,13 +224,14 @@
       `;
     }
 
-    // 2. Nearest Exam Countdown + Daily Motivational Quote Card
+    // 2. Nearest Exam Countdown + Daily Motivational Quote Card (hidden when no upcoming exam)
     const examCardEl = $('homeExamCard');
     if (examCardEl) {
       const nextExam = typeof App.getNextUpcomingExam === 'function' ? App.getNextUpcomingExam(now) : null;
       const quote = typeof App.getDailyMotivation === 'function' ? App.getDailyMotivation(now) : '';
 
       if (nextExam && nextExam.exam) {
+        examCardEl.classList.remove('hidden');
         const ex = nextExam.exam;
         const d = nextExam.daysLeft;
         const urgencyCls = d <= 1 ? 'is-urgent' : (d <= 4 ? 'is-soon' : '');
@@ -239,25 +266,8 @@
           </div>
         `;
       } else {
-        examCardEl.innerHTML = `
-          <div class="card exam-countdown-card is-setup">
-            <div class="exam-setup-top">
-              <div class="exam-setup-ico" aria-hidden="true">${HOME_ICONS.calendar}</div>
-              <div style="min-width:0;flex:1">
-                <div class="exam-cd-title">${escapeHtml(T('العدّاد اليومي للامتحانات'))}</div>
-                <div class="xs muted" style="margin-top:2px">${escapeHtml(T('أضف امتحاناتك أو اجلب الرزنامة الرسمية ليصلك تذكير وتحفيز يومي'))}</div>
-              </div>
-            </div>
-            <div class="exam-setup-actions">
-              <button type="button" class="btn btn-accent-soft btn-xs" data-action="open-add-exam">${HOME_ICONS.plus}<span>${escapeHtml(T('إضافة امتحان'))}</span></button>
-              <button type="button" class="btn btn-soft btn-xs" data-nav="study" data-study-sub="timetable" data-tt-sub="exams">${escapeHtml(T('رزنامة الامتحانات'))}</button>
-            </div>
-            <div class="exam-quote-strip">
-              <span class="exam-quote-ico" aria-hidden="true">${HOME_ICONS.spark}</span>
-              <span class="exam-quote-txt">${escapeHtml(quote)}</span>
-            </div>
-          </div>
-        `;
+        examCardEl.innerHTML = '';
+        examCardEl.classList.add('hidden');
       }
     }
 

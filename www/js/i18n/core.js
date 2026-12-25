@@ -270,6 +270,46 @@
     },
     'تجديد الجلسة': { fr: 'Renouveler la session', en: 'Renew session' },
     'تم تجديد الجلسة بنجاح': { fr: 'Session renouvelée avec succès', en: 'Session renewed successfully' },
-    'تعذّر تجديد الجلسة': { fr: 'Impossible de renouveler la session', en: 'Failed to renew session' }
+    'تعذّر تجديد الجلسة': { fr: 'Impossible de renouveler la session', en: 'Failed to renew session' },
+    'الحصة جارية الآن • لديك {total} حصص اليوم': {
+      fr: 'Séance en cours • {total} séance(s) aujourd’hui',
+      en: 'Class in progress • {total} class(es) today'
+    },
+    'لديك {total} حصص اليوم • تبدأ الأولى الساعة {time}': {
+      fr: '{total} séance(s) aujourd’hui • début à {time}',
+      en: '{total} class(es) today • starts at {time}'
+    },
+    'لإطلاق التذكيرات في الدقيقة المحددة': {
+      fr: 'Pour déclencher les rappels à la minute exacte',
+      en: 'To fire reminders at the exact minute'
+    },
+    'التطبيق يعمل بحرية في الخلفية': {
+      fr: 'L’application fonctionne librement en arrière-plan',
+      en: 'App runs unrestricted in the background'
+    },
+    'يُنصح بإطفائها لوصول التنبيهات والحجز': {
+      fr: 'Recommandé pour garantir alertes et réservations',
+      en: 'Recommended for reliable alerts & auto-booking'
+    },
+    'حفظ تلقائي لجداولك وتخصيصاتك على الهاتف': {
+      fr: 'Sauvegarde auto de vos plannings et préférences',
+      en: 'Auto-saves your schedules & preferences locally'
+    },
+    'لضمان عمل Progress Plus بكفاءة حتى عند قفل الهاتف، اختر «السماح / بدون قيود» في الخطوة التالية:': {
+      fr: 'Pour que Progress Plus fonctionne même écran verrouillé, choisissez « Autoriser / Sans restriction » :',
+      en: 'To keep Progress Plus working reliably even when locked, choose "Allow / Unrestricted":'
+    },
+    'وصول تنبيهات منع التبذير في وقتها الدقيق': {
+      fr: 'Alertes anti-gaspillage reçues à l’heure exacte',
+      en: 'Anti-waste alerts delivered right on time'
+    },
+    'تنفيذ الحجز التلقائي للوجبات دون تأخير': {
+      fr: 'Réservation automatique des repas sans retard',
+      en: 'Automatic meal booking without delays'
+    },
+    'تذكيرات الحصص والامتحانات والحافلات بانتظام': {
+      fr: 'Rappels fiables des cours, examens et bus',
+      en: 'Reliable class, exam, and bus reminders'
+    }
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -18,7 +18,13 @@
     copy: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
     update: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
     logout: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
-    telegram: '<svg class="svg-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.46 4.19a1.2 1.2 0 0 0-1.26-.17L3.16 10.74a1.15 1.15 0 0 0 .06 2.16l4.18 1.38 1.63 5.06a1 1 0 0 0 1.64.43l2.36-2.18 4.28 3.16a1.2 1.2 0 0 0 1.88-.71l2.75-14.54a1.2 1.2 0 0 0-.48-1.31Zm-4.08 4.24-7.03 6.32-.28 2.68-1.15-3.57 8.46-5.43Z"/></svg>'
+    telegram: '<svg class="svg-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.46 4.19a1.2 1.2 0 0 0-1.26-.17L3.16 10.74a1.15 1.15 0 0 0 .06 2.16l4.18 1.38 1.63 5.06a1 1 0 0 0 1.64.43l2.36-2.18 4.28 3.16a1.2 1.2 0 0 0 1.88-.71l2.75-14.54a1.2 1.2 0 0 0-.48-1.31Zm-4.08 4.24-7.03 6.32-.28 2.68-1.15-3.57 8.46-5.43Z"/></svg>',
+    backup: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+    save: '<svg class="svg-ico xs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    restore: '<svg class="svg-ico xs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
+    battery: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><polyline points="11 9.5 8.5 12.5 11.5 12.5 9 15"/></svg>',
+    checkCircle: '<svg class="svg-ico xs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    lock: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
   };
 
   const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
@@ -31,15 +37,23 @@
     const permTxt = diag.displayPerm === 'granted' ? T('مسموح') : (diag.displayPerm === 'denied' ? T('مرفوض') : (diag.isNative ? T('غير محدد') : T('متصفح')));
     const exactRow = (diag.isNative && diag.exactAlarm === 'denied') ? `
       <div class="settings-divider"></div>
-      <button type="button" class="settings-row settings-row-btn" data-action="open-exact-alarm">
-        <span class="xs bold" style="color:var(--amber)">${App.escapeHtml(T('تفعيل المنبّهات الدقيقة للتنبيهات'))}</span>
+      <button type="button" class="settings-row settings-row-btn diag-row-rich" data-action="open-exact-alarm">
+        <span class="settings-ico-wrap settings-ico-amber" aria-hidden="true">${SHEET_ICONS.checkCircle}</span>
+        <span class="settings-row-copy">
+          <span class="sm bold">${App.escapeHtml(T('تفعيل المنبّهات الدقيقة للتنبيهات'))}</span>
+          <span class="xs muted">${App.escapeHtml(T('لإطلاق التذكيرات في الدقيقة المحددة'))}</span>
+        </span>
         <span class="tag tag-warn">${App.escapeHtml(T('تفعيل'))}</span>
       </button>
     ` : '';
     const batRow = (diag.isNative && diag.batterySupported) ? `
       <div class="settings-divider"></div>
-      <button type="button" class="settings-row settings-row-btn" data-action="open-battery-opt">
-        <span class="xs ${diag.batteryIgnoring ? 'muted' : 'bold'}" ${diag.batteryIgnoring ? '' : 'style="color:var(--amber)"'}>${App.escapeHtml(T('قيود البطارية في الخلفية'))}</span>
+      <button type="button" class="settings-row settings-row-btn diag-row-rich" data-action="open-battery-opt">
+        <span class="settings-ico-wrap ${diag.batteryIgnoring ? 'settings-ico-accent' : 'settings-ico-amber'}" aria-hidden="true">${SHEET_ICONS.battery}</span>
+        <span class="settings-row-copy">
+          <span class="sm bold">${App.escapeHtml(T('قيود البطارية في الخلفية'))}</span>
+          <span class="xs muted">${App.escapeHtml(diag.batteryIgnoring ? T('التطبيق يعمل بحرية في الخلفية') : T('يُنصح بإطفائها لوصول التنبيهات والحجز'))}</span>
+        </span>
         <span class="tag ${diag.batteryIgnoring ? 'tag-ok' : 'tag-warn'}">${App.escapeHtml(diag.batteryIgnoring ? T('مُستثنى') : T('إطفاء القيود'))}</span>
       </button>
     ` : '';
@@ -169,17 +183,24 @@
             <span class="muted dir-chev">${ICONS.chevronLeft}</span>
           </button>
           <div class="settings-divider"></div>
-          <div class="settings-row settings-row-col">
-            <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px">
-              <div>
-                <div class="sm bold">${escapeHtml(T('النسخ الاحتياطي للإعدادات'))}</div>
-                <div class="xs muted">${escapeHtml(T('تُحفظ إعداداتك وجداولك تلقائياً على الهاتف لتبقى بعد إعادة التثبيت'))}</div>
-              </div>
+          <div class="backup-card-row">
+            <div class="backup-card-head">
+              <span class="settings-ico-wrap settings-ico-blue" aria-hidden="true">${SHEET_ICONS.backup}</span>
+              <span class="settings-row-copy">
+                <span class="sm bold">${escapeHtml(T('النسخ الاحتياطي للإعدادات'))}</span>
+                <span class="xs muted">${escapeHtml(T('حفظ تلقائي لجداولك وتخصيصاتك على الهاتف'))}</span>
+              </span>
               <span class="tag tag-ok">${escapeHtml(T('تلقائي'))}</span>
             </div>
-            <div class="btn-row" style="width:100%;margin-top:8px">
-              <button type="button" class="btn btn-soft btn-xs" style="flex:1" data-action="export-settings-backup">${escapeHtml(T('حفظ نسخة الآن'))}</button>
-              <button type="button" class="btn btn-accent-soft btn-xs" style="flex:1" data-action="import-settings-backup">${escapeHtml(T('استعادة نسخة'))}</button>
+            <div class="backup-action-grid">
+              <button type="button" class="backup-act-btn" data-action="export-settings-backup">
+                ${SHEET_ICONS.save}
+                <span>${escapeHtml(T('حفظ نسخة الآن'))}</span>
+              </button>
+              <button type="button" class="backup-act-btn is-accent" data-action="import-settings-backup">
+                ${SHEET_ICONS.restore}
+                <span>${escapeHtml(T('استعادة نسخة'))}</span>
+              </button>
             </div>
             <input id="settingsBackupFileInput" type="file" accept=".json,application/json" class="hidden" aria-label="${escapeHtml(T('اختيار ملف النسخة الاحتياطية'))}" />
           </div>
@@ -472,9 +493,24 @@
   function openBatteryOptSheet() {
     const { escapeHtml, openSheet } = App;
     openSheet(`
-      <div class="sheet-title">${escapeHtml(T('إيقاف قيود البطارية في الخلفية'))}</div>
-      <p class="sm muted" style="margin-bottom:14px;line-height:1.65">${escapeHtml(T('يقوم نظام الهاتف أحياناً بإغلاق التطبيقات في الخلفية لتوفير البطارية، مما يمنع وصول تنبيهات منع التبذير والحصص أو يؤخّر الحجز التلقائي للوجبات. اضغط أدناه لاختيار «بدون قيود / السماح».'))}</p>
-      <div class="stack" style="gap:8px">
+      <div class="feature-sheet-hero is-amber" aria-hidden="true">${SHEET_ICONS.battery}</div>
+      <div class="feature-sheet-title">${escapeHtml(T('إيقاف قيود البطارية في الخلفية'))}</div>
+      <p class="feature-sheet-sub">${escapeHtml(T('لضمان عمل Progress Plus بكفاءة حتى عند قفل الهاتف، اختر «السماح / بدون قيود» في الخطوة التالية:'))}</p>
+      <div class="feature-benefit-list">
+        <div class="feature-benefit-item">
+          <span class="feature-benefit-ico" aria-hidden="true">${SHEET_ICONS.checkCircle}</span>
+          <span>${escapeHtml(T('وصول تنبيهات منع التبذير في وقتها الدقيق'))}</span>
+        </div>
+        <div class="feature-benefit-item">
+          <span class="feature-benefit-ico" aria-hidden="true">${SHEET_ICONS.checkCircle}</span>
+          <span>${escapeHtml(T('تنفيذ الحجز التلقائي للوجبات دون تأخير'))}</span>
+        </div>
+        <div class="feature-benefit-item">
+          <span class="feature-benefit-ico" aria-hidden="true">${SHEET_ICONS.checkCircle}</span>
+          <span>${escapeHtml(T('تذكيرات الحصص والامتحانات والحافلات بانتظام'))}</span>
+        </div>
+      </div>
+      <div class="stack" style="gap:8px;margin-top:14px">
         <button type="button" class="btn btn-primary" data-action="open-battery-opt">${escapeHtml(T('إطفاء قيود البطارية الآن'))}</button>
         <div class="btn-row">
           <button type="button" class="btn btn-soft btn-sm" style="flex:1" data-action="snooze-battery-prompt">${escapeHtml(T('لاحقاً'))}</button>
@@ -513,9 +549,10 @@
     const { escapeHtml, state, openSheet } = App;
     const savedUser = (state.session && (state.session.username || state.session.userName || state.session.uuid)) || '';
     openSheet(`
-      <div class="sheet-title">${escapeHtml(T('تجديد الجلسة السريع'))}</div>
-      <p class="xs muted" style="margin-bottom:12px;line-height:1.6">${escapeHtml(T('انتهت صلاحية جلسة PROGRES — أعد إدخال كلمة المرور (ورمز 2FA إن كان مفعّلاً) لمتابعة عملك دون فقدان بياناتك.'))}</p>
-      <form id="renewSessionForm" class="stack">
+      <div class="feature-sheet-hero is-accent" aria-hidden="true">${SHEET_ICONS.lock}</div>
+      <div class="feature-sheet-title">${escapeHtml(T('تجديد الجلسة السريع'))}</div>
+      <p class="feature-sheet-sub">${escapeHtml(T('انتهت صلاحية جلسة PROGRES — أعد إدخال كلمة المرور (ورمز 2FA إن كان مفعّلاً) لمتابعة عملك دون فقدان بياناتك.'))}</p>
+      <form id="renewSessionForm" class="stack" style="margin-top:12px">
         <div class="field">
           <label for="renewUser">${escapeHtml(T('رقم التسجيل'))}</label>
           <input id="renewUser" class="input ltr" type="text" value="${escapeHtml(savedUser)}" required />
