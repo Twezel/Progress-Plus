@@ -1922,9 +1922,6 @@ fs.mkdirSync(resXmlDir, { recursive: true });
 const backupRulesXml = `<?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <include domain="sharedpref" path="ProgressPlusUserSettings.xml" />
-    <exclude domain="sharedpref" path="progress_plus_bg_sync.xml" />
-    <exclude domain="sharedpref" path="CapacitorStorage.xml" />
-    <exclude domain="database" path="." />
 </full-backup-content>
 `;
 
@@ -1932,15 +1929,9 @@ const dataExtractionRulesXml = `<?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <cloud-backup>
         <include domain="sharedpref" path="ProgressPlusUserSettings.xml" />
-        <exclude domain="sharedpref" path="progress_plus_bg_sync.xml" />
-        <exclude domain="sharedpref" path="CapacitorStorage.xml" />
-        <exclude domain="database" path="." />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="ProgressPlusUserSettings.xml" />
-        <exclude domain="sharedpref" path="progress_plus_bg_sync.xml" />
-        <exclude domain="sharedpref" path="CapacitorStorage.xml" />
-        <exclude domain="database" path="." />
     </device-transfer>
 </data-extraction-rules>
 `;
