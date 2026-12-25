@@ -606,6 +606,17 @@
     } else if (typeof Notification !== 'undefined') {
       displayPerm = Notification.permission || 'default';
     }
+    let batteryIgnoring = true;
+    let batterySupported = false;
+    if (nativeRem && typeof nativeRem.getBatteryOptimizationStatus === 'function') {
+      try {
+        const bs = await nativeRem.getBatteryOptimizationStatus();
+        if (bs && typeof bs.ignoring === 'boolean') {
+          batteryIgnoring = bs.ignoring;
+          batterySupported = Boolean(bs.supported);
+        }
+      } catch (_) {}
+    }
     const classTotal = [0, 1, 2, 3, 4, 5, 6].reduce((acc, d) => acc + App.getAllClassesForDay(d).length, 0);
     const favBusTotal = App.getAllBuses().filter(b => App.state.favBusIds.includes(String(b.id))).length;
     const examTotal = typeof App.getAllExams === 'function'
@@ -615,6 +626,8 @@
       isNative: Boolean(plug || nativeRem),
       displayPerm,
       exactAlarm,
+      batteryIgnoring,
+      batterySupported,
       pendingCount,
       classTotal,
       favBusTotal,

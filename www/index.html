@@ -75,6 +75,18 @@
         <label for="loginPass" data-i18n>كلمة المرور</label>
         <input id="loginPass" class="input ltr" type="password" autocomplete="current-password" required />
       </div>
+      <div id="loginOtpWrap" class="field hidden">
+        <label for="loginOtp" data-i18n>رمز المصادقة الثنائية (2FA)</label>
+        <input id="loginOtp" class="input ltr" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="000000" />
+        <div class="xs muted" style="margin-top:4px" data-i18n>أدخل الرمز المكوّن من 6 أرقام من تطبيق Google Authenticator</div>
+      </div>
+      <div style="display:flex;justify-content:flex-start;margin:-4px 0 2px">
+        <button id="btnToggleLoginOtp" type="button" class="link-btn xs" data-action="toggle-login-otp" data-i18n>لديّ رمز المصادقة الثنائية (2FA)</button>
+      </div>
+      <label class="policy-check-row" for="loginKeepSignedIn" style="margin-bottom:2px">
+        <input id="loginKeepSignedIn" class="policy-checkbox" type="checkbox" checked />
+        <span class="policy-check-text" data-i18n>البقاء متصلاً (تجديد الجلسة تلقائياً على هذا الجهاز)</span>
+      </label>
       <label class="policy-check-row" for="loginPolicyCheck">
         <input id="loginPolicyCheck" class="policy-checkbox" type="checkbox" />
         <span class="policy-check-text">

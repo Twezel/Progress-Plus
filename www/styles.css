@@ -97,6 +97,20 @@
 @font-face {
   font-family: 'Cairo';
   src: url('assets/fonts/Cairo-SemiBold-600.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cairo';
+  src: url('assets/fonts/Cairo-SemiBold-600.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cairo';
+  src: url('assets/fonts/Cairo-SemiBold-600.ttf') format('truetype');
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -196,7 +210,7 @@ html, body {
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-family: 'Cairo', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   font-size: 13.5px;
   font-weight: 500;
   line-height: 1.55;
@@ -6313,7 +6327,7 @@ button,
 input,
 select,
 textarea {
-  font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-family: 'Cairo', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 .of-exact-layer,
 .of-exact-layer * {

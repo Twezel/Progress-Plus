@@ -153,7 +153,7 @@
       return headers;
     }
 
-    async request(method, url, { params = null, payload = null, authHeader = null, sign = true } = {}) {
+    async request(method, url, { params = null, payload = null, authHeader = null, sign = true, headers: extraHeaders = null, _retriedAuth = false } = {}) {
       const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
       if (!isTrustedUrl(url)) throw new Error(T('نطاق غير مصرح به'));
 
@@ -178,6 +178,9 @@
         const headers = sign
           ? this.signHeaders(bodyStr, authHeader)
           : { 'Accept': 'application/json, text/plain, */*', ...(authHeader ? { authorization: authHeader } : {}) };
+        if (extraHeaders && typeof extraHeaders === 'object') {
+          Object.assign(headers, extraHeaders);
+        }
 
         const nativeHttp = getNativeHttpPlugin();
         let status = 0;
@@ -219,8 +222,29 @@
         if (status < 200 || status >= 300) {
           this._noteServerPressure(status);
           if (status === 401 || status === 403) {
+            const msgText = (parsed && typeof parsed === 'object' && (parsed.message || parsed.error || parsed.detail))
+              ? String(parsed.message || parsed.error || parsed.detail)
+              : String(rawText || '');
+            // Transparently renew expired PROGRES session & retry once if a session refresher is registered
+            if (authHeader && !_retriedAuth && finalUrl.startsWith(WEBETU_BASE) && !finalUrl.includes('/authentication/') && typeof this._sessionRefresher === 'function') {
+              try {
+                const newToken = await this._sessionRefresher();
+                if (newToken && newToken !== authHeader) {
+                  return await this.request(method, url, {
+                    params,
+                    payload,
+                    authHeader: newToken,
+                    sign,
+                    headers: extraHeaders,
+                    _retriedAuth: true
+                  });
+                }
+              } catch (_) {}
+            }
             const e = new Error(T('انتهت الجلسة أو بيانات الدخول غير صحيحة'));
             e.status = status;
+            e.serverBody = parsed;
+            e.serverMessage = msgText.slice(0, 180);
             throw e;
           }
           if (status === 429) {
@@ -231,6 +255,8 @@
           const msg = (parsed && typeof parsed === 'object' && (parsed.message || parsed.error)) ? (parsed.message || parsed.error) : rawText;
           const e = new Error(String(msg || T('خطأ في الخادم ({status})', { status })).slice(0, 120));
           e.status = status;
+          e.serverBody = parsed;
+          e.serverMessage = String(msg || '').slice(0, 180);
           throw e;
         }
         return parsed;
@@ -241,6 +267,61 @@
         exec.finally(() => { this._inFlightGets.delete(dedupeKey); });
       }
       return exec;
+    }
+
+    setSessionRefresher(fn) {
+      this._sessionRefresher = typeof fn === 'function' ? fn : null;
+    }
+
+    decodeJwtPayload(token) {
+      try {
+        const parts = String(token || '').split('.');
+        if (parts.length < 2) return null;
+        let b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        return JSON.parse(atob(b64));
+      } catch (_) {
+        return null;
+      }
+    }
+
+    getJwtExpiryMs(token) {
+      const payload = this.decodeJwtPayload(token);
+      if (payload && Number.isFinite(Number(payload.exp))) {
+        return Number(payload.exp) * 1000;
+      }
+      return 0;
+    }
+
+    isTokenExpiringSoon(token, marginMs = 2 * 60 * 60 * 1000) {
+      const expMs = this.getJwtExpiryMs(token);
+      if (!expMs) return false;
+      return Date.now() + marginMs >= expMs;
+    }
+
+    _looksLike2FA(body, msgText = '') {
+      const hay = `${JSON.stringify(body || {})} ${msgText || ''}`.toLowerCase();
+      if (body && typeof body === 'object') {
+        if (body.requires2FA || body.twoFactorRequired || body.otpRequired || body.mfaRequired || body.is2faEnabled || body.twoFactorEnabled || body.needOtp || body.requireOtp) {
+          return true;
+        }
+        const st = String(body.status || body.code || body.error || '').toLowerCase();
+        if (st.includes('2fa') || st.includes('otp') || st.includes('totp') || st.includes('mfa')) return true;
+      }
+      return /(?:2fa|two[\s_-]?factor|double[\s_-]?auth|\botp\b|totp|authenticator|code de v[eé]rification|code d['’]authentification|مصادقة ثنائية|التحقق الثنائي|رمز التحقق)/i.test(hay);
+    }
+
+    _extractSessionFromAuthData(data, username) {
+      if (!data || typeof data !== 'object') return null;
+      const tok = data.token || data.accessToken || data.access_token || (data.data && data.data.token) || '';
+      if (!tok) return null;
+      let uuid = data.uuid || (data.data && data.data.uuid) || '';
+      if (!uuid) {
+        const jwt = this.decodeJwtPayload(tok);
+        if (jwt) uuid = jwt.uuid || jwt.sub || jwt.userUuid || '';
+      }
+      if (!uuid) return null;
+      return { token: String(tok), uuid: String(uuid), username: String(username).trim() };
     }
 
     async fetchConfig(force = false) {
@@ -261,14 +342,85 @@
       }
     }
 
-    async login(username, password) {
+    async login(username, password, otpCode = '', challenge = null) {
       const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
       await this.fetchConfig(true);
-      const data = await this.request('POST', `${WEBETU_BASE}/api/authentication/v1/`, {
-        payload: { username: String(username).trim(), password: String(password) }
-      });
-      if (!data || !data.token || !data.uuid) throw new Error(T('رقم التسجيل أو كلمة المرور غير صحيحة'));
-      return { token: String(data.token), uuid: String(data.uuid), username: String(username).trim() };
+      const cleanUser = String(username || '').trim();
+      const cleanPass = String(password || '');
+      const cleanOtp = String(otpCode || '').replace(/\s+/g, '').trim();
+
+      // If we have a 2FA challenge token + OTP, try PROGRES 2FA verification endpoints first
+      if (cleanOtp && challenge && challenge.tempToken) {
+        const verifyPaths = [
+          challenge.verifyUrl && isTrustedUrl(challenge.verifyUrl) ? challenge.verifyUrl : null,
+          `${WEBETU_BASE}/api/authentication/v1/verify-2fa`,
+          `${WEBETU_BASE}/api/authentication/v1/verify-otp`,
+          `${WEBETU_BASE}/api/authentication/v1/2fa`
+        ].filter(Boolean);
+        for (const vUrl of verifyPaths) {
+          try {
+            const vData = await this.request('POST', vUrl, {
+              authHeader: challenge.tempToken,
+              payload: {
+                username: cleanUser,
+                otp: cleanOtp,
+                code: cleanOtp,
+                totp: cleanOtp,
+                otpCode: cleanOtp,
+                token: challenge.tempToken
+              }
+            });
+            const sess = this._extractSessionFromAuthData(vData, cleanUser);
+            if (sess) return { ...sess, used2FA: true };
+          } catch (_) {}
+        }
+      }
+
+      const payload = { username: cleanUser, password: cleanPass };
+      const extraHeaders = {};
+      if (cleanOtp) {
+        payload.otp = cleanOtp;
+        payload.code = cleanOtp;
+        payload.totp = cleanOtp;
+        payload.otpCode = cleanOtp;
+        payload.verificationCode = cleanOtp;
+        extraHeaders['X-2FA-Code'] = cleanOtp;
+        extraHeaders['X-OTP-Code'] = cleanOtp;
+      }
+
+      let data = null;
+      try {
+        data = await this.request('POST', `${WEBETU_BASE}/api/authentication/v1/`, {
+          payload,
+          headers: extraHeaders
+        });
+      } catch (err) {
+        if (this._looksLike2FA(err && err.serverBody, err && err.serverMessage)) {
+          const e2 = new Error(cleanOtp
+            ? T('رمز المصادقة الثنائية (2FA) غير صحيح أو منتهي الصلاحية — جرّب الرمز الجديد من تطبيق المصادقة')
+            : T('المصادقة الثنائية (2FA) مفعّلة على حسابك — أدخل رمز التحقق المكوّن من 6 أرقام'));
+          e2.requires2FA = true;
+          e2.tempToken = (err.serverBody && (err.serverBody.tempToken || err.serverBody.temporaryToken || err.serverBody.challengeToken || err.serverBody.token)) || '';
+          e2.verifyUrl = (err.serverBody && (err.serverBody.verifyUrl || err.serverBody.nextUrl)) || '';
+          throw e2;
+        }
+        throw err;
+      }
+
+      const sess = this._extractSessionFromAuthData(data, cleanUser);
+      if (sess) return { ...sess, used2FA: Boolean(cleanOtp) };
+
+      if (this._looksLike2FA(data, data && (data.message || data.error))) {
+        const e2 = new Error(cleanOtp
+          ? T('رمز المصادقة الثنائية (2FA) غير صحيح أو منتهي الصلاحية — جرّب الرمز الجديد من تطبيق المصادقة')
+          : T('المصادقة الثنائية (2FA) مفعّلة على حسابك — أدخل رمز التحقق المكوّن من 6 أرقام'));
+        e2.requires2FA = true;
+        e2.tempToken = (data && (data.tempToken || data.temporaryToken || data.challengeToken || data.token)) || '';
+        e2.verifyUrl = (data && (data.verifyUrl || data.nextUrl)) || '';
+        throw e2;
+      }
+
+      throw new Error(T('رقم التسجيل أو كلمة المرور غير صحيحة'));
     }
 
     async fetchAcademicProfile(token, uuid, existingProfile = null, preferredDiaId = '') {

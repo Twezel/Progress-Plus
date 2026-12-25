@@ -222,6 +222,54 @@
     'التخصصات والمسار الجامعي': { fr: 'Spécialités et parcours universitaire', en: 'Specialties & Academic Track' },
     '{n} تخصصات حالية': { fr: '{n} spécialités actuelles', en: '{n} current specialties' },
     'تغيير نسبة الامتحان والمراقبة': { fr: 'Modifier le ratio Examen / CC', en: 'Change Exam / CC ratio' },
-    'نظام احتساب النقاط (امتحان / مراقبة CC)': { fr: 'Barème de calcul (Examen / CC)', en: 'Grading weight (Exam / CC)' }
+    'نظام احتساب النقاط (امتحان / مراقبة CC)': { fr: 'Barème de calcul (Examen / CC)', en: 'Grading weight (Exam / CC)' },
+    'رمز المصادقة الثنائية (2FA)': { fr: 'Code de double authentification (2FA)', en: 'Two-factor code (2FA)' },
+    'أدخل الرمز المكوّن من 6 أرقام من تطبيق Google Authenticator': {
+      fr: 'Saisissez le code à 6 chiffres de Google Authenticator',
+      en: 'Enter the 6-digit code from Google Authenticator'
+    },
+    'لديّ رمز المصادقة الثنائية (2FA)': { fr: 'J’ai un code 2FA (Authenticator)', en: 'I have a 2FA code' },
+    'البقاء متصلاً (تجديد الجلسة تلقائياً على هذا الجهاز)': {
+      fr: 'Rester connecté (renouvellement automatique sur cet appareil)',
+      en: 'Keep me signed in (auto-renew session on this device)'
+    },
+    'رمز المصادقة الثنائية (2FA) غير صحيح أو منتهي الصلاحية — جرّب الرمز الجديد من تطبيق المصادقة': {
+      fr: 'Code 2FA invalide ou expiré — essayez le nouveau code de votre application',
+      en: 'Invalid or expired 2FA code — try the latest code from your authenticator app'
+    },
+    'المصادقة الثنائية (2FA) مفعّلة على حسابك — أدخل رمز التحقق المكوّن من 6 أرقام': {
+      fr: 'La 2FA est activée sur votre compte — entrez le code à 6 chiffres',
+      en: '2FA is enabled on your account — enter your 6-digit verification code'
+    },
+    'أدخل رمز المصادقة الثنائية (2FA) المكوّن من 6 أرقام': {
+      fr: 'Saisissez le code 2FA à 6 chiffres',
+      en: 'Enter your 6-digit 2FA code'
+    },
+    'قيود البطارية في الخلفية': { fr: 'Restrictions batterie en arrière-plan', en: 'Background battery restrictions' },
+    'مُستثنى': { fr: 'Sans restriction', en: 'Unrestricted' },
+    'إطفاء القيود': { fr: 'Désactiver', en: 'Disable' },
+    'إيقاف قيود البطارية في الخلفية': { fr: 'Désactiver les restrictions batterie', en: 'Disable Background Battery Limits' },
+    'يقوم نظام الهاتف أحياناً بإغلاق التطبيقات في الخلفية لتوفير البطارية، مما يمنع وصول تنبيهات منع التبذير والحصص أو يؤخّر الحجز التلقائي للوجبات. اضغط أدناه لاختيار «بدون قيود / السماح».': {
+      fr: 'Le système ferme parfois les apps en arrière-plan pour économiser la batterie, bloquant les alertes anti-gaspillage, les rappels de cours ou la réservation automatique. Appuyez ci-dessous et choisissez « Sans restriction / Autoriser ».',
+      en: 'Your phone may stop background apps to save battery, blocking anti-waste alerts, class reminders, or auto meal booking. Tap below and choose "Unrestricted / Allow".'
+    },
+    'إطفاء قيود البطارية الآن': { fr: 'Désactiver les restrictions maintenant', en: 'Disable Battery Limits Now' },
+    'تم التفعيل مسبقاً': { fr: 'Déjà fait', en: 'Already done' },
+    'اختر «السماح / بدون قيود» لضمان وصول التنبيهات وعمل الحجز التلقائي': {
+      fr: 'Choisissez « Autoriser / Sans restriction » pour garantir les alertes et réservations',
+      en: 'Choose "Allow / Unrestricted" to keep reminders and auto-booking reliable'
+    },
+    'افتح إعدادات الهاتف ← البطارية ← Progress Plus واختر «بدون قيود»': {
+      fr: 'Ouvrez Paramètres → Batterie → Progress Plus et choisissez « Sans restriction »',
+      en: 'Open Phone Settings → Battery → Progress Plus and choose "Unrestricted"'
+    },
+    'تجديد الجلسة السريع': { fr: 'Renouvellement rapide de session', en: 'Quick Session Renewal' },
+    'انتهت صلاحية جلسة PROGRES — أعد إدخال كلمة المرور (ورمز 2FA إن كان مفعّلاً) لمتابعة عملك دون فقدان بياناتك.': {
+      fr: 'Votre session PROGRES a expiré — saisissez votre mot de passe (et code 2FA si activé) pour continuer sans perdre vos données.',
+      en: 'Your PROGRES session expired — re-enter your password (and 2FA code if enabled) to continue without losing your data.'
+    },
+    'تجديد الجلسة': { fr: 'Renouveler la session', en: 'Renew session' },
+    'تم تجديد الجلسة بنجاح': { fr: 'Session renouvelée avec succès', en: 'Session renewed successfully' },
+    'تعذّر تجديد الجلسة': { fr: 'Impossible de renouveler la session', en: 'Failed to renew session' }
   });
 })(typeof window !== 'undefined' ? window : globalThis);

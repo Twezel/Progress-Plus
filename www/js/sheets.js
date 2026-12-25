@@ -36,12 +36,20 @@
         <span class="tag tag-warn">${App.escapeHtml(T('تفعيل'))}</span>
       </button>
     ` : '';
+    const batRow = (diag.isNative && diag.batterySupported) ? `
+      <div class="settings-divider"></div>
+      <button type="button" class="settings-row settings-row-btn" data-action="open-battery-opt">
+        <span class="xs ${diag.batteryIgnoring ? 'muted' : 'bold'}" ${diag.batteryIgnoring ? '' : 'style="color:var(--amber)"'}>${App.escapeHtml(T('قيود البطارية في الخلفية'))}</span>
+        <span class="tag ${diag.batteryIgnoring ? 'tag-ok' : 'tag-warn'}">${App.escapeHtml(diag.batteryIgnoring ? T('مُستثنى') : T('إطفاء القيود'))}</span>
+      </button>
+    ` : '';
     box.innerHTML = `
       <div class="settings-row">
         <span class="xs muted">${App.escapeHtml(T('إذن الإشعارات'))}</span>
         <span class="tag ${permCls}">${App.escapeHtml(permTxt)}</span>
       </div>
       ${exactRow}
+      ${batRow}
     `;
   }
 
@@ -461,6 +469,73 @@
     }, delayMs);
   }
 
+  function openBatteryOptSheet() {
+    const { escapeHtml, openSheet } = App;
+    openSheet(`
+      <div class="sheet-title">${escapeHtml(T('إيقاف قيود البطارية في الخلفية'))}</div>
+      <p class="sm muted" style="margin-bottom:14px;line-height:1.65">${escapeHtml(T('يقوم نظام الهاتف أحياناً بإغلاق التطبيقات في الخلفية لتوفير البطارية، مما يمنع وصول تنبيهات منع التبذير والحصص أو يؤخّر الحجز التلقائي للوجبات. اضغط أدناه لاختيار «بدون قيود / السماح».'))}</p>
+      <div class="stack" style="gap:8px">
+        <button type="button" class="btn btn-primary" data-action="open-battery-opt">${escapeHtml(T('إطفاء قيود البطارية الآن'))}</button>
+        <div class="btn-row">
+          <button type="button" class="btn btn-soft btn-sm" style="flex:1" data-action="snooze-battery-prompt">${escapeHtml(T('لاحقاً'))}</button>
+          <button type="button" class="btn btn-soft btn-sm" style="flex:1" data-action="dismiss-battery-prompt">${escapeHtml(T('تم التفعيل مسبقاً'))}</button>
+        </div>
+      </div>
+    `);
+  }
+
+  let batPromptTimer = null;
+  function maybePromptBatteryOptimization({ delayMs = 2400, force = false } = {}) {
+    clearTimeout(batPromptTimer);
+    batPromptTimer = setTimeout(async () => {
+      const { $, state, ui } = App;
+      if (!state || !state.session || !state.session.token) return;
+      if (!force) {
+        if (state.batteryPromptDismissed) return;
+        if (Date.now() < Number(state.batteryPromptSnoozeUntil || 0)) return;
+        if (!state.localNotifEnabled && !(state.autoMeals && state.autoMeals.enabled)) return;
+      }
+      if (ui.forceUpdateActive || ui.sheetLocked) return;
+      const sheet = $('sheetBackdrop');
+      if (sheet && !sheet.classList.contains('hidden')) return;
+      const tg = $('telegramOverlay');
+      if (tg && !tg.classList.contains('hidden')) return;
+      const upd = $('updateOverlay');
+      if (upd && !upd.classList.contains('hidden')) return;
+
+      const diag = await App.collectNotifDiagnostics();
+      if (!force && (!diag.isNative || !diag.batterySupported || diag.batteryIgnoring)) return;
+      openBatteryOptSheet();
+    }, delayMs);
+  }
+
+  function openQuickRenewSessionSheet(needs2FA = false) {
+    const { escapeHtml, state, openSheet } = App;
+    const savedUser = (state.session && (state.session.username || state.session.userName || state.session.uuid)) || '';
+    openSheet(`
+      <div class="sheet-title">${escapeHtml(T('تجديد الجلسة السريع'))}</div>
+      <p class="xs muted" style="margin-bottom:12px;line-height:1.6">${escapeHtml(T('انتهت صلاحية جلسة PROGRES — أعد إدخال كلمة المرور (ورمز 2FA إن كان مفعّلاً) لمتابعة عملك دون فقدان بياناتك.'))}</p>
+      <form id="renewSessionForm" class="stack">
+        <div class="field">
+          <label for="renewUser">${escapeHtml(T('رقم التسجيل'))}</label>
+          <input id="renewUser" class="input ltr" type="text" value="${escapeHtml(savedUser)}" required />
+        </div>
+        <div class="field">
+          <label for="renewPass">${escapeHtml(T('كلمة المرور'))}</label>
+          <input id="renewPass" class="input ltr" type="password" autocomplete="current-password" required />
+        </div>
+        <div id="renewOtpWrap" class="field ${needs2FA ? '' : 'hidden'}">
+          <label for="renewOtp">${escapeHtml(T('رمز المصادقة الثنائية (2FA)'))}</label>
+          <input id="renewOtp" class="input ltr" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="000000" />
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-soft btn-sm" style="flex:1" data-action="close-sheet">${escapeHtml(T('لاحقاً'))}</button>
+          <button id="btnRenewSubmit" type="submit" class="btn btn-primary btn-sm" style="flex:1.5">${escapeHtml(T('تجديد الجلسة'))}</button>
+        </div>
+      </form>
+    `);
+  }
+
   Object.assign(App, {
     TELEGRAM_CHANNEL_URL,
     TELEGRAM_SNOOZE_MS,
@@ -475,6 +550,9 @@
     openTelegramPopup,
     closeTelegramPopup,
     openTelegramChannel,
-    maybeShowTelegramPopup
+    maybeShowTelegramPopup,
+    openBatteryOptSheet,
+    maybePromptBatteryOptimization,
+    openQuickRenewSessionSheet
   });
 })(window);

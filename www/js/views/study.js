@@ -850,11 +850,11 @@
     ctx.direction = isRtl ? 'rtl' : 'ltr';
     ctx.textAlign = isRtl ? 'right' : 'left';
     ctx.fillStyle = '#34D399';
-    ctx.font = '700 34px "IBM Plex Sans Arabic", Cairo, sans-serif';
+    ctx.font = '700 34px Cairo, sans-serif';
     ctx.fillText(T('جدول الامتحانات'), textEdge, 405);
 
     ctx.fillStyle = '#94A3B8';
-    ctx.font = '600 24px "IBM Plex Sans Arabic", Cairo, sans-serif';
+    ctx.font = '600 24px Cairo, sans-serif';
     ctx.fillText(`${info.displayName || info.fullAr} • ${info.year}`, textEdge, 448);
 
     const exams = App.getAllExams();
@@ -863,7 +863,7 @@
       drawRoundedRect(72, y, W - 144, 150, 28, '#13201C');
       ctx.fillStyle = '#94A3B8';
       ctx.textAlign = 'center';
-      ctx.font = '600 30px "IBM Plex Sans Arabic", Cairo, sans-serif';
+      ctx.font = '600 30px Cairo, sans-serif';
       ctx.fillText(T('لا توجد امتحانات مسجلة بعد'), W / 2, y + 86);
     } else {
       for (const ex of exams) {
@@ -873,22 +873,22 @@
         drawRoundedRect(pillX, y + 18, 178, 56, 16, 'rgba(16, 185, 129, 0.16)');
         ctx.fillStyle = '#34D399';
         ctx.textAlign = 'center';
-        ctx.font = '700 22px "IBM Plex Sans Arabic", Cairo, sans-serif';
+        ctx.font = '700 22px Cairo, sans-serif';
         ctx.fillText(String(ex.date || ''), pillX + 89, y + 44);
         if (ex.time) {
           ctx.fillStyle = '#E2E8F0';
-          ctx.font = '600 18px "IBM Plex Sans Arabic", Cairo, sans-serif';
+          ctx.font = '600 18px Cairo, sans-serif';
           ctx.fillText(String(ex.time), pillX + 89, y + 66);
         }
 
         const titleX = isRtl ? (W - 92) : 92;
         ctx.textAlign = isRtl ? 'right' : 'left';
         ctx.fillStyle = '#F8FAFC';
-        ctx.font = '700 26px "IBM Plex Sans Arabic", Cairo, sans-serif';
+        ctx.font = '700 26px Cairo, sans-serif';
         ctx.fillText(String(ex.title || '').slice(0, 32), titleX, y + 40);
 
         ctx.fillStyle = '#94A3B8';
-        ctx.font = '500 20px "IBM Plex Sans Arabic", Cairo, sans-serif';
+        ctx.font = '500 20px Cairo, sans-serif';
         const meta = [ex.isCustom ? T('مخصّص') : T('رسمي'), ex.room].filter(Boolean).join(' • ');
         if (meta) ctx.fillText(meta.slice(0, 36), titleX, y + 70);
         y += 108;
@@ -897,7 +897,7 @@
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#475569';
-    ctx.font = '700 22px "IBM Plex Sans Arabic", Cairo, sans-serif';
+    ctx.font = '700 22px Cairo, sans-serif';
     ctx.fillText('Progress Plus', W / 2, H - 48);
 
     const fileName = `progress-exams-${formatDateISO(getAlgeriaToday())}.png`;
@@ -962,11 +962,11 @@
     ctx.direction = isRtl ? 'rtl' : 'ltr';
     ctx.textAlign = isRtl ? 'right' : 'left';
     ctx.fillStyle = '#34D399';
-    ctx.font = '700 32px "IBM Plex Sans Arabic", Cairo, sans-serif';
+    ctx.font = '700 32px Cairo, sans-serif';
     ctx.fillText(T('جدول الحصص الأسبوعي'), textEdge, 405);
 
     ctx.fillStyle = '#94A3B8';
-    ctx.font = '600 24px "IBM Plex Sans Arabic", Cairo, sans-serif';
+    ctx.font = '600 24px Cairo, sans-serif';
     ctx.fillText(`${info.displayName || info.fullAr} • ${info.year}`, textEdge, 448);
 
     const activeDays = [0, 1, 2, 3, 4, 5, 6].filter(d => App.getAllClassesForDay(d).length > 0);
@@ -976,7 +976,7 @@
       drawRoundedRect(72, y, W - 144, 150, 28, '#13201C');
       ctx.fillStyle = '#94A3B8';
       ctx.textAlign = 'center';
-      ctx.font = '600 32px "IBM Plex Sans Arabic", Cairo, sans-serif';
+      ctx.font = '600 32px Cairo, sans-serif';
       ctx.fillText(T('لا توجد حصص مسجلة بعد'), W / 2, y + 86);
     } else {
       for (const d of activeDays) {
@@ -990,7 +990,7 @@
         drawRoundedRect(badgeX, y + 20, badgeW, 42, 21, 'rgba(16, 185, 129, 0.16)');
         ctx.fillStyle = '#34D399';
         ctx.textAlign = 'center';
-        ctx.font = '700 24px "IBM Plex Sans Arabic", Cairo, sans-serif';
+        ctx.font = '700 24px Cairo, sans-serif';
         ctx.fillText(dayName(d), badgeX + badgeW / 2, y + 49);
 
         let cy = y + 82;
@@ -1000,17 +1000,17 @@
           drawRoundedRect(pillX, cy + 14, 138, 46, 14, 'rgba(56, 189, 248, 0.15)');
           ctx.fillStyle = '#38BDF8';
           ctx.textAlign = 'center';
-          ctx.font = '700 24px "IBM Plex Sans Arabic", Cairo, sans-serif';
+          ctx.font = '700 24px Cairo, sans-serif';
           ctx.fillText(String(c.start || ''), pillX + 69, cy + 45);
 
           const titleX = isRtl ? (W - 110) : 110;
           ctx.textAlign = isRtl ? 'right' : 'left';
           ctx.fillStyle = '#F1F5F9';
-          ctx.font = '700 26px "IBM Plex Sans Arabic", Cairo, sans-serif';
+          ctx.font = '700 26px Cairo, sans-serif';
           ctx.fillText(String(c.title || '').slice(0, 34), titleX, cy + 34);
 
           ctx.fillStyle = '#94A3B8';
-          ctx.font = '500 20px "IBM Plex Sans Arabic", Cairo, sans-serif';
+          ctx.font = '500 20px Cairo, sans-serif';
           const meta = [c.type ? T(c.type) : '', c.room].filter(Boolean).join(' • ');
           if (meta) ctx.fillText(meta.slice(0, 38), titleX, cy + 62);
 
@@ -1022,7 +1022,7 @@
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#475569';
-    ctx.font = '700 22px "IBM Plex Sans Arabic", Cairo, sans-serif';
+    ctx.font = '700 22px Cairo, sans-serif';
     ctx.fillText('Progress Plus', W / 2, H - 48);
 
     const fileName = `progress-timetable-${formatDateISO(getAlgeriaToday())}.png`;

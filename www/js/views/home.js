@@ -352,27 +352,37 @@
       const allRes = Array.isArray(state.reservations) ? state.reservations : [];
       const todayRes = allRes.filter(r => String(r.date_reserve || r.date || '').slice(0, 10) === todayISO);
       const tomorrowRes = allRes.filter(r => String(r.date_reserve || r.date || '').slice(0, 10) === tomorrowISO);
-      const focusRes = todayRes.length ? todayRes : tomorrowRes;
-      const focusDayLabel = todayRes.length ? T('اليوم') : T('غداً');
+      const upcomingRes = allRes
+        .filter(r => String(r.date_reserve || r.date || '').slice(0, 10) > tomorrowISO)
+        .sort((a, b) => String(a.date_reserve || a.date || '').localeCompare(String(b.date_reserve || b.date || '')));
+      const nextUpcomingDate = upcomingRes.length ? String(upcomingRes[0].date_reserve || upcomingRes[0].date || '').slice(0, 10) : '';
+      const nextUpcomingRes = nextUpcomingDate
+        ? upcomingRes.filter(r => String(r.date_reserve || r.date || '').slice(0, 10) === nextUpcomingDate)
+        : [];
+
+      const focusRes = todayRes.length ? todayRes : (tomorrowRes.length ? tomorrowRes : nextUpcomingRes);
+      const focusDayLabel = todayRes.length ? T('اليوم') : (tomorrowRes.length ? T('غداً') : nextUpcomingDate);
       const autoOn = Boolean(state.autoMeals && state.autoMeals.enabled);
 
       if (focusRes.length) {
-        const mealNames = focusRes.map(r => {
-          const mid = App.getReservationMealId(r);
-          const m = MEALS.find(x => x.id === mid);
-          return m ? T(m.label) : T('وجبة');
-        });
-        const uniqueNames = [...new Set(mealNames)];
-        const pct = Math.min(100, Math.round((uniqueNames.length / 3) * 100));
+        const uniqueMealIds = [...new Set(focusRes.map(r => Number(App.getReservationMealId(r) || 0)).filter(id => id > 0))].sort((a, b) => a - b);
+        const mealNames = uniqueMealIds.length
+          ? uniqueMealIds.map(mid => {
+              const m = MEALS.find(x => x.id === mid);
+              return m ? T(m.short || m.name) : T('وجبة');
+            })
+          : focusRes.map(r => pick(r.mealtype_ar, r.mealtype_fr) || T('وجبة'));
+        const count = uniqueMealIds.length || focusRes.length;
+        const pct = Math.min(100, Math.round((count / 3) * 100));
         mealsRowEl.innerHTML = `
           <div class="plan-ico plan-ico-meal">${HOME_ICONS.meal}</div>
           <div class="plan-body">
             <div class="plan-title">${escapeHtml(T('حجوزات الإطعام ({day})', { day: focusDayLabel }))}</div>
             <div class="plan-meta">
-              <span class="plan-meta-item">${escapeHtml(uniqueNames.join(' • '))}</span>
+              <span class="plan-meta-item">${escapeHtml(mealNames.join(' • '))}</span>
             </div>
           </div>
-          ${buildProgressRingSvg(pct, `${uniqueNames.length}/3`, 'ring-meal')}
+          ${buildProgressRingSvg(pct, `${count}/3`, 'ring-meal')}
         `;
       } else {
         mealsRowEl.innerHTML = `
@@ -383,7 +393,7 @@
               <span class="plan-meta-item">${escapeHtml(autoOn ? T('الحجز التلقائي مفعّل — جاهز للتجديد') : T('لا توجد وجبات محجوزة لليوم أو الغد'))}</span>
             </div>
           </div>
-          ${buildProgressRingSvg(autoOn ? 100 : 0, autoOn ? 'ON' : escapeHtml(T('حجز')), 'ring-meal')}
+          ${buildProgressRingSvg(autoOn ? 100 : 0, autoOn ? 'ON' : '0/3', 'ring-meal')}
         `;
       }
     }

@@ -1120,7 +1120,12 @@ fs.writeFileSync(path.join(javaPkgDir, 'BackgroundSyncWorker.java'), workerJava,
 const pluginJava = `package dz.webetu.plus;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.os.PowerManager;
+import android.provider.Settings;
 
 import androidx.work.Constraints;
 import androidx.work.ExistingPeriodicWorkPolicy;
@@ -1285,6 +1290,58 @@ public class BackgroundSyncPlugin extends Plugin {
             .getString("backup_v1", "");
         JSObject ret = new JSObject();
         ret.put("json", json != null ? json : "");
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void getBatteryOptimizationStatus(PluginCall call) {
+        Context ctx = getContext();
+        boolean supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M;
+        boolean ignoring = true;
+        if (supported) {
+            try {
+                PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+                if (pm != null) {
+                    ignoring = pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
+                }
+            } catch (Exception ignored) {}
+        }
+        JSObject ret = new JSObject();
+        ret.put("supported", supported);
+        ret.put("ignoring", ignoring);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void requestIgnoreBatteryOptimizations(PluginCall call) {
+        Context ctx = getContext();
+        boolean launched = false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                intent.setData(Uri.parse("package:" + ctx.getPackageName()));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(intent);
+                launched = true;
+            } catch (Exception e1) {
+                try {
+                    Intent fallback = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                    fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    ctx.startActivity(fallback);
+                    launched = true;
+                } catch (Exception e2) {
+                    try {
+                        Intent appInfo = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                        appInfo.setData(Uri.parse("package:" + ctx.getPackageName()));
+                        appInfo.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        ctx.startActivity(appInfo);
+                        launched = true;
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+        JSObject ret = new JSObject();
+        ret.put("launched", launched);
         call.resolve(ret);
     }
 
@@ -1952,6 +2009,12 @@ if (fs.existsSync(manifestPath)) {
   }
   if (!manifest.includes('android:dataExtractionRules=')) {
     manifest = manifest.replace('<application', '<application\n        android:dataExtractionRules="@xml/data_extraction_rules"');
+  }
+  if (!manifest.includes('REQUEST_IGNORE_BATTERY_OPTIMIZATIONS')) {
+    manifest = manifest.replace(
+      '<application',
+      '<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\n    <application'
+    );
   }
   fs.writeFileSync(manifestPath, manifest, 'utf8');
 }

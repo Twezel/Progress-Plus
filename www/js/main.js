@@ -268,6 +268,11 @@
       await consumeNativeBackgroundUpdates();
       await api.fetchConfig(false);
 
+      // Proactively refresh PROGRES JWT if expiring within 2 hours
+      if (state.session && state.session.token && api.isTokenExpiringSoon && api.isTokenExpiringSoon(state.session.token)) {
+        try { await refreshProgresSession(); } catch (_) {}
+      }
+
       const needProfile = manual
         || !state.profile
         || !state.profile.dia
@@ -311,9 +316,18 @@
       if (!silent) showToast(T('تم تحديث البيانات بنجاح'), 'ok');
     } catch (err) {
       if (err && (err.status === 401 || err.status === 403)) {
-        clearSensitiveUserData();
-        showLoginScreen();
-        showToast(T('انتهت الجلسة، يرجى إعادة الدخول'), 'danger');
+        const renewed = await refreshProgresSession().catch(() => '');
+        if (renewed) {
+          ui.syncInFlight = false;
+          setSyncSpinning(false);
+          return syncAllData({ silent, force: true, manual });
+        }
+        // Keep user's cached data intact and show quick in-app renew sheet instead of wiping & kicking out
+        if (typeof App.openQuickRenewSessionSheet === 'function') {
+          App.openQuickRenewSessionSheet(Boolean(state.session && state.session.used2FA));
+        } else {
+          showToast(T('انتهت الجلسة، يرجى إعادة الدخول'), 'danger');
+        }
       } else if (!silent) {
         showToast(err.message || T('تعذّر تحديث البيانات'), 'danger');
       }
@@ -321,6 +335,40 @@
       ui.syncInFlight = false;
       setSyncSpinning(false);
     }
+  }
+
+  let sessionRefreshPromise = null;
+  async function refreshProgresSession() {
+    if (sessionRefreshPromise) return sessionRefreshPromise;
+    const { state, api } = App;
+    const creds = state.session && state.session.autoRenewCreds;
+    if (!creds || !creds.u || !creds.p || (state.session && state.session.used2FA)) {
+      return '';
+    }
+    sessionRefreshPromise = (async () => {
+      try {
+        const fresh = await api.login(creds.u, creds.p);
+        if (fresh && fresh.token) {
+          state.session = {
+            ...state.session,
+            ...fresh,
+            autoRenewCreds: creds
+          };
+          App.saveState();
+          await syncNativeBackgroundConfig();
+          return fresh.token;
+        }
+      } catch (_) {}
+      return '';
+    })();
+    try {
+      return await sessionRefreshPromise;
+    } finally {
+      sessionRefreshPromise = null;
+    }
+  }
+  if (App.api && typeof App.api.setSessionRefresher === 'function') {
+    App.api.setSessionRefresher(refreshProgresSession);
   }
 
   function clearSensitiveUserData() {
@@ -1111,6 +1159,48 @@
       return;
     }
 
+    if (action === 'toggle-login-otp') {
+      const wrap = $('loginOtpWrap');
+      if (wrap) {
+        wrap.classList.toggle('hidden');
+        if (!wrap.classList.contains('hidden')) {
+          const inp = $('loginOtp');
+          if (inp) inp.focus();
+        }
+      }
+      return;
+    }
+
+    if (action === 'open-battery-opt') {
+      const bg = getBackgroundSyncPlugin();
+      if (bg && typeof bg.requestIgnoreBatteryOptimizations === 'function') {
+        try {
+          await bg.requestIgnoreBatteryOptimizations();
+          App.closeSheet();
+          showToast(T('اختر «السماح / بدون قيود» لضمان وصول التنبيهات وعمل الحجز التلقائي'), 'ok');
+          setTimeout(() => { if (typeof App.refreshNotifDiagUI === 'function') App.refreshNotifDiagUI(); }, 1800);
+          return;
+        } catch (_) {}
+      }
+      App.closeSheet();
+      showToast(T('افتح إعدادات الهاتف ← البطارية ← Progress Plus واختر «بدون قيود»'), '');
+      return;
+    }
+
+    if (action === 'snooze-battery-prompt') {
+      state.batteryPromptSnoozeUntil = Date.now() + 7 * 24 * 60 * 60 * 1000;
+      App.saveState();
+      App.closeSheet();
+      return;
+    }
+
+    if (action === 'dismiss-battery-prompt') {
+      state.batteryPromptDismissed = true;
+      App.saveState();
+      App.closeSheet();
+      return;
+    }
+
     if (action === 'del-bus') {
       const id = String(actEl.dataset.id);
       state.customBuses = (state.customBuses || []).filter(b => String(b.id) !== id);
@@ -1130,6 +1220,8 @@
       e.preventDefault();
       const user = $('loginUser').value.trim();
       const pass = $('loginPass').value;
+      const otp = $('loginOtp') ? $('loginOtp').value.trim() : '';
+      const keepSignedIn = $('loginKeepSignedIn') ? $('loginKeepSignedIn').checked : true;
       if (!user || !pass) { showToast(T('أدخل رقم التسجيل وكلمة المرور'), 'danger'); return; }
       const policyChk = $('loginPolicyCheck');
       if (policyChk && !policyChk.checked) {
@@ -1141,8 +1233,13 @@
       btn.disabled = true;
       btn.textContent = T('جاري الدخول...');
       try {
-        const sess = await api.login(user, pass);
+        const sess = await api.login(user, pass, otp, ui.pending2FAChallenge || null);
+        ui.pending2FAChallenge = null;
         $('loginPass').value = '';
+        if ($('loginOtp')) $('loginOtp').value = '';
+        if (keepSignedIn && !sess.used2FA) {
+          sess.autoRenewCreds = { u: user, p: pass };
+        }
         state.session = sess;
         App.saveState();
         showAppShell();
@@ -1150,11 +1247,58 @@
         if (typeof App.maybeShowTelegramPopup === 'function') {
           App.maybeShowTelegramPopup({ delayMs: 1200 });
         }
+        if (typeof App.maybePromptBatteryOptimization === 'function') {
+          App.maybePromptBatteryOptimization({ delayMs: 4500 });
+        }
       } catch (err) {
-        showToast(err.message || T('فشل تسجيل الدخول'), 'danger');
+        if (err && err.requires2FA) {
+          ui.pending2FAChallenge = { tempToken: err.tempToken || '', verifyUrl: err.verifyUrl || '' };
+          const wrap = $('loginOtpWrap');
+          if (wrap) wrap.classList.remove('hidden');
+          const otpEl = $('loginOtp');
+          if (otpEl) otpEl.focus();
+          showToast(err.message || T('أدخل رمز المصادقة الثنائية (2FA) المكوّن من 6 أرقام'), '');
+        } else {
+          showToast(err.message || T('فشل تسجيل الدخول'), 'danger');
+        }
       } finally {
         btn.disabled = false;
         btn.textContent = T('تسجيل الدخول');
+      }
+      return;
+    }
+
+    if (e.target.id === 'renewSessionForm') {
+      e.preventDefault();
+      const user = $('renewUser') ? $('renewUser').value.trim() : '';
+      const pass = $('renewPass') ? $('renewPass').value : '';
+      const otp = $('renewOtp') ? $('renewOtp').value.trim() : '';
+      if (!user || !pass) { showToast(T('أدخل رقم التسجيل وكلمة المرور'), 'danger'); return; }
+      const btn = $('btnRenewSubmit');
+      if (btn) btn.disabled = true;
+      try {
+        const sess = await api.login(user, pass, otp, ui.pending2FAChallenge || null);
+        ui.pending2FAChallenge = null;
+        if (!sess.used2FA) sess.autoRenewCreds = { u: user, p: pass };
+        state.session = { ...(state.session || {}), ...sess };
+        App.saveState();
+        await syncNativeBackgroundConfig();
+        App.closeSheet();
+        showToast(T('تم تجديد الجلسة بنجاح'), 'ok');
+        syncAllData({ silent: true, force: true });
+      } catch (err) {
+        if (err && err.requires2FA) {
+          ui.pending2FAChallenge = { tempToken: err.tempToken || '', verifyUrl: err.verifyUrl || '' };
+          const wrap = $('renewOtpWrap');
+          if (wrap) wrap.classList.remove('hidden');
+          const otpEl = $('renewOtp');
+          if (otpEl) otpEl.focus();
+          showToast(err.message || T('أدخل رمز المصادقة الثنائية (2FA) المكوّن من 6 أرقام'), '');
+        } else {
+          showToast(err.message || T('تعذّر تجديد الجلسة'), 'danger');
+        }
+      } finally {
+        if (btn) btn.disabled = false;
       }
       return;
     }
@@ -1321,6 +1465,9 @@
             showToast(T('تم التفعيل • موعد حجزك {book} (تنبيه قبله بـ 15 د الساعة {warn})', { book: slots.autoBookTime, warn: slots.antiWasteTime }), 'ok');
           }
           await App.runAutoBooking(true);
+          if (typeof App.maybePromptBatteryOptimization === 'function') {
+            App.maybePromptBatteryOptimization({ delayMs: 900 });
+          }
         } else {
           await App.scheduleLocalReminders();
         }
@@ -1424,6 +1571,9 @@
         }
         if (typeof App.maybeShowTelegramPopup === 'function') {
           App.maybeShowTelegramPopup({ delayMs: 1600 });
+        }
+        if (typeof App.maybePromptBatteryOptimization === 'function') {
+          App.maybePromptBatteryOptimization({ delayMs: 4200 });
         }
       }
     } else {

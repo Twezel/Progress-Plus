@@ -375,7 +375,7 @@
 
   function getReservationMealId(r) {
     if (!r) return 0;
-    const direct = Number(r.menu_type ?? r.mealId ?? r.type_repas ?? 0);
+    const direct = Number(r.menu_type ?? r.mealId ?? r.meal_id ?? r.type_repas ?? 0);
     if (direct === 1 || direct === 2 || direct === 3) return direct;
     const lbl = `${r.mealtype_fr || ''} ${r.mealtype_ar || ''} ${r.mealLabel || ''}`.toLowerCase();
     if (lbl.includes('petit') || lbl.includes('فطور') || lbl.includes('breakfast')) return 1;
