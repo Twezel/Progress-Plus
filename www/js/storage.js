@@ -154,6 +154,143 @@
     }
   }
 
+  const BACKUP_FILE_PATH = 'Progress-Plus/progress-plus-settings.json';
+  let backupTimer = null;
+
+  function getFilesystemPlugin() {
+    return (global.Capacitor && global.Capacitor.Plugins && global.Capacitor.Plugins.Filesystem) || null;
+  }
+
+  function getBgBackupPlugin() {
+    const p = (global.Capacitor && global.Capacitor.Plugins && global.Capacitor.Plugins.BackgroundSync) || null;
+    return (p && typeof p.saveSettingsBackup === 'function') ? p : null;
+  }
+
+  // Strictly non-sensitive user preferences & custom schedules (NEVER tokens, passwords, or session!)
+  function extractPortableSettings(stateObj) {
+    if (!stateObj || typeof stateObj !== 'object') return null;
+    return {
+      v: 1,
+      savedAt: Date.now(),
+      theme: stateObj.theme || 'system',
+      accent: stateObj.accent || 'emerald',
+      lang: (global.I18n && typeof global.I18n.getLang === 'function') ? global.I18n.getLang() : 'ar',
+      localNotifEnabled: Boolean(stateObj.localNotifEnabled),
+      classRemindMin: Number(stateObj.classRemindMin ?? 15),
+      gpaWeightMode: stateObj.gpaWeightMode || 'auto',
+      selectedDiaId: String(stateObj.selectedDiaId || ''),
+      customClasses: Array.isArray(stateObj.customClasses) ? stateObj.customClasses.slice(0, 80) : [],
+      customExams: Array.isArray(stateObj.customExams) ? stateObj.customExams.slice(0, 60) : [],
+      personalAbsences: (stateObj.personalAbsences && typeof stateObj.personalAbsences === 'object') ? stateObj.personalAbsences : {},
+      autoMeals: stateObj.autoMeals ? {
+        enabled: Boolean(stateObj.autoMeals.enabled),
+        batchDays: Math.min(3, Math.max(1, Number(stateObj.autoMeals.batchDays || 3))),
+        renewThreshold: Math.min(2, Math.max(0, Number(stateObj.autoMeals.renewThreshold ?? 0))),
+        plan: stateObj.autoMeals.plan || {}
+      } : null,
+      buses: Array.isArray(stateObj.buses)
+        ? stateObj.buses.filter(b => b && (b.isCustom || b.favorite)).slice(0, 40)
+        : []
+    };
+  }
+
+  function mergePortableSettingsIntoState(base, backup) {
+    if (!backup || typeof backup !== 'object') return base;
+    if (backup.lang && global.I18n && typeof global.I18n.setLang === 'function') {
+      global.I18n.setLang(backup.lang);
+      if (typeof global.I18n.applyDom === 'function') global.I18n.applyDom();
+    }
+    return {
+      ...base,
+      theme: ['system', 'light', 'dark'].includes(backup.theme) ? backup.theme : base.theme,
+      accent: typeof backup.accent === 'string' && backup.accent ? backup.accent : base.accent,
+      localNotifEnabled: typeof backup.localNotifEnabled === 'boolean' ? backup.localNotifEnabled : base.localNotifEnabled,
+      classRemindMin: Number.isFinite(Number(backup.classRemindMin)) ? Number(backup.classRemindMin) : base.classRemindMin,
+      gpaWeightMode: typeof backup.gpaWeightMode === 'string' && backup.gpaWeightMode ? backup.gpaWeightMode : base.gpaWeightMode,
+      selectedDiaId: typeof backup.selectedDiaId === 'string' ? backup.selectedDiaId : base.selectedDiaId,
+      customClasses: Array.isArray(backup.customClasses) ? backup.customClasses : base.customClasses,
+      customExams: Array.isArray(backup.customExams) ? backup.customExams : base.customExams,
+      personalAbsences: (backup.personalAbsences && typeof backup.personalAbsences === 'object') ? backup.personalAbsences : base.personalAbsences,
+      autoMeals: backup.autoMeals ? {
+        ...base.autoMeals,
+        enabled: Boolean(backup.autoMeals.enabled),
+        batchDays: Math.min(3, Math.max(1, Number(backup.autoMeals.batchDays || 3))),
+        renewThreshold: Math.min(2, Math.max(0, Number(backup.autoMeals.renewThreshold ?? 0))),
+        plan: { ...base.autoMeals.plan, ...(backup.autoMeals.plan || {}) }
+      } : base.autoMeals,
+      buses: Array.isArray(backup.buses) && backup.buses.length ? backup.buses : base.buses
+    };
+  }
+
+  async function writePersistentBackupNow(stateObj) {
+    const portable = extractPortableSettings(stateObj);
+    if (!portable) return false;
+    const json = JSON.stringify(portable);
+    let ok = false;
+
+    const bg = getBgBackupPlugin();
+    if (bg) {
+      try {
+        await bg.saveSettingsBackup({ json });
+        ok = true;
+      } catch (_) {}
+    }
+
+    const fs = getFilesystemPlugin();
+    if (fs && typeof fs.writeFile === 'function') {
+      try {
+        await fs.writeFile({
+          path: BACKUP_FILE_PATH,
+          data: json,
+          directory: 'DOCUMENTS',
+          encoding: 'utf8',
+          recursive: true
+        });
+        ok = true;
+      } catch (_) {}
+    }
+    return ok;
+  }
+
+  function schedulePersistentBackup(stateObj) {
+    if (backupTimer) clearTimeout(backupTimer);
+    backupTimer = setTimeout(() => {
+      backupTimer = null;
+      writePersistentBackupNow(stateObj).catch(() => {});
+    }, 1200);
+  }
+
+  async function tryRestoreFromPersistentBackup() {
+    // 1. Android Auto Backup SharedPreferences (survives uninstall & reinstall automatically!)
+    const bg = getBgBackupPlugin();
+    if (bg && typeof bg.loadSettingsBackup === 'function') {
+      try {
+        const res = await bg.loadSettingsBackup();
+        if (res && res.json) {
+          const parsed = JSON.parse(res.json);
+          if (parsed && parsed.v === 1) return parsed;
+        }
+      } catch (_) {}
+    }
+
+    // 2. Device Documents/Progress-Plus/progress-plus-settings.json
+    const fs = getFilesystemPlugin();
+    if (fs && typeof fs.readFile === 'function') {
+      try {
+        const res = await fs.readFile({
+          path: BACKUP_FILE_PATH,
+          directory: 'DOCUMENTS',
+          encoding: 'utf8'
+        });
+        if (res && res.data) {
+          const parsed = JSON.parse(res.data);
+          if (parsed && parsed.v === 1) return parsed;
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
   async function loadPersistedState(defaultStateFn) {
     const base = defaultStateFn();
     let parsed = null;
@@ -178,7 +315,16 @@
       } catch (_) {}
     }
 
-    if (!parsed) return base;
+    if (!parsed) {
+      // Fresh install / reinstall -> silently restore user's persistent device backup if available!
+      const restored = await tryRestoreFromPersistentBackup();
+      if (restored) {
+        const hydrated = mergePortableSettingsIntoState(base, restored);
+        await persistState(hydrated);
+        return hydrated;
+      }
+      return base;
+    }
 
     const migratedStyle = parsed.uiStyleVersion !== 'studyzen_green_v2';
     const merged = {
@@ -187,6 +333,8 @@
       theme: parsed.theme || 'system',
       accent: migratedStyle ? 'emerald' : (parsed.accent || 'emerald'),
       uiStyleVersion: 'studyzen_green_v2',
+      gpaWeightMode: parsed.gpaWeightMode || 'auto',
+      selectedDiaId: parsed.selectedDiaId || '',
       session: session || null,
       study: { ...base.study, ...(parsed.study || {}) },
       customExams: Array.isArray(parsed.customExams) ? parsed.customExams : [],
@@ -217,6 +365,8 @@
     const sess = snapshot.session ? { ...snapshot.session } : null;
     delete snapshot.session; // Never store session plaintext in general state blob
 
+    schedulePersistentBackup(stateObj);
+
     saveQueue = saveQueue.then(async () => {
       try {
         await kvSet(STATE_KEY, JSON.stringify(snapshot));
@@ -239,6 +389,10 @@
   global.WebetuStorage = {
     loadPersistedState,
     persistState,
-    clearSessionOnly
+    clearSessionOnly,
+    extractPortableSettings,
+    mergePortableSettingsIntoState,
+    writePersistentBackupNow,
+    BACKUP_FILE_PATH
   };
 })(window);

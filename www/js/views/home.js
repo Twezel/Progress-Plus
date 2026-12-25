@@ -152,6 +152,16 @@
       const focusCirc = 2 * Math.PI * focusR;
       const focusOff = focusCirc * (1 - Math.max(0, Math.min(100, focus.pct)) / 100);
 
+      const groupedSpec = typeof App.getGroupedSpecialties === 'function' ? App.getGroupedSpecialties() : { currentDias: [], activeId: '' };
+      const dualSpecHtml = groupedSpec.currentDias.length > 1 ? `
+        <div class="dual-spec-bar">
+          ${groupedSpec.currentDias.map((d, idx) => {
+            const isAct = String(d.id || '') === groupedSpec.activeId;
+            const sName = pick(d.ofLlSpecialiteArabe || d.ofLlFiliereArabe || d.ofLlDomaineArabe, d.ofLlSpecialite || d.ofLlFiliere || d.ofLlDomaine) || T('تخصص {n}', { n: idx + 1 });
+            return `<button type="button" class="dual-spec-pill ${isAct ? 'active' : ''}" data-action="switch-active-dia" data-dia-id="${escapeHtml(String(d.id || ''))}">${escapeHtml(sName)}</button>`;
+          }).join('')}
+        </div>` : '';
+
       heroEl.innerHTML = `
         <div class="home-header-row">
           <div class="home-identity">
@@ -163,6 +173,7 @@
           </div>
           <span class="home-year-chip ltr num">${escapeHtml(info.year)}</span>
         </div>
+        ${dualSpecHtml}
 
         <div class="hero-focus-card" data-nav="${focus.ctaNav}" data-study-sub="${focus.ctaSub}">
           <div class="hero-focus-copy">

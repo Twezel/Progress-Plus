@@ -1263,6 +1263,31 @@ public class BackgroundSyncPlugin extends Plugin {
         call.resolve(ret);
     }
 
+    private static final String SETTINGS_BACKUP_PREFS = "ProgressPlusUserSettings";
+
+    @PluginMethod
+    public void saveSettingsBackup(PluginCall call) {
+        String json = call.getString("json", "");
+        if (json != null && json.length() > 2 && json.length() < 200000) {
+            getContext().getSharedPreferences(SETTINGS_BACKUP_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putString("backup_v1", json)
+                .apply();
+        }
+        JSObject ret = new JSObject();
+        ret.put("ok", true);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void loadSettingsBackup(PluginCall call) {
+        String json = getContext().getSharedPreferences(SETTINGS_BACKUP_PREFS, Context.MODE_PRIVATE)
+            .getString("backup_v1", "");
+        JSObject ret = new JSObject();
+        ret.put("json", json != null ? json : "");
+        call.resolve(ret);
+    }
+
     @PluginMethod
     public void clear(PluginCall call) {
         Context ctx = getContext();
@@ -1889,4 +1914,55 @@ public class MainActivity extends BridgeActivity {
 `;
 
 fs.writeFileSync(path.join(javaPkgDir, 'MainActivity.java'), mainActivityJava, 'utf8');
-console.log('Injected native Android WorkManager background sync & exact-alarm reminder scheduler.');
+
+// 8. Configure Android Auto Backup for non-sensitive user settings ONLY (survives uninstall & reinstall!)
+const resXmlDir = path.join(androidAppDir, 'src/main/res/xml');
+fs.mkdirSync(resXmlDir, { recursive: true });
+
+const backupRulesXml = `<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="sharedpref" path="ProgressPlusUserSettings.xml" />
+    <exclude domain="sharedpref" path="progress_plus_bg_sync.xml" />
+    <exclude domain="sharedpref" path="CapacitorStorage.xml" />
+    <exclude domain="database" path="." />
+</full-backup-content>
+`;
+
+const dataExtractionRulesXml = `<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="ProgressPlusUserSettings.xml" />
+        <exclude domain="sharedpref" path="progress_plus_bg_sync.xml" />
+        <exclude domain="sharedpref" path="CapacitorStorage.xml" />
+        <exclude domain="database" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="ProgressPlusUserSettings.xml" />
+        <exclude domain="sharedpref" path="progress_plus_bg_sync.xml" />
+        <exclude domain="sharedpref" path="CapacitorStorage.xml" />
+        <exclude domain="database" path="." />
+    </device-transfer>
+</data-extraction-rules>
+`;
+
+fs.writeFileSync(path.join(resXmlDir, 'backup_rules.xml'), backupRulesXml, 'utf8');
+fs.writeFileSync(path.join(resXmlDir, 'data_extraction_rules.xml'), dataExtractionRulesXml, 'utf8');
+
+const manifestPath = path.join(androidAppDir, 'src/main/AndroidManifest.xml');
+if (fs.existsSync(manifestPath)) {
+  let manifest = fs.readFileSync(manifestPath, 'utf8');
+  if (manifest.includes('android:allowBackup="false"')) {
+    manifest = manifest.replace('android:allowBackup="false"', 'android:allowBackup="true"');
+  } else if (!manifest.includes('android:allowBackup=')) {
+    manifest = manifest.replace('<application', '<application\n        android:allowBackup="true"');
+  }
+  if (!manifest.includes('android:fullBackupContent=')) {
+    manifest = manifest.replace('<application', '<application\n        android:fullBackupContent="@xml/backup_rules"');
+  }
+  if (!manifest.includes('android:dataExtractionRules=')) {
+    manifest = manifest.replace('<application', '<application\n        android:dataExtractionRules="@xml/data_extraction_rules"');
+  }
+  fs.writeFileSync(manifestPath, manifest, 'utf8');
+}
+
+console.log('Injected native Android WorkManager background sync, exact-alarm scheduler, and persistent settings Auto Backup.');

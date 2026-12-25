@@ -271,7 +271,7 @@
       return { token: String(data.token), uuid: String(data.uuid), username: String(username).trim() };
     }
 
-    async fetchAcademicProfile(token, uuid, existingProfile = null) {
+    async fetchAcademicProfile(token, uuid, existingProfile = null, preferredDiaId = '') {
       const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
       const safeUuid = encodeURIComponent(uuid);
       const annee = await this.request('GET', `${WEBETU_INFOS}/AnneeAcademiqueEncours`, { authHeader: token });
@@ -291,15 +291,28 @@
           : this.request('GET', `${WEBETU_INFOS}/image/${safeUuid}`, { authHeader: token }).catch(() => '')
       ], 3, 120);
 
-      let latest = null;
-      const dias = Array.isArray(diaList)
-        ? [...diaList].filter(Boolean).sort((a, b) => Number((b && b.id) || 0) - Number((a && a.id) || 0))
-        : [];
-      if (dias.length) {
-        latest = dias[0];
+      // Deduplicate & merge all dias from /dias and /anneeAcademique/{id}/dia (supports double specialty!)
+      const rawAllDias = [];
+      if (Array.isArray(diaList)) rawAllDias.push(...diaList.filter(Boolean));
+      if (Array.isArray(diaSingle)) rawAllDias.push(...diaSingle.filter(Boolean));
+      else if (diaSingle && typeof diaSingle === 'object') rawAllDias.push(diaSingle);
+
+      const diaMap = new Map();
+      for (const d of rawAllDias) {
+        const key = d && d.id != null ? String(d.id) : JSON.stringify(d || {});
+        const prev = diaMap.get(key) || {};
+        diaMap.set(key, { ...prev, ...d });
       }
-      const singleObj = Array.isArray(diaSingle) ? diaSingle[0] : diaSingle;
-      const dia = { ...(latest || {}), ...(singleObj || {}) };
+      const dias = Array.from(diaMap.values())
+        .sort((a, b) => Number((b && b.id) || 0) - Number((a && a.id) || 0));
+
+      const singleList = Array.isArray(diaSingle) ? diaSingle.filter(Boolean) : (diaSingle && typeof diaSingle === 'object' ? [diaSingle] : []);
+      const prefMatch = preferredDiaId ? dias.find(d => String(d.id) === String(preferredDiaId)) : null;
+      const defaultDia = prefMatch
+        || (singleList[0] ? { ...(dias.find(d => String(d.id) === String(singleList[0].id)) || {}), ...singleList[0] } : null)
+        || dias[0]
+        || {};
+      const dia = { ...defaultDia };
       if (!dia.uuid) dia.uuid = uuid;
 
       const diaId = dia.id;

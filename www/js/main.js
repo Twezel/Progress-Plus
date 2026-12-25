@@ -276,7 +276,7 @@
 
       let profile = state.profile;
       if (needProfile) {
-        profile = await api.fetchAcademicProfile(state.session.token, state.session.uuid, state.profile);
+        profile = await api.fetchAcademicProfile(state.session.token, state.session.uuid, state.profile, state.selectedDiaId || '');
         state.profile = profile;
         state.syncMeta.profileAt = Date.now();
       }
@@ -604,7 +604,10 @@
     }
 
     if (action === 'open-gpa-calc') { App.openGpaCalcSheet(); return; }
-    if (action === 'open-year-archive') { await App.openYearArchiveSheet(); return; }
+    if (action === 'set-gpa-weight-mode') { App.setGpaWeightMode(actEl.dataset.val); return; }
+    if (action === 'calc-cycle-weight') { App.cycleSimRowWeight(Number(actEl.dataset.calcIdx)); return; }
+    if (action === 'switch-active-dia') { await App.switchActiveDia(actEl.dataset.diaId); return; }
+    if (action === 'open-year-archive') { await App.openYearArchiveSheet(actEl.dataset.diaId || ''); return; }
     if (action === 'select-archive-year') { await App.selectArchiveYear(actEl.dataset.diaId); return; }
     if (action === 'load-all-archive-years') { await App.loadAllArchiveYears(); return; }
     if (action === 'archive-tab') {
@@ -613,26 +616,103 @@
       return;
     }
 
+    if (action === 'share-schedule-code') {
+      await App.shareScheduleWithFriends(actEl.dataset.kind || ui.ttMode || 'classes');
+      return;
+    }
+    if (action === 'open-import-schedule') {
+      App.openImportScheduleSheet(actEl.dataset.kind || ui.ttMode || 'classes');
+      return;
+    }
+    if (action === 'paste-schedule-code') {
+      const ta = $('importScheduleCode');
+      if (ta && navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+        try {
+          const txt = await navigator.clipboard.readText();
+          if (txt) {
+            ta.value = txt;
+            showToast(T('تم لصق الكود'), 'ok');
+          } else {
+            showToast(T('الحافظة فارغة'), '');
+          }
+        } catch (_) {
+          showToast(T('اضغط مطولاً داخل المربع واختر لصق'), '');
+        }
+      } else {
+        showToast(T('اضغط مطولاً داخل المربع واختر لصق'), '');
+      }
+      return;
+    }
+
+    if (action === 'export-settings-backup') {
+      const saved = global.WebetuStorage && typeof global.WebetuStorage.writePersistentBackupNow === 'function'
+        ? await global.WebetuStorage.writePersistentBackupNow(state)
+        : false;
+      const portable = global.WebetuStorage && typeof global.WebetuStorage.extractPortableSettings === 'function'
+        ? global.WebetuStorage.extractPortableSettings(state)
+        : null;
+      const json = JSON.stringify(portable || {}, null, 2);
+      const plugins = (global.Capacitor && global.Capacitor.Plugins) || {};
+      if (plugins.Filesystem && plugins.Share && typeof plugins.Share.share === 'function') {
+        try {
+          const wr = await plugins.Filesystem.writeFile({
+            path: 'progress-plus-settings.json',
+            data: json,
+            directory: 'CACHE',
+            encoding: 'utf8'
+          });
+          if (wr && wr.uri) {
+            await plugins.Share.share({
+              title: T('نسخة احتياطية لإعدادات Progress Plus'),
+              files: [wr.uri],
+              dialogTitle: T('حفظ أو مشاركة النسخة الاحتياطية')
+            });
+            showToast(T('تم حفظ النسخة الاحتياطية بنجاح'), 'ok');
+            return;
+          }
+        } catch (err) {
+          if (err && /cancel/i.test(String(err.message || err))) return;
+        }
+      }
+      if (saved) {
+        showToast(T('تم حفظ النسخة الاحتياطية على الهاتف (Documents/Progress-Plus)'), 'ok');
+      } else {
+        try {
+          const blob = new Blob([json], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'progress-plus-settings.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          showToast(T('تم تحميل ملف النسخة الاحتياطية'), 'ok');
+        } catch (_) {
+          showToast(T('تم حفظ الإعدادات محلياً'), 'ok');
+        }
+      }
+      return;
+    }
+
+    if (action === 'import-settings-backup') {
+      const inp = $('settingsBackupFileInput');
+      if (inp) inp.click();
+      return;
+    }
+
     if (action === 'calc-add-row') {
-      ui.gpaRows.push({ name: T('مقياس {n}', { n: ui.gpaRows.length + 1 }), coef: 2, exam: 10, cc: 10, wEx: 0.6, wCc: 0.4 });
+      const mode = state.gpaWeightMode || 'auto';
+      const wMap = { '50_50': [0.5, 0.5], '67_33': [2 / 3, 1 / 3], '100_0': [1, 0] };
+      const [wEx, wCc] = wMap[mode] || [0.6, 0.4];
+      ui.gpaRows.push({ name: T('مقياس {n}', { n: ui.gpaRows.length + 1 }), coef: 2, exam: 10, cc: 10, wEx, wCc });
       const wrap = $('calcRowsWrap');
       if (wrap) {
         const i = ui.gpaRows.length - 1;
         const r = ui.gpaRows[i];
-        const row = document.createElement('div');
-        row.className = 'sim-mod';
-        row.innerHTML = `
-          <div class="hero-row">
-            <span class="bold sm" style="flex:1">${escapeHtml(r.name)}</span>
-            <span class="tag ltr">60/40</span>
-            <span id="simMod_${i}" class="grade-pill grade-pass" style="min-width:44px;padding:2px 6px;font-size:11.5px">10.00</span>
-          </div>
-          <div class="sim-inputs">
-            <div><span class="sim-mini-lbl">${escapeHtml(T('الامتحان'))}</span><input class="sim-mini-inp ltr" type="number" step="0.25" min="0" max="20" value="10" data-calc-idx="${i}" data-calc-field="exam" /></div>
-            <div><span class="sim-mini-lbl">${escapeHtml(T('المراقبة CC'))}</span><input class="sim-mini-inp ltr" type="number" step="0.25" min="0" max="20" value="10" data-calc-idx="${i}" data-calc-field="cc" /></div>
-            <div><span class="sim-mini-lbl">${escapeHtml(T('المعامل'))}</span><input class="sim-mini-inp ltr" type="number" step="0.5" min="1" max="10" value="2" data-calc-idx="${i}" data-calc-field="coef" /></div>
-          </div>`;
-        wrap.appendChild(row);
+        const tmp = document.createElement('div');
+        tmp.innerHTML = App.renderSimRowHtml(r, i);
+        if (tmp.firstElementChild) wrap.appendChild(tmp.firstElementChild);
         App.updateCalcResult();
       }
       return;
@@ -1139,12 +1219,43 @@
       App.closeSheet();
       App.renderTransport();
       showToast(T('تمت إضافة الخط'), 'ok');
+    } else if (e.target.id === 'importScheduleForm') {
+      e.preventDefault();
+      const raw = $('importScheduleCode') ? $('importScheduleCode').value : '';
+      App.importScheduleFromCode(raw);
     }
   });
 
   document.addEventListener('change', (e) => {
     const { ui, state, showToast } = App;
     const t = e.target;
+    if (t.id === 'settingsBackupFileInput') {
+      const file = t.files && t.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          if (!parsed || parsed.v !== 1) throw new Error('invalid');
+          App.state = global.WebetuStorage.mergePortableSettingsIntoState(App.state, parsed);
+          App.saveState();
+          App.applyTheme();
+          App.renderHome();
+          App.renderStudy();
+          App.renderMeals();
+          App.renderTransport();
+          syncNativeBackgroundConfig();
+          if (typeof App.scheduleAllReminders === 'function') App.scheduleAllReminders().catch(() => {});
+          App.openAccountSheet();
+          showToast(T('تمت استعادة إعداداتك وجداولك بنجاح'), 'ok');
+        } catch (_) {
+          showToast(T('ملف النسخة الاحتياطية غير صالح'), 'danger');
+        }
+      };
+      reader.readAsText(file);
+      t.value = '';
+      return;
+    }
     if (t.id === 'manualAllDepot') {
       const val = t.value;
       App.MEALS.forEach(m => {
@@ -1239,6 +1350,13 @@
       const fld = t.dataset.calcField;
       if (ui.gpaRows[idx]) {
         ui.gpaRows[idx][fld] = Number(t.value);
+        // If user edits CC on a 100/0 module, automatically activate CC weighting so their edit takes effect!
+        if (fld === 'cc' && ui.gpaRows[idx].wCc === 0) {
+          const mode = (App.state && App.state.gpaWeightMode) || 'auto';
+          if (mode === '50_50') { ui.gpaRows[idx].wEx = 0.5; ui.gpaRows[idx].wCc = 0.5; }
+          else if (mode === '67_33') { ui.gpaRows[idx].wEx = 2 / 3; ui.gpaRows[idx].wCc = 1 / 3; }
+          else { ui.gpaRows[idx].wEx = 0.6; ui.gpaRows[idx].wCc = 0.4; }
+        }
         App.updateCalcResult();
       }
     }

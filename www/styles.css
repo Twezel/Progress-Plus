@@ -6877,13 +6877,95 @@ textarea {
   color: var(--text-2);
   opacity: 1;
 }
-.meal-test-aw-btn {
-  flex-shrink: 0;
-  white-space: nowrap;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
+
+/* ====== GPA Simulator Weighting Bar & Per-Module Weight Pill ====== */
+.sim-weight-bar {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 10px;
+}
+.sim-weight-btn {
+  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  transition: transform 0.14s var(--ease-out), background-color 0.14s ease;
+}
+.sim-weight-btn:active {
+  transform: scale(0.95);
+}
+[data-theme="dark"] .sim-weight-btn {
+  color: #6EE7B7;
 }
 
+/* ====== Dual Current Specialty Switcher on Home ====== */
+.dual-spec-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+  scrollbar-width: none;
+}
+.dual-spec-bar::-webkit-scrollbar {
+  display: none;
+}
+.dual-spec-pill {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.dual-spec-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
 
+/* ====== WCAG AA Contrast Precision Fixes ====== */
+[data-theme="light"] {
+  --text-2: #3F4F48;
+  --text-3: #4B5C54;
+}
+.time-pill {
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+}
+[data-theme="dark"] .time-pill {
+  color: #6EE7B7;
+}
+.tag-ok {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+[data-theme="dark"] .tag-ok {
+  color: #6EE7B7;
+}
+.tag-blue {
+  background: #E0F2FE;
+  color: #0369A1;
+}
+[data-theme="dark"] .tag-blue {
+  background: var(--blue-soft);
+  color: #7DD3FC;
+}
+.week-day.active,
+.week-day.active span {
+  color: var(--accent-text);
+}
+.abs-tracker .abs-txt {
+  color: var(--text-2);
+}
+.bourse-entry-card .muted,
+.res-current-row .muted,
+.meal-ticket-row .muted {
+  color: var(--text-2);
+}
 

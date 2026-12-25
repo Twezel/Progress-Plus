@@ -160,6 +160,21 @@
             </span>
             <span class="muted dir-chev">${ICONS.chevronLeft}</span>
           </button>
+          <div class="settings-divider"></div>
+          <div class="settings-row settings-row-col">
+            <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px">
+              <div>
+                <div class="sm bold">${escapeHtml(T('النسخ الاحتياطي للإعدادات'))}</div>
+                <div class="xs muted">${escapeHtml(T('تُحفظ إعداداتك وجداولك تلقائياً على الهاتف لتبقى بعد إعادة التثبيت'))}</div>
+              </div>
+              <span class="tag tag-ok">${escapeHtml(T('تلقائي'))}</span>
+            </div>
+            <div class="btn-row" style="width:100%;margin-top:8px">
+              <button type="button" class="btn btn-soft btn-xs" style="flex:1" data-action="export-settings-backup">${escapeHtml(T('حفظ نسخة الآن'))}</button>
+              <button type="button" class="btn btn-accent-soft btn-xs" style="flex:1" data-action="import-settings-backup">${escapeHtml(T('استعادة نسخة'))}</button>
+            </div>
+            <input id="settingsBackupFileInput" type="file" accept=".json,application/json" class="hidden" aria-label="${escapeHtml(T('اختيار ملف النسخة الاحتياطية'))}" />
+          </div>
         </div>
       </div>
 
@@ -287,22 +302,25 @@
     const { escapeHtml, DAYS_AR, openSheet, ui } = App;
     const dayLbl = (i) => (global.I18n ? global.I18n.dayName(i) : DAYS_AR[i]);
     openSheet(`
-      <div class="sheet-title">${escapeHtml(T('إضافة حصة'))}</div>
+      <div class="sheet-title">
+        <span>${escapeHtml(T('إضافة حصة'))}</span>
+        <button type="button" class="btn btn-accent-soft btn-xs" data-action="open-import-schedule" data-kind="classes">${escapeHtml(T('استيراد من صديق'))}</button>
+      </div>
       <form id="addClassForm" class="stack">
-        <div class="field"><label>${escapeHtml(T('اسم المقياس'))}</label><input id="clsTitle" class="input" required /></div>
+        <div class="field"><label for="clsTitle">${escapeHtml(T('اسم المقياس'))}</label><input id="clsTitle" class="input" required /></div>
         <div class="bento-2">
           <div class="field">
-            <label>${escapeHtml(T('اليوم'))}</label>
+            <label for="clsDay">${escapeHtml(T('اليوم'))}</label>
             <select id="clsDay" class="select">${DAYS_AR.map((_, i) => `<option value="${i}" ${i === ui.ttDay ? 'selected' : ''}>${escapeHtml(dayLbl(i))}</option>`).join('')}</select>
           </div>
           <div class="field">
-            <label>${escapeHtml(T('النوع'))}</label>
+            <label for="clsType">${escapeHtml(T('النوع'))}</label>
             <select id="clsType" class="select"><option value="محاضرة">${escapeHtml(T('محاضرة'))}</option><option value="TD">TD</option><option value="TP">TP</option></select>
           </div>
         </div>
         <div class="bento-2">
-          <div class="field"><label>${escapeHtml(T('البداية'))}</label><input id="clsStart" class="input ltr" type="time" value="08:30" required /></div>
-          <div class="field"><label>${escapeHtml(T('القاعة'))}</label><input id="clsRoom" class="input" /></div>
+          <div class="field"><label for="clsStart">${escapeHtml(T('البداية'))}</label><input id="clsStart" class="input ltr" type="time" value="08:30" required /></div>
+          <div class="field"><label for="clsRoom">${escapeHtml(T('القاعة'))}</label><input id="clsRoom" class="input" /></div>
         </div>
         <button type="submit" class="btn btn-primary">${escapeHtml(T('حفظ'))}</button>
       </form>
@@ -313,7 +331,10 @@
     const { escapeHtml, openSheet, getAlgeriaToday, formatDateISO, addDays } = App;
     const defDate = formatDateISO(addDays(getAlgeriaToday(), 7));
     openSheet(`
-      <div class="sheet-title">${escapeHtml(T('إضافة امتحان'))}</div>
+      <div class="sheet-title">
+        <span>${escapeHtml(T('إضافة امتحان'))}</span>
+        <button type="button" class="btn btn-accent-soft btn-xs" data-action="open-import-schedule" data-kind="exams">${escapeHtml(T('استيراد من صديق'))}</button>
+      </div>
       <form id="addExamForm" class="stack">
         <div class="field"><label for="exTitle">${escapeHtml(T('اسم المقياس'))}</label><input id="exTitle" class="input" required /></div>
         <div class="bento-2">
@@ -332,11 +353,11 @@
       <div class="sheet-title">${escapeHtml(T('إضافة خط نقل'))}</div>
       <form id="addBusForm" class="stack">
         <div class="bento-2">
-          <div class="field"><label>${escapeHtml(T('الرمز'))}</label><input id="busCode" class="input ltr" required /></div>
-          <div class="field"><label>${escapeHtml(T('اسم الخط'))}</label><input id="busName" class="input" required /></div>
+          <div class="field"><label for="busCode">${escapeHtml(T('الرمز'))}</label><input id="busCode" class="input ltr" required /></div>
+          <div class="field"><label for="busName">${escapeHtml(T('اسم الخط'))}</label><input id="busName" class="input" required /></div>
         </div>
-        <div class="field"><label>${escapeHtml(T('المحطات (مفصولة بفاصلة)'))}</label><input id="busStops" class="input" /></div>
-        <div class="field"><label>${escapeHtml(T('الأوقات (مثال: 07:30, 08:15)'))}</label><input id="busTimes" class="input ltr" required /></div>
+        <div class="field"><label for="busStops">${escapeHtml(T('المحطات (مفصولة بفاصلة)'))}</label><input id="busStops" class="input" /></div>
+        <div class="field"><label for="busTimes">${escapeHtml(T('الأوقات (مثال: 07:30, 08:15)'))}</label><input id="busTimes" class="input ltr" required /></div>
         <button type="submit" class="btn btn-primary">${escapeHtml(T('حفظ'))}</button>
       </form>
     `);

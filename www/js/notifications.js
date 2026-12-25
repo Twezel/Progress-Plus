@@ -504,54 +504,6 @@
     };
   }
 
-  async function fireTestAntiWasteNotif() {
-    const ok = await ensureNotifPermission();
-    if (!ok) {
-      throw new Error(T('إذن الإشعارات مرفوض — فعّله من إعدادات الهاتف ليصلك تنبيه منع التبذير'));
-    }
-    await ensureNotifChannel();
-
-    const slots = (App.state.session && App.state.session.uuid && typeof App.getAutoMealScheduleSlots === 'function')
-      ? App.getAutoMealScheduleSlots(App.state.session.uuid)
-      : { antiWasteTime: '12:00', autoBookTime: '12:15' };
-    const title = T('تجربة تنبيه منع التبذير — Progress Plus');
-    const body = T('ممتاز! التنبيهات تعمل بنجاح — سيصلك التذكير تلقائياً الساعة {warn} قبل الحجز ({book})', {
-      warn: slots.antiWasteTime,
-      book: slots.autoBookTime
-    });
-
-    const nativeRem = getNativeReminderPlugin();
-    if (nativeRem && typeof nativeRem.scheduleTestReminder === 'function') {
-      await nativeRem.scheduleTestReminder({
-        delayMs: 5000,
-        title,
-        body
-      });
-      return { mode: 'native_alarm', delaySec: 5 };
-    }
-
-    const plug = getLocalNotifPlugin();
-    if (plug) {
-      await safeSchedulePluginNotifs(plug, [{
-        id: 58999,
-        title,
-        body,
-        channelId: NOTIF_CHANNEL_ID,
-        smallIcon: 'ic_stat_webetu',
-        iconColor: '#10B981',
-        schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }
-      }]);
-      return { mode: 'capacitor_alarm', delaySec: 5 };
-    }
-
-    if (typeof Notification !== 'undefined') {
-      try {
-        new Notification(title, { body });
-        return { mode: 'web_notif', delaySec: 0 };
-      } catch (_) {}
-    }
-    throw new Error(T('التنبيهات المحلية تعمل داخل تطبيق Android المثبّت'));
-  }
 
   async function _scheduleLocalRemindersInternal() {
     const plug = getLocalNotifPlugin();
@@ -903,7 +855,6 @@
     ensureNotifPermission,
     fireInstantLocalNotif,
     fireDelayedTestNotif,
-    fireTestAntiWasteNotif,
     buildScheduledReminderList,
     buildAntiWasteReminderItems,
     getNextAntiWasteInfo,

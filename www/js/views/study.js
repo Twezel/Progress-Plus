@@ -34,7 +34,24 @@
     ) || null;
   }
 
+  const GPA_WEIGHT_PRESETS = [
+    { id: 'auto', label: 'تلقائي', wEx: null, wCc: null },
+    { id: '60_40', label: '60/40', wEx: 0.6, wCc: 0.4 },
+    { id: '50_50', label: '50/50', wEx: 0.5, wCc: 0.5 },
+    { id: '67_33', label: '67/33', wEx: 2 / 3, wCc: 1 / 3 },
+    { id: '100_0', label: '100/0', wEx: 1, wCc: 0 }
+  ];
+
+  function getGpaPreset(mode) {
+    return GPA_WEIGHT_PRESETS.find(p => p.id === mode) || GPA_WEIGHT_PRESETS[0];
+  }
+
   function resolveModuleWeights(cf, hasCc) {
+    const mode = (App.state && App.state.gpaWeightMode) || 'auto';
+    const preset = getGpaPreset(mode);
+    if (preset && preset.wEx !== null && preset.wCc !== null) {
+      return { wEx: preset.wEx, wCc: preset.wCc };
+    }
     let wEx = cf && cf.coefficientExamen != null ? Number(cf.coefficientExamen) : (hasCc ? 0.6 : 1);
     let wCc = cf && cf.coefficientControleContinu != null ? Number(cf.coefficientControleContinu) : (hasCc ? 0.4 : 0);
     if (!Number.isFinite(wEx) || wEx < 0) wEx = hasCc ? 0.6 : 1;
@@ -588,7 +605,8 @@
       showToast((err && err.message) || T('تعذّر تحميل بيانات السنة'), 'danger');
     } finally {
       ui.archiveLoading = false;
-      openSheet(renderYearArchiveSheetBody());
+      const bd = App.$('sheetBackdrop');
+      if (bd && !bd.classList.contains('hidden')) openSheet(renderYearArchiveSheetBody());
     }
   }
 
@@ -617,7 +635,8 @@
       showToast((err && err.message) || T('تعذّر تحميل بعض السنوات'), 'danger');
     } finally {
       ui.archiveLoading = false;
-      openSheet(renderYearArchiveSheetBody());
+      const bd = App.$('sheetBackdrop');
+      if (bd && !bd.classList.contains('hidden')) openSheet(renderYearArchiveSheetBody());
     }
   }
 
@@ -888,9 +907,12 @@
     openSheet(`
       <div class="sheet-title">${escapeHtml(T('صورة جدول الامتحانات'))}</div>
       <img class="tt-export-preview" src="${dataUrl}" alt="" />
-      <div class="btn-row">
-        <button type="button" class="btn btn-primary" data-action="save-lockscreen-img">${escapeHtml(T('حفظ أو مشاركة'))}</button>
-        <button type="button" class="btn btn-soft" data-action="close-sheet">${escapeHtml(T('إغلاق'))}</button>
+      <div class="stack" style="gap:8px">
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" data-action="save-lockscreen-img">${escapeHtml(T('حفظ أو مشاركة'))}</button>
+          <button type="button" class="btn btn-soft" data-action="close-sheet">${escapeHtml(T('إغلاق'))}</button>
+        </div>
+        <button type="button" class="btn btn-accent-soft btn-sm" style="width:100%" data-action="share-schedule-code" data-kind="exams">${escapeHtml(T('مشاركة جدول الامتحانات مع الأصدقاء (لاستيراده تلقائياً)'))}</button>
       </div>
     `);
   }
@@ -1010,11 +1032,196 @@
     openSheet(`
       <div class="sheet-title">${escapeHtml(T('صورة شاشة القفل'))}</div>
       <img class="tt-export-preview" src="${dataUrl}" alt="" />
-      <div class="btn-row">
-        <button type="button" class="btn btn-primary" data-action="save-lockscreen-img">${escapeHtml(T('حفظ أو مشاركة'))}</button>
-        <button type="button" class="btn btn-soft" data-action="close-sheet">${escapeHtml(T('إغلاق'))}</button>
+      <div class="stack" style="gap:8px">
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" data-action="save-lockscreen-img">${escapeHtml(T('حفظ أو مشاركة'))}</button>
+          <button type="button" class="btn btn-soft" data-action="close-sheet">${escapeHtml(T('إغلاق'))}</button>
+        </div>
+        <button type="button" class="btn btn-accent-soft btn-sm" style="width:100%" data-action="share-schedule-code" data-kind="classes">${escapeHtml(T('مشاركة جدول الحصص مع الأصدقاء (لاستيراده تلقائياً)'))}</button>
       </div>
     `);
+  }
+
+  function encodeScheduleShareCode(kind) {
+    const isExams = kind === 'exams';
+    const rawList = isExams
+      ? App.getAllExams()
+      : [0, 1, 2, 3, 4, 5, 6].flatMap(d => App.getAllClassesForDay(d));
+    if (!rawList.length) return '';
+    const items = isExams
+      ? rawList.slice(0, 40).map(e => ({
+          t: String(e.title || '').slice(0, 80),
+          d: String(e.date || '').slice(0, 10),
+          h: String(e.time || '08:30').slice(0, 5),
+          r: String(e.room || '').slice(0, 40)
+        }))
+      : rawList.slice(0, 60).map(c => ({
+          t: String(c.title || '').slice(0, 80),
+          w: Number(c.day) || 0,
+          h: String(c.start || '08:30').slice(0, 5),
+          y: String(c.type || 'محاضرة').slice(0, 20),
+          r: String(c.room || '').slice(0, 40)
+        }));
+    const json = JSON.stringify({ v: 1, k: isExams ? 'exams' : 'classes', items });
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return `${isExams ? 'PP-EXAMS-V1' : 'PP-CLASSES-V1'}:${b64}`;
+  }
+
+  function decodeScheduleShareCode(rawText) {
+    const str = String(rawText || '').trim();
+    const m = str.match(/PP-(CLASSES|EXAMS)-V1:([A-Za-z0-9_-]+)/);
+    if (!m) return null;
+    const prefixKind = m[1] === 'EXAMS' ? 'exams' : 'classes';
+    let b64 = m[2].replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    try {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const parsed = JSON.parse(new TextDecoder().decode(bytes));
+      if (!parsed || !Array.isArray(parsed.items)) return null;
+      const kind = parsed.k === 'exams' ? 'exams' : (parsed.k === 'classes' ? 'classes' : prefixKind);
+      if (kind === 'exams') {
+        const items = parsed.items
+          .filter(it => it && typeof it.t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(String(it.d || '')))
+          .slice(0, 40)
+          .map((it, idx) => ({
+            id: `imp_ex_${Date.now()}_${idx}`,
+            title: String(it.t).trim().slice(0, 80),
+            date: String(it.d).slice(0, 10),
+            time: /^\d{2}:\d{2}$/.test(String(it.h || '')) ? String(it.h) : '08:30',
+            room: String(it.r || '').trim().slice(0, 40),
+            isCustom: true
+          }))
+          .filter(it => it.title);
+        return items.length ? { kind: 'exams', items } : null;
+      }
+      const items = parsed.items
+        .filter(it => it && typeof it.t === 'string' && Number.isInteger(Number(it.w)) && Number(it.w) >= 0 && Number(it.w) <= 6)
+        .slice(0, 60)
+        .map((it, idx) => ({
+          id: `imp_cl_${Date.now()}_${idx}`,
+          title: String(it.t).trim().slice(0, 80),
+          day: Number(it.w),
+          start: /^\d{2}:\d{2}$/.test(String(it.h || '')) ? String(it.h) : '08:30',
+          type: String(it.y || 'محاضرة').trim().slice(0, 20),
+          room: String(it.r || '').trim().slice(0, 40),
+          isCustom: true
+        }))
+        .filter(it => it.title);
+      return items.length ? { kind: 'classes', items } : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function shareScheduleWithFriends(kind) {
+    const { showToast } = App;
+    const isExams = kind === 'exams';
+    const code = encodeScheduleShareCode(kind);
+    if (!code) {
+      showToast(isExams ? T('لا توجد امتحانات مسجلة بعد') : T('لا توجد حصص مسجلة بعد'), 'danger');
+      return;
+    }
+    const header = isExams
+      ? T('جدول الامتحانات — Progress Plus (انسخ هذه الرسالة واستوردها في التطبيق):')
+      : T('جدول الحصص — Progress Plus (انسخ هذه الرسالة واستوردها في التطبيق):');
+    const shareText = `${header}\n\n${code}`;
+
+    const plugins = (global.Capacitor && global.Capacitor.Plugins) || {};
+    if (plugins.Share && typeof plugins.Share.share === 'function') {
+      try {
+        await plugins.Share.share({
+          title: isExams ? T('جدول الامتحانات') : T('جدول الحصص الأسبوعي'),
+          text: shareText,
+          dialogTitle: T('مشاركة الجدول مع الأصدقاء')
+        });
+        showToast(T('تم تجهيز الجدول للمشاركة مع أصدقائك'), 'ok');
+        return;
+      } catch (err) {
+        if (err && /cancel/i.test(String(err.message || err))) return;
+      }
+    }
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(shareText);
+        showToast(T('تم نسخ كود الجدول — أرسله لأصدقائك للاستيراد الفوري'), 'ok');
+        return;
+      }
+    } catch (_) {}
+    showToast(T('تم إنشاء كود الجدول'), 'ok');
+  }
+
+  function openImportScheduleSheet(preferredKind = 'classes') {
+    const { escapeHtml, openSheet } = App;
+    const isExams = preferredKind === 'exams';
+    openSheet(`
+      <div class="sheet-title">${escapeHtml(T('استيراد جدول من صديق'))}</div>
+      <p class="xs muted" style="margin-bottom:10px;line-height:1.6">${escapeHtml(isExams
+        ? T('ألصق الرسالة أو الكود الذي أرسله صديقك لاستيراد جدول الامتحانات تلقائياً دون إعادة إدخاله.')
+        : T('ألصق الرسالة أو الكود الذي أرسله صديقك لاستيراد جدول الحصص تلقائياً دون إعادة إدخاله.'))}</p>
+      <form id="importScheduleForm" class="stack">
+        <div class="field">
+          <label for="importScheduleCode">${escapeHtml(T('كود الجدول'))}</label>
+          <textarea id="importScheduleCode" class="input ltr" rows="4" style="height:auto;padding:10px 12px;resize:vertical;font-size:12px" placeholder="PP-CLASSES-V1:... / PP-EXAMS-V1:..." required></textarea>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-soft btn-sm" data-action="paste-schedule-code">${escapeHtml(T('لصق من الحافظة'))}</button>
+          <button type="submit" class="btn btn-primary btn-sm">${escapeHtml(T('استيراد الجدول'))}</button>
+        </div>
+      </form>
+    `);
+  }
+
+  function importScheduleFromCode(rawText) {
+    const { state, showToast, closeSheet } = App;
+    const decoded = decodeScheduleShareCode(rawText);
+    if (!decoded) {
+      showToast(T('الكود غير صالح — تأكد من نسخ رسالة الجدول كاملة من صديقك'), 'danger');
+      return false;
+    }
+    let added = 0;
+    if (decoded.kind === 'exams') {
+      if (!Array.isArray(state.customExams)) state.customExams = [];
+      const existing = new Set(state.customExams.map(e => `${e.date}|${e.time}|${e.title}`));
+      for (const item of decoded.items) {
+        const key = `${item.date}|${item.time}|${item.title}`;
+        if (!existing.has(key)) {
+          state.customExams.push(item);
+          existing.add(key);
+          added++;
+        }
+      }
+      App.ui.ttMode = 'exams';
+    } else {
+      if (!Array.isArray(state.customClasses)) state.customClasses = [];
+      const existing = new Set(state.customClasses.map(c => `${c.day}|${c.start}|${c.title}`));
+      for (const item of decoded.items) {
+        const key = `${item.day}|${item.start}|${item.title}`;
+        if (!existing.has(key)) {
+          state.customClasses.push(item);
+          existing.add(key);
+          added++;
+        }
+      }
+      App.ui.ttMode = 'classes';
+    }
+    App.saveState();
+    closeSheet();
+    App.renderTimetable();
+    if (typeof App.renderHome === 'function') App.renderHome();
+    if (typeof App.scheduleAllReminders === 'function') App.scheduleAllReminders().catch(() => {});
+    if (added > 0) {
+      showToast(decoded.kind === 'exams'
+        ? T('تم استيراد {n} امتحان بنجاح', { n: added })
+        : T('تم استيراد {n} حصة بنجاح', { n: added }), 'ok');
+    } else {
+      showToast(T('جميع عناصر هذا الجدول موجودة لديك مسبقاً'), '');
+    }
+    return true;
   }
 
   async function saveLockscreenImage() {
@@ -1133,8 +1340,121 @@
     return { resName, statusLabel, statusCls, year, details: details.join(' • ') };
   }
 
+  function getGroupedSpecialties() {
+    const prof = App.state.profile || {};
+    const curDia = prof.dia || null;
+    const rawDias = Array.isArray(prof.dias) && prof.dias.length ? prof.dias : (curDia ? [curDia] : []);
+    const map = new Map();
+    for (const d of rawDias) {
+      if (!d) continue;
+      const k = d.id != null ? String(d.id) : JSON.stringify(d);
+      map.set(k, { ...(map.get(k) || {}), ...d });
+    }
+    if (curDia && curDia.id != null) {
+      const ck = String(curDia.id);
+      map.set(ck, { ...(map.get(ck) || {}), ...curDia });
+    }
+    const all = Array.from(map.values()).sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+    const curYearId = prof.annee && prof.annee.id != null ? String(prof.annee.id) : '';
+    const curYearCode = (prof.annee && prof.annee.code) || (curDia && curDia.anneeAcademiqueCode) || '';
+    const isCurrentYear = (d) => {
+      if (curYearId && d.anneeAcademiqueId != null && String(d.anneeAcademiqueId) === curYearId) return true;
+      if (curYearCode && d.anneeAcademiqueCode && String(d.anneeAcademiqueCode) === String(curYearCode)) return true;
+      return false;
+    };
+    const currentDias = all.filter(isCurrentYear);
+    if (!currentDias.length && curDia) currentDias.push(curDia);
+    const currentIds = new Set(currentDias.map(d => String(d.id || '')));
+    const previousDias = all.filter(d => !currentIds.has(String(d.id || '')));
+    const activeId = curDia && curDia.id != null ? String(curDia.id) : (currentDias[0] && currentDias[0].id != null ? String(currentDias[0].id) : '');
+    return { all, currentDias, previousDias, activeId };
+  }
+
+  async function switchActiveDia(diaId) {
+    const { state, api, showToast } = App;
+    if (!state.profile) return;
+    const dias = Array.isArray(state.profile.dias) ? state.profile.dias : [];
+    const target = dias.find(d => String(d.id) === String(diaId));
+    if (!target) return;
+    if (state.profile.dia && String(state.profile.dia.id) === String(target.id)) return;
+
+    state.selectedDiaId = String(target.id);
+    state.profile.dia = { ...target };
+    App.saveState();
+    App.renderHome();
+    App.renderCards();
+    renderStudy();
+
+    const specName = pick(target.ofLlSpecialiteArabe || target.ofLlFiliereArabe, target.ofLlSpecialite || target.ofLlFiliere) || T('التخصص');
+    showToast(T('تم التبديل إلى: {name}', { name: specName }), 'ok');
+
+    if (state.session && typeof api.fetchStudyData === 'function') {
+      try {
+        const freshStudy = await api.fetchStudyData(state.session.token, state.session.uuid, state.profile, { existingStudy: null, includeSlow: true });
+        state.study = freshStudy;
+        state.syncMeta.lastSyncAt = Date.now();
+        App.saveState();
+        App.renderHome();
+        App.renderCards();
+        renderStudy();
+      } catch (_) {}
+    }
+  }
+
   function renderStatus() {
     const { $, escapeHtml, state } = App;
+
+    const specCard = $('statusSpecialtiesCard');
+    if (specCard) {
+      const { currentDias, previousDias, activeId } = getGroupedSpecialties();
+      const descDia = (d) => {
+        const spec = pick(d.ofLlSpecialiteArabe || d.ofLlFiliereArabe || d.ofLlDomaineArabe, d.ofLlSpecialite || d.ofLlFiliere || d.ofLlDomaine) || T('تخصص جامعي');
+        const level = pick(d.niveauLibelleLongAr, d.niveauLibelleLongLt);
+        const etab = pick(d.llEtablissementArabe, d.llEtablissementLatin);
+        const year = d.anneeAcademiqueCode || '';
+        return { spec, meta: [level, etab, year].filter(Boolean).join(' • ') };
+      };
+      const curHtml = currentDias.map((d, idx) => {
+        const info = descDia(d);
+        const isActive = String(d.id || '') === activeId;
+        const badge = idx === 0
+          ? (isActive ? T('التخصص النشط') : T('التخصص الأول'))
+          : (isActive ? T('التخصص الثاني (نشط)') : T('التخصص الثاني (حالي)'));
+        return `<div class="row-item" style="align-items:flex-start;gap:10px">
+          <div style="min-width:0;flex:1">
+            <div class="bold sm">${escapeHtml(info.spec)}</div>
+            <div class="xs muted">${escapeHtml(info.meta)}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0">
+            <span class="tag ${isActive ? 'tag-ok' : 'tag-blue'}">${escapeHtml(badge)}</span>
+            ${!isActive && d.id != null ? `<button type="button" class="btn btn-accent-soft btn-xs" data-action="switch-active-dia" data-dia-id="${escapeHtml(String(d.id))}">${escapeHtml(T('التبديل إليه'))}</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+
+      const prevHtml = previousDias.length ? `
+        <div class="xs muted bold" style="margin:10px 0 6px">${escapeHtml(T('التخصصات والمسارات السابقة ({n})', { n: previousDias.length }))}</div>
+        <div class="stack">${previousDias.map(d => {
+          const info = descDia(d);
+          return `<button type="button" class="row-item" style="width:100%;text-align:inherit;cursor:pointer;border:1px solid var(--border)" data-action="open-year-archive" data-dia-id="${escapeHtml(String(d.id || ''))}">
+            <div style="min-width:0;flex:1">
+              <div class="bold sm">${escapeHtml(info.spec)}</div>
+              <div class="xs muted">${escapeHtml(info.meta)}</div>
+            </div>
+            <span class="tag">${escapeHtml(T('تخصص سابق'))}</span>
+          </button>`;
+        }).join('')}</div>` : '';
+
+      specCard.innerHTML = `
+        <div class="section-head">
+          <h3>${escapeHtml(T('التخصصات والمسار الجامعي'))}</h3>
+          <span class="tag ${currentDias.length > 1 ? 'tag-ok' : ''}">${currentDias.length > 1 ? escapeHtml(T('{n} تخصصات حالية', { n: currentDias.length })) : (currentDias.length + previousDias.length)}</span>
+        </div>
+        ${curHtml ? `<div class="stack">${curHtml}</div>` : `<div class="xs muted">${escapeHtml(T('غير متوفر حالياً'))}</div>`}
+        ${prevHtml}
+      `;
+    }
+
     const groups = state.study.groups || [];
     $('statusGroupsCard').innerHTML = `
       <div class="section-head">
@@ -1224,6 +1544,8 @@
     const exams = App.state.study.exams || [];
     const ccs = App.state.study.cc || [];
     const coefs = App.state.study.coefficients || [];
+    const mode = (App.state && App.state.gpaWeightMode) || 'auto';
+    const preset = getGpaPreset(mode);
 
     const findCoefObj = (labelAr, labelFr) => coefs.find(c =>
       (labelAr && c.mcLibelleAr && c.mcLibelleAr.trim() === labelAr.trim()) ||
@@ -1235,16 +1557,28 @@
       (labelAr && (c.mcLibelleAr === labelAr || c.rattachementMcMcLibelleAr === labelAr))
     );
 
+    const defWEx = preset && preset.wEx !== null ? preset.wEx : 0.6;
+    const defWCc = preset && preset.wCc !== null ? preset.wCc : 0.4;
+
     if (exams.length) {
       return exams.map(ex => {
         const nameAr = ex.mcLibelleAr || ex.rattachementMcMcLibelleAr || '';
         const nameFr = ex.mcLibelleFr || ex.rattachementMcMcLibelleFr || '';
         const ccItem = findCc(ex.mcId ?? ex.rattachementMcId, nameAr);
         const cf = findCoefObj(nameAr, nameFr);
-        let wEx = cf && cf.coefficientExamen != null ? Number(cf.coefficientExamen) : (ccItem ? 0.6 : 1);
-        let wCc = cf && cf.coefficientControleContinu != null ? Number(cf.coefficientControleContinu) : (ccItem ? 0.4 : 0);
-        if (wEx + wCc <= 0) { wEx = 1; wCc = 0; }
-        else { const s = wEx + wCc; wEx = wEx / s; wCc = wCc / s; }
+        let wEx = defWEx;
+        let wCc = defWCc;
+        if (mode === 'auto') {
+          if (cf && cf.coefficientExamen != null && cf.coefficientControleContinu != null) {
+            wEx = Number(cf.coefficientExamen);
+            wCc = Number(cf.coefficientControleContinu);
+            const s = wEx + wCc;
+            if (s > 0) { wEx /= s; wCc /= s; } else { wEx = 0.6; wCc = 0.4; }
+          } else {
+            wEx = 0.6;
+            wCc = 0.4;
+          }
+        }
         return {
           name: pick(nameAr, nameFr) || T('مقياس'),
           coef: Number(ex.rattachementMcCoefficient ?? ex.coefficient ?? 1) || 1,
@@ -1256,8 +1590,8 @@
       });
     }
     return [
-      { name: T('مقياس {n}', { n: 1 }), coef: 3, exam: 12, cc: 14, wEx: 0.6, wCc: 0.4 },
-      { name: T('مقياس {n}', { n: 2 }), coef: 2, exam: 7.5, cc: 11, wEx: 0.6, wCc: 0.4 }
+      { name: T('مقياس {n}', { n: 1 }), coef: 3, exam: 12, cc: 14, wEx: defWEx, wCc: defWCc },
+      { name: T('مقياس {n}', { n: 2 }), coef: 2, exam: 7.5, cc: 11, wEx: defWEx, wCc: defWCc }
     ];
   }
 
@@ -1306,36 +1640,82 @@
     return `<div class="sim-banner hard"><span>${escapeHtml(T('تحتاج {pts} نقطة معامَل لبلوغ 10.00', { pts: stats.deficitPoints.toFixed(2) }))}</span><span class="ltr">${stats.avg.toFixed(2)} / 20</span></div>`;
   }
 
-  function openGpaCalcSheet() {
-    const { escapeHtml, ICONS, openSheet, ui } = App;
-    ui.gpaRows = buildOfficialSimRows();
+  function renderSimRowHtml(r, i) {
+    const { escapeHtml } = App;
+    const modMark = (Number(r.exam) || 0) * r.wEx + (Number(r.cc) || 0) * r.wCc;
+    const pctLabel = `${Math.round(r.wEx * 100)}/${Math.round(r.wCc * 100)}`;
+    return `<div class="sim-mod">
+      <div class="hero-row">
+        <span class="bold sm" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(r.name)}</span>
+        <button type="button" id="simPct_${i}" class="tag sim-weight-btn ltr" data-action="calc-cycle-weight" data-calc-idx="${i}" aria-label="${escapeHtml(T('تغيير نسبة الامتحان والمراقبة'))}">${pctLabel}</button>
+        <span id="simMod_${i}" class="grade-pill ${modMark >= 10 ? 'grade-pass' : 'grade-fail'}" style="min-width:44px;padding:2px 6px;font-size:11.5px">${modMark.toFixed(2)}</span>
+      </div>
+      <div class="sim-inputs">
+        <div><label class="sim-mini-lbl" for="simEx_${i}">${escapeHtml(T('الامتحان'))}</label><input id="simEx_${i}" class="sim-mini-inp ltr" type="number" step="0.25" min="0" max="20" value="${r.exam}" data-calc-idx="${i}" data-calc-field="exam" /></div>
+        <div><label class="sim-mini-lbl" for="simCc_${i}">${escapeHtml(T('المراقبة CC'))}</label><input id="simCc_${i}" class="sim-mini-inp ltr" type="number" step="0.25" min="0" max="20" value="${r.cc}" data-calc-idx="${i}" data-calc-field="cc" /></div>
+        <div><label class="sim-mini-lbl" for="simCoef_${i}">${escapeHtml(T('المعامل'))}</label><input id="simCoef_${i}" class="sim-mini-inp ltr" type="number" step="0.5" min="1" max="10" value="${r.coef}" data-calc-idx="${i}" data-calc-field="coef" /></div>
+      </div>
+    </div>`;
+  }
+
+  function openGpaCalcSheet(preserveRows = false) {
+    const { escapeHtml, ICONS, openSheet, ui, state } = App;
+    if (!preserveRows || !Array.isArray(ui.gpaRows) || !ui.gpaRows.length) {
+      ui.gpaRows = buildOfficialSimRows();
+    }
+    const activeMode = (state && state.gpaWeightMode) || 'auto';
     const stats = computeSimStats();
     openSheet(`
       <div class="sheet-title">
         <span>${escapeHtml(T('محاكي الاستدراك والنجاح'))}</span>
         <span id="calcResultPill" class="grade-pill ${stats.avg >= 10 ? 'grade-pass' : 'grade-fail'}">${stats.avg.toFixed(2)}</span>
       </div>
+      <div class="sim-weight-bar">
+        <div class="xs muted bold" style="margin-bottom:6px">${escapeHtml(T('نظام احتساب النقاط (امتحان / مراقبة CC)'))}</div>
+        <div class="remind-pills">
+          ${GPA_WEIGHT_PRESETS.map(p => `<button type="button" class="remind-pill ${activeMode === p.id ? 'active' : ''}" data-action="set-gpa-weight-mode" data-val="${p.id}">${escapeHtml(p.id === 'auto' ? T(p.label) : p.label)}</button>`).join('')}
+        </div>
+      </div>
       <div id="simSummaryBox" class="sim-summary">${renderSimSummaryHtml(stats)}</div>
       <div id="calcRowsWrap" class="stack" style="margin-bottom:12px">
-        ${ui.gpaRows.map((r, i) => {
-          const modMark = (Number(r.exam) || 0) * r.wEx + (Number(r.cc) || 0) * r.wCc;
-          const pctLabel = `${Math.round(r.wEx * 100)}/${Math.round(r.wCc * 100)}`;
-          return `<div class="sim-mod">
-            <div class="hero-row">
-              <span class="bold sm" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(r.name)}</span>
-              <span class="tag ltr">${pctLabel}</span>
-              <span id="simMod_${i}" class="grade-pill ${modMark >= 10 ? 'grade-pass' : 'grade-fail'}" style="min-width:44px;padding:2px 6px;font-size:11.5px">${modMark.toFixed(2)}</span>
-            </div>
-            <div class="sim-inputs">
-              <div><span class="sim-mini-lbl">${escapeHtml(T('الامتحان'))}</span><input class="sim-mini-inp ltr" type="number" step="0.25" min="0" max="20" value="${r.exam}" data-calc-idx="${i}" data-calc-field="exam" /></div>
-              <div><span class="sim-mini-lbl">${escapeHtml(T('المراقبة CC'))}</span><input class="sim-mini-inp ltr" type="number" step="0.25" min="0" max="20" value="${r.cc}" data-calc-idx="${i}" data-calc-field="cc" ${r.wCc === 0 ? 'disabled' : ''} /></div>
-              <div><span class="sim-mini-lbl">${escapeHtml(T('المعامل'))}</span><input class="sim-mini-inp ltr" type="number" step="0.5" min="1" max="10" value="${r.coef}" data-calc-idx="${i}" data-calc-field="coef" /></div>
-            </div>
-          </div>`;
-        }).join('')}
+        ${ui.gpaRows.map((r, i) => renderSimRowHtml(r, i)).join('')}
       </div>
       <button type="button" class="btn btn-soft" style="width:100%" data-action="calc-add-row">${ICONS.plus}<span>${escapeHtml(T('إضافة مقياس'))}</span></button>
     `);
+  }
+
+  function setGpaWeightMode(modeId) {
+    const preset = getGpaPreset(modeId);
+    App.state.gpaWeightMode = preset.id;
+    App.saveState();
+    if (preset.wEx !== null && preset.wCc !== null && Array.isArray(App.ui.gpaRows)) {
+      App.ui.gpaRows.forEach(r => { r.wEx = preset.wEx; r.wCc = preset.wCc; });
+      openGpaCalcSheet(true);
+    } else {
+      openGpaCalcSheet(false);
+    }
+    renderGrades();
+    renderBilans();
+    if (typeof App.renderHome === 'function') App.renderHome();
+  }
+
+  function cycleSimRowWeight(idx) {
+    const r = App.ui.gpaRows && App.ui.gpaRows[idx];
+    if (!r) return;
+    const cycle = [
+      { wEx: 0.6, wCc: 0.4 },
+      { wEx: 0.5, wCc: 0.5 },
+      { wEx: 2 / 3, wCc: 1 / 3 },
+      { wEx: 1, wCc: 0 }
+    ];
+    const curPct = Math.round(r.wEx * 100);
+    const curIdx = cycle.findIndex(c => Math.round(c.wEx * 100) === curPct);
+    const next = cycle[(curIdx + 1) % cycle.length];
+    r.wEx = next.wEx;
+    r.wCc = next.wCc;
+    const btn = App.$(`simPct_${idx}`);
+    if (btn) btn.textContent = `${Math.round(r.wEx * 100)}/${Math.round(r.wCc * 100)}`;
+    updateCalcResult();
   }
 
   function updateCalcResult() {
@@ -1355,6 +1735,8 @@
         mEl.textContent = modMark.toFixed(2);
         mEl.className = `grade-pill ${modMark >= 10 ? 'grade-pass' : 'grade-fail'}`;
       }
+      const pEl = $(`simPct_${i}`);
+      if (pEl) pEl.textContent = `${Math.round(r.wEx * 100)}/${Math.round(r.wCc * 100)}`;
     });
   }
 
@@ -1370,11 +1752,21 @@
     renderStatus,
     describeHebergement,
     openGpaCalcSheet,
+    renderSimRowHtml,
+    setGpaWeightMode,
+    cycleSimRowWeight,
     updateCalcResult,
     computeStudyProjection,
+    getGroupedSpecialties,
+    switchActiveDia,
     openYearArchiveSheet,
     selectArchiveYear,
     loadAllArchiveYears,
-    renderYearArchiveSheetBody
+    renderYearArchiveSheetBody,
+    encodeScheduleShareCode,
+    decodeScheduleShareCode,
+    shareScheduleWithFriends,
+    openImportScheduleSheet,
+    importScheduleFromCode
   });
 })(window);
