@@ -2,23 +2,22 @@
 <html lang="ar" dir="rtl" data-theme="light" data-accent="emerald">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#F2FBF7" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F7F5" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.mesrs.dz https://*.onou.dz https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'self';" />
   <title>Progress Plus</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310B981' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 10v6M2 10l10-5 10 5-10 5z'/%3E%3Cpath d='M6 12v5c3 3 9 3 12 0v-5'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23047857' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 10v6M2 10l10-5 10 5-10 5z'/%3E%3Cpath d='M6 12v5c3 3 9 3 12 0v-5'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="snowLayer" class="snow-layer" aria-hidden="true"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Login View -->
-  <section id="loginView" class="login-shell hidden">
+  <section id="loginView" class="login-shell hidden" aria-label="تسجيل الدخول" data-i18n-attr="aria-label">
     <div id="loginLangWrap" class="lang-globe-wrap">
       <button id="btnLoginLang" type="button" class="lang-globe-btn" data-action="toggle-lang-menu" aria-label="تغيير اللغة" data-i18n-attr="aria-label" aria-haspopup="menu" aria-expanded="false">
         <span class="lang-globe-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="9.5"/>
             <ellipse cx="12" cy="12" rx="4.2" ry="9.5"/>
             <path d="M2.8 9.2h18.4"/>
@@ -32,40 +31,37 @@
           <span class="lang-opt-badge">ع</span>
           <span class="lang-opt-name">العربية</span>
           <span class="lang-opt-check" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           </span>
         </button>
         <button type="button" class="lang-opt" role="menuitemradio" aria-checked="false" data-action="set-lang" data-val="fr">
           <span class="lang-opt-badge ltr">FR</span>
           <span class="lang-opt-name">Français</span>
           <span class="lang-opt-check" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           </span>
         </button>
         <button type="button" class="lang-opt" role="menuitemradio" aria-checked="false" data-action="set-lang" data-val="en">
           <span class="lang-opt-badge ltr">EN</span>
           <span class="lang-opt-name">English</span>
           <span class="lang-opt-check" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           </span>
         </button>
       </div>
     </div>
 
     <div class="login-brand">
-      <div class="login-top-badge">
-        <span class="login-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <div class="login-emblem" aria-hidden="true">
+        <div class="login-emblem-ring"></div>
+        <div class="login-emblem-mark">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
             <path d="M6 12v5c3 3 9 3 12 0v-5"/>
           </svg>
-        </span>
-        <span class="login-brand-name">Progress Plus</span>
+        </div>
       </div>
-      <div class="login-mascot-stage">
-        <div class="login-mascot-glow" aria-hidden="true"></div>
-        <img class="login-mascot-img" src="assets/ui/mascot-study.webp" alt="" width="210" height="190" />
-      </div>
+      <div class="login-brand-eyebrow ltr">Progress Plus</div>
       <h1 data-i18n>تركيز يومي، دراسة أذكى</h1>
       <p class="login-tagline" data-i18n>نقاطك، حصصك، وجباتك، ونقلك الجامعي في مكان واحد ممتع ومنظّم</p>
     </div>
@@ -97,7 +93,7 @@
   <!-- Main App Shell -->
   <div id="appShell" class="app-shell hidden">
     <header class="topbar">
-      <h2 id="topbarTitle" class="topbar-title" data-i18n>الرئيسية</h2>
+      <h1 id="topbarTitle" class="topbar-title" data-i18n>الرئيسية</h1>
       <div class="topbar-actions">
         <button id="btnSyncNow" type="button" class="icon-btn" aria-label="تحديث البيانات" data-i18n-attr="aria-label">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -121,26 +117,25 @@
     <main id="view-home" class="view active">
       <div id="homeHero" class="home-header"></div>
 
+      <section id="homeExamCard" class="home-exam-wrap" aria-label="أقرب امتحان وتحفيز اليوم" data-i18n-attr="aria-label"></section>
+
+      <div id="homeQuickBar" class="quick-pills-row"></div>
+
       <section class="home-section">
         <div class="home-sec-head">
           <div class="home-sec-label" data-i18n>برنامج اليوم</div>
-          <button type="button" class="home-see-all" data-nav="study" data-study-sub="timetable" data-i18n>عرض الكل</button>
+          <button type="button" class="home-see-all" data-nav="study" data-study-sub="timetable" data-tt-sub="classes" data-i18n>عرض الكل</button>
         </div>
-        <div class="plan-list">
-          <div id="homeNextClass" class="card card-tap plan-card" data-nav="study" data-study-sub="timetable"></div>
-          <div id="homeNextBus" class="card card-tap plan-card" data-nav="transport"></div>
-        </div>
-      </section>
-
-      <section class="home-section">
-        <div class="home-sec-label" data-i18n>نظرة سريعة</div>
-        <div class="bento-2">
-          <div id="homeGpaCard" class="card card-tap pastel-stat pastel-mint" data-nav="study" data-study-sub="grades"></div>
-          <div id="homeMealsStat" class="card card-tap pastel-stat pastel-sky" data-nav="meals"></div>
+        <div class="card plan-group-card">
+          <div id="homeNextClass" class="plan-card plan-row-item" data-nav="study" data-study-sub="timetable" data-tt-sub="classes"></div>
+          <div class="plan-row-divider" aria-hidden="true"></div>
+          <div id="homeNextBus" class="plan-card plan-row-item" data-nav="transport"></div>
+          <div class="plan-row-divider" aria-hidden="true"></div>
+          <div id="homeNextMeals" class="plan-card plan-row-item" data-nav="meals"></div>
         </div>
       </section>
 
-      <div id="homeQuickBar" class="quick-pills-row"></div>
+      <section id="homeAcademicStrip" class="home-section"></section>
     </main>
 
     <!-- 2. Cards -->
@@ -222,10 +217,10 @@
     <!-- 3. Study -->
     <main id="view-study" class="view">
       <div class="seg" role="tablist">
-        <button type="button" class="seg-btn active" data-study-tab="grades" data-i18n>النقاط</button>
-        <button type="button" class="seg-btn" data-study-tab="bilan" data-i18n>الكشف</button>
-        <button type="button" class="seg-btn" data-study-tab="timetable" data-i18n>التوقيت</button>
-        <button type="button" class="seg-btn" data-study-tab="status" data-i18n>الوضعية</button>
+        <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-study-tab="grades" data-i18n>النقاط</button>
+        <button type="button" class="seg-btn" role="tab" aria-selected="false" data-study-tab="bilan" data-i18n>الكشف</button>
+        <button type="button" class="seg-btn" role="tab" aria-selected="false" data-study-tab="timetable" data-i18n>التوقيت</button>
+        <button type="button" class="seg-btn" role="tab" aria-selected="false" data-study-tab="status" data-i18n>الوضعية</button>
       </div>
 
       <!-- Study: Grades & Appeals -->
@@ -247,13 +242,23 @@
 
       <!-- Study: Timetable & Exam Schedule -->
       <div id="study-timetable" class="stack hidden">
-        <div class="hero-row">
-          <div class="seg seg-subtle" style="flex:1">
-            <button type="button" class="seg-btn active" data-tt-mode="classes" data-i18n>الحصص</button>
-            <button type="button" class="seg-btn" data-tt-mode="exams" data-i18n>الامتحانات</button>
-          </div>
-          <button id="btnExportTT" type="button" class="btn btn-soft btn-sm" data-action="export-lockscreen" aria-label="تصدير لشاشة القفل" data-i18n-attr="aria-label"><svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
-          <button id="btnAddClass" type="button" class="btn btn-accent-soft btn-sm" data-action="open-add-class"><svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span data-i18n>حصة</span></button>
+        <div class="seg seg-subtle">
+          <button type="button" class="seg-btn active" data-tt-mode="classes" data-i18n>الحصص</button>
+          <button type="button" class="seg-btn" data-tt-mode="exams" data-i18n>الامتحانات</button>
+        </div>
+        <div class="tt-action-bar">
+          <button id="btnAddSchedule" type="button" class="btn btn-accent-soft btn-sm" data-action="open-add-schedule">
+            <svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span id="btnAddScheduleLabel" data-i18n>إضافة حصة</span>
+          </button>
+          <button id="btnSyncOfficialSchedule" type="button" class="btn btn-soft btn-sm" data-action="sync-official-schedule" data-mode="classes">
+            <svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span data-i18n>جلب الرسمي</span>
+          </button>
+          <button id="btnExportTT" type="button" class="btn btn-soft btn-sm" data-action="export-lockscreen" aria-label="تصدير لشاشة القفل" data-i18n-attr="aria-label">
+            <svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span data-i18n>تصدير</span>
+          </button>
         </div>
         <div id="ttClassesWrap" class="stack">
           <div id="ttDayStrip" class="week-strip"></div>
@@ -276,6 +281,7 @@
           </div>
           <button type="button" class="btn btn-accent-soft btn-sm" data-action="open-bourse-pdf" data-i18n>تجهيز ملف المنحة PDF</button>
         </div>
+        <div id="statusSpecialtiesCard" class="card"></div>
         <div id="statusGroupsCard" class="card"></div>
         <div id="statusResidenceCard" class="card"></div>
         <div id="statusQuitusCard" class="card"></div>
@@ -297,15 +303,15 @@
 
       <div id="depotsStatusBanner" class="hidden"></div>
 
-      <!-- Manual Meal Booking (Clean 3-Step Flow) -->
+      <!-- Manual Meal Booking (Simple & Direct) -->
       <div id="meals-manual" class="card meal-card stack">
         <div class="meal-step">
-          <div class="meal-step-lbl" data-i18n>1. اختر الأيام</div>
+          <div class="meal-step-lbl" data-i18n>الأيام</div>
           <div id="manualDayPills" class="day-pills"></div>
         </div>
 
         <div class="meal-step">
-          <div class="meal-step-lbl" data-i18n>2. اختر الوجبات</div>
+          <div class="meal-step-lbl" data-i18n>الوجبات</div>
           <div id="manualSlots"></div>
         </div>
 
@@ -314,44 +320,51 @@
         <button id="btnConfirmManualMeal" type="button" class="btn btn-primary" data-action="book-manual" data-i18n>تأكيد الحجز</button>
       </div>
 
-      <!-- Auto Weekly Meal Booking (Calm & Organized) -->
-      <div id="meals-auto" class="stack hidden" style="gap:12px">
+      <!-- Auto Weekly Meal Booking (Single Clean Card + Collapsible Advanced Options) -->
+      <div id="meals-auto" class="stack hidden">
         <div class="card meal-card stack">
           <div class="hero-row">
             <div style="display:flex;align-items:center;gap:8px">
-              <span class="bold" style="font-size:14.5px" data-i18n>الحجز التلقائي</span>
+              <span class="bold" style="font-size:15px" data-i18n>الحجز التلقائي</span>
               <span id="autoMealStatusTag" class="tag" data-i18n>متوقف</span>
             </div>
             <label class="switch">
-              <input id="autoMealToggle" type="checkbox" />
+              <input id="autoMealToggle" type="checkbox" aria-label="تفعيل الحجز التلقائي" data-i18n-attr="aria-label" />
               <span class="switch-track"></span>
             </label>
           </div>
           <div id="autoScheduleInfo" class="hidden"></div>
-          <div class="meal-auto-controls">
-            <div class="meal-auto-ctrl-row">
-              <span class="xs muted bold" data-i18n>مدة الدفعة</span>
-              <div id="autoBatchPills" class="auto-pill-group"></div>
-            </div>
-            <div class="meal-auto-ctrl-row">
-              <span class="xs muted bold" data-i18n>وقت التجديد</span>
-              <div id="autoThreshPills" class="auto-pill-group"></div>
-            </div>
-          </div>
-        </div>
 
-        <div class="card meal-card stack">
-          <div class="meal-step-row">
-            <span class="bold sm" data-i18n>البرنامج الأسبوعي</span>
-            <div style="display:flex;gap:6px">
-              <button type="button" class="meal-link-btn" data-action="copy-day-work" data-i18n>نسخ لأحد–خميس</button>
-              <span class="xs muted">•</span>
-              <button type="button" class="meal-link-btn" data-action="copy-day-all" data-i18n>لكل الأسبوع</button>
-            </div>
+          <div class="meal-divider" aria-hidden="true"></div>
+
+          <div class="meal-step">
+            <div class="meal-step-lbl" data-i18n>البرنامج الأسبوعي</div>
+            <div id="autoWeekStrip" class="week-strip"></div>
           </div>
-          <div id="autoWeekStrip" class="week-strip"></div>
+
           <div id="autoDaySlots"></div>
           <div id="autoDepotBox"></div>
+
+          <details class="meal-adv-details">
+            <summary class="meal-adv-summary" data-i18n>إعدادات متقدمة</summary>
+            <div class="meal-adv-body stack">
+              <div class="meal-auto-controls">
+                <div class="meal-auto-ctrl-row">
+                  <span class="xs muted bold" data-i18n>مدة الدفعة</span>
+                  <div id="autoBatchPills" class="auto-pill-group"></div>
+                </div>
+                <div class="meal-auto-ctrl-row">
+                  <span class="xs muted bold" data-i18n>وقت التجديد</span>
+                  <div id="autoThreshPills" class="auto-pill-group"></div>
+                </div>
+              </div>
+              <div class="meal-copy-row">
+                <button type="button" class="btn btn-soft btn-xs" style="flex:1" data-action="copy-day-work" data-i18n>نسخ لأحد–خميس</button>
+                <button type="button" class="btn btn-soft btn-xs" style="flex:1" data-action="copy-day-all" data-i18n>لكل الأسبوع</button>
+              </div>
+            </div>
+          </details>
+
           <button id="btnRunAutoNow" type="button" class="btn btn-primary" data-action="run-auto-now" data-i18n>حجز الدفعة الآن</button>
         </div>
       </div>

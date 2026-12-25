@@ -271,7 +271,7 @@
       return { token: String(data.token), uuid: String(data.uuid), username: String(username).trim() };
     }
 
-    async fetchAcademicProfile(token, uuid, existingProfile = null) {
+    async fetchAcademicProfile(token, uuid, existingProfile = null, preferredDiaId = '') {
       const T = (s, v) => (global.I18n ? global.I18n.t(s, v) : s);
       const safeUuid = encodeURIComponent(uuid);
       const annee = await this.request('GET', `${WEBETU_INFOS}/AnneeAcademiqueEncours`, { authHeader: token });
@@ -291,15 +291,28 @@
           : this.request('GET', `${WEBETU_INFOS}/image/${safeUuid}`, { authHeader: token }).catch(() => '')
       ], 3, 120);
 
-      let latest = null;
-      const dias = Array.isArray(diaList)
-        ? [...diaList].filter(Boolean).sort((a, b) => Number((b && b.id) || 0) - Number((a && a.id) || 0))
-        : [];
-      if (dias.length) {
-        latest = dias[0];
+      // Deduplicate & merge all dias from /dias and /anneeAcademique/{id}/dia (supports double specialty!)
+      const rawAllDias = [];
+      if (Array.isArray(diaList)) rawAllDias.push(...diaList.filter(Boolean));
+      if (Array.isArray(diaSingle)) rawAllDias.push(...diaSingle.filter(Boolean));
+      else if (diaSingle && typeof diaSingle === 'object') rawAllDias.push(diaSingle);
+
+      const diaMap = new Map();
+      for (const d of rawAllDias) {
+        const key = d && d.id != null ? String(d.id) : JSON.stringify(d || {});
+        const prev = diaMap.get(key) || {};
+        diaMap.set(key, { ...prev, ...d });
       }
-      const singleObj = Array.isArray(diaSingle) ? diaSingle[0] : diaSingle;
-      const dia = { ...(latest || {}), ...(singleObj || {}) };
+      const dias = Array.from(diaMap.values())
+        .sort((a, b) => Number((b && b.id) || 0) - Number((a && a.id) || 0));
+
+      const singleList = Array.isArray(diaSingle) ? diaSingle.filter(Boolean) : (diaSingle && typeof diaSingle === 'object' ? [diaSingle] : []);
+      const prefMatch = preferredDiaId ? dias.find(d => String(d.id) === String(preferredDiaId)) : null;
+      const defaultDia = prefMatch
+        || (singleList[0] ? { ...(dias.find(d => String(d.id) === String(singleList[0].id)) || {}), ...singleList[0] } : null)
+        || dias[0]
+        || {};
+      const dia = { ...defaultDia };
       if (!dia.uuid) dia.uuid = uuid;
 
       const diaId = dia.id;
@@ -327,12 +340,13 @@
       }
       const hebergements = Array.isArray(hebList) ? hebList : [];
       const hebergement = hebergements.find(x => x && x.idAnneeAcademique === anneeId)
-        || [...hebergements].reverse().find(x => x && x.idResidance != null)
+        || [...hebergements].reverse().find(x => x && (x.idResidance ?? x.idResidence ?? x.residenceId) != null)
         || hebergements[hebergements.length - 1]
         || null;
       if (wilaya == null) {
         wilaya = dia.wilayaId ?? dia.refCodeWilaya ?? (hebergement && (hebergement.idWilaya ?? hebergement.wilayaId)) ?? null;
       }
+      const residenceId = hebergement ? (hebergement.idResidance ?? hebergement.idResidence ?? hebergement.residenceId ?? null) : null;
 
       return {
         annee,
@@ -340,7 +354,7 @@
         dia,
         dias,
         wilaya,
-        residence: (hebergement && hebergement.idResidance != null) ? hebergement.idResidance : null,
+        residence: residenceId,
         hebergement,
         hebergements,
         transport: Array.isArray(transportResp) ? transportResp[0] : transportResp,
@@ -548,6 +562,36 @@
         payload: { uuid, wilaya: wilaya ?? null, residence: residence ?? null, token: progresToken, details },
         authHeader: `Bearer ${onouToken}`
       });
+    }
+
+    async reserveMealBatchResilient(opts) {
+      const dates = Array.isArray(opts.dates) ? opts.dates.filter(Boolean).slice(0, 3) : [];
+      if (!dates.length) return { booked: 0, failedDates: [], lastError: null };
+      try {
+        await this.reserveMealBatch({ ...opts, dates });
+        return { booked: dates.length, failedDates: [], lastError: null };
+      } catch (batchErr) {
+        // Propagate auth errors immediately so withOnouRetry can refresh the ONOU token
+        if (batchErr && (batchErr.status === 401 || batchErr.status === 403)) throw batchErr;
+        if (dates.length <= 1) {
+          return { booked: 0, failedDates: dates, lastError: batchErr };
+        }
+        // Retry date-by-date so a single unavailable/already-booked day never blocks the rest
+        let booked = 0;
+        const failedDates = [];
+        let lastError = batchErr;
+        for (const dt of dates) {
+          try {
+            await this.reserveMealBatch({ ...opts, dates: [dt] });
+            booked += 1;
+          } catch (singleErr) {
+            if (singleErr && (singleErr.status === 401 || singleErr.status === 403)) throw singleErr;
+            failedDates.push(dt);
+            lastError = singleErr;
+          }
+        }
+        return { booked, failedDates, lastError };
+      }
     }
 
     async deleteReservation({ id, onouToken, uuid, wilaya, residence, progresToken }) {

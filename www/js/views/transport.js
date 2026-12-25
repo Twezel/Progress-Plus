@@ -65,8 +65,8 @@
             <span class="bold" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(bName)}</span>
           </div>
           <div style="display:flex;gap:6px">
-            <button type="button" class="btn ${isFav ? 'btn-accent-soft' : 'btn-soft'} btn-xs" data-action="toggle-fav-bus" data-id="${escapeHtml(id)}">${isFav ? ICONS.starFilled : ICONS.starOutline}</button>
-            ${b.isCustom ? `<button type="button" class="btn btn-danger-soft btn-xs" data-action="del-bus" data-id="${escapeHtml(id)}">${ICONS.trash}</button>` : ''}
+            <button type="button" class="btn ${isFav ? 'btn-accent-soft' : 'btn-soft'} btn-xs" data-action="toggle-fav-bus" data-id="${escapeHtml(id)}" aria-label="${escapeHtml(isFav ? T('إزالة من المحفوظة') : T('حفظ في المفضلة'))}" aria-pressed="${isFav ? 'true' : 'false'}">${isFav ? ICONS.starFilled : ICONS.starOutline}</button>
+            ${b.isCustom ? `<button type="button" class="btn btn-danger-soft btn-xs" data-action="del-bus" data-id="${escapeHtml(id)}" aria-label="${escapeHtml(T('حذف الخط'))}">${ICONS.trash}</button>` : ''}
           </div>
         </div>
         ${(b.stops && b.stops.length) ? `<div class="stops-list">${b.stops.map(s => `<div class="stop-row">${escapeHtml(s)}</div>`).join('')}</div>` : ''}

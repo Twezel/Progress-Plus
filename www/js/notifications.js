@@ -2,7 +2,7 @@
   'use strict';
 
   const App = global.WebetuApp;
-  const NOTIF_CHANNEL_ID = 'progress_alerts_v2';
+  const NOTIF_CHANNEL_ID = 'progress_alerts_v3';
   let notifChannelReady = false;
   let scheduleChain = Promise.resolve(0);
 
@@ -46,6 +46,7 @@
         description: T('تنبيهات الحصص، الحافلات، الامتحانات، النقاط، والكشوف'),
         importance: 4,
         visibility: 1,
+        sound: 'default',
         vibration: true,
         lights: true,
         lightColor: '#10B981'
@@ -339,18 +340,21 @@
       if (!added) break;
     }
 
-    // Schedule exam reminders (evening before at 19:00 + 1 hour before exam)
-    const exams = (App.state.study && App.state.study.examSchedule) || [];
+    // Schedule exam reminders (evening before at 19:00 + 1 hour before exam) for both official & custom exams
+    const exams = typeof App.getAllExams === 'function'
+      ? App.getAllExams()
+      : ((App.state.study && App.state.study.examSchedule) || []);
     for (const ex of exams) {
       if (examItems.length >= 16) break;
       const parsed = parseExamTriggerUtcMs(ex);
       if (!parsed) continue;
-      const name = pick(ex.mcLibelleAr, ex.mcLibelleFr) || ex.libelle || T('امتحان');
-      const room = ex.salle || ex.refLieuDesignation || '';
+      const name = ex.title || pick(ex.mcLibelleAr, ex.mcLibelleFr) || ex.libelle || T('امتحان');
+      const room = ex.room || ex.salle || ex.refLieuDesignation || '';
       if (parsed.dayBefore19UtcMs > minFutureMs && examItems.length < 16) {
         examItems.push({
           id: nid++,
           triggerAtMs: parsed.dayBefore19UtcMs,
+          kind: 'exam',
           title: T('امتحان غداً: {name}', { name }),
           body: `${parsed.hh}:${parsed.mm}${room ? ' • ' + room : ''}`
         });
@@ -360,80 +364,146 @@
         examItems.push({
           id: nid++,
           triggerAtMs: hourBeforeMs,
+          kind: 'exam',
           title: T('امتحان بعد ساعة: {name}', { name }),
           body: `${parsed.hh}:${parsed.mm}${room ? ' • ' + room : ''}`
         });
       }
     }
 
-    // Schedule anti-waste auto-meal reminders (08:00 - 10:00 Algeria time on upcoming renewal days, highlighting weekends)
-    const antiWasteItems = [];
-    if (App.state.autoMeals && App.state.autoMeals.enabled && App.state.session && App.state.session.uuid && typeof App.getAutoMealScheduleSlots === 'function') {
-      const slots = App.getAutoMealScheduleSlots(App.state.session.uuid);
-      const batchDays = Math.min(3, Math.max(1, Number(App.state.autoMeals.batchDays || 3)));
-      const renewThreshold = Math.min(2, Math.max(0, Number(App.state.autoMeals.renewThreshold ?? 0)));
-      const plan = App.state.autoMeals.plan || {};
-      const lastAutoDate = String(App.state.autoMeals.lastAutoDate || '');
-      const simBookedDates = new Set(
-        (App.state.reservations || [])
-          .map(r => String(r.date_reserve || r.date || '').slice(0, 10))
-          .filter(Boolean)
-      );
-
+    // Schedule daily 09:00 Algeria-time countdown + motivational quote for the nearest upcoming exam (next 7 days)
+    const dailyExamItems = [];
+    if (typeof App.getNextUpcomingExam === 'function' && typeof App.getDailyMotivation === 'function') {
       for (let off = 0; off <= 6; off++) {
         const d = App.addDays(dzToday, off);
-        const dayISO = App.formatDateISO(d);
-        if (off === 0 && lastAutoDate === dayISO) continue;
-
-        let futureCovered = 0;
-        simBookedDates.forEach(dt => { if (dt > dayISO) futureCovered++; });
-        if (futureCovered > renewThreshold) continue;
-
-        const targetDayNames = [];
-        const targetIsos = [];
-        let hasWeekend = false;
-        for (let k = 1; k <= batchDays; k++) {
-          const td = App.addDays(d, k);
-          const tIso = App.formatDateISO(td);
-          if (simBookedDates.has(tIso)) continue;
-          const dw = td.getDay();
-          const dayPlan = plan[dw] || {};
-          const hasAnyMeal = App.MEALS.some(m => dayPlan[m.id] && dayPlan[m.id].enabled);
-          if (hasAnyMeal) {
-            targetIsos.push(tIso);
-            targetDayNames.push(global.I18n ? global.I18n.dayName(dw) : App.DAYS_AR[dw]);
-            if (dw === 5 || dw === 6) hasWeekend = true;
-          }
-        }
-
-        if (!targetIsos.length) continue;
-
-        const triggerAtMs = algeriaWallTimeToUtcMs(d, slots.antiWasteMin);
-        if (triggerAtMs > minFutureMs) {
-          const daysListStr = targetDayNames.join(global.I18n && !global.I18n.isRtl() ? ', ' : '، ');
-          const batchText = batchDays === 1 ? T('يوم واحد') : (batchDays === 2 ? T('يومين متتاليين') : T('3 أيام متتالية'));
-          antiWasteItems.push({
-            id: 58000 + off,
-            triggerAtMs,
-            kind: 'anti_waste',
-            title: hasWeekend
-              ? T('تنبيه قبل الحجز التلقائي (بعد 15 دقيقة) • الويكند')
-              : T('تنبيه قبل الحجز التلقائي (بعد 15 دقيقة)'),
-            body: T('سيتم الحجز التلقائي لـ {batch} ({days}) الساعة {time}، تأكد من إلغاء الحجز التلقائي إذا لم تكن ستستفيد من الحجوزات 😁', {
-              batch: batchText,
-              days: daysListStr,
-              time: slots.autoBookTime
-            })
-          });
-        }
-
-        // Advance simulation assuming auto-booking runs at slots.autoBookTime on day d
-        targetIsos.forEach(iso => simBookedDates.add(iso));
+        const dayMorning = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 0, 0, 0);
+        const nextInfo = App.getNextUpcomingExam(dayMorning);
+        if (!nextInfo || !nextInfo.exam) continue;
+        const triggerAtMs = algeriaWallTimeToUtcMs(d, 9 * 60);
+        if (triggerAtMs <= minFutureMs) continue;
+        const quote = App.getDailyMotivation(d);
+        const title = nextInfo.daysLeft === 0
+          ? T('امتحان اليوم: {name}', { name: nextInfo.exam.title })
+          : (nextInfo.daysLeft === 1
+            ? T('بقي يوم واحد على امتحان {name}', { name: nextInfo.exam.title })
+            : T('بقي {d} يوم على امتحان {name}', { d: nextInfo.daysLeft, name: nextInfo.exam.title }));
+        dailyExamItems.push({
+          id: 59000 + off,
+          triggerAtMs,
+          kind: 'exam_daily',
+          title,
+          body: quote
+        });
       }
     }
 
-    return [...classItems, ...busItems, ...examItems, ...antiWasteItems];
+    const antiWasteItems = buildAntiWasteReminderItems(nowMs);
+    return [...classItems, ...busItems, ...examItems, ...dailyExamItems, ...antiWasteItems];
   }
+
+  function buildAntiWasteReminderItems(nowMs = Date.now()) {
+    const minFutureMs = nowMs + 5000;
+    const dzToday = App.getAlgeriaToday();
+    const antiWasteItems = [];
+    if (!(App.state.autoMeals && App.state.autoMeals.enabled && App.state.session && App.state.session.uuid && typeof App.getAutoMealScheduleSlots === 'function')) {
+      return antiWasteItems;
+    }
+
+    const slots = App.getAutoMealScheduleSlots(App.state.session.uuid);
+    const batchDays = Math.min(3, Math.max(1, Number(App.state.autoMeals.batchDays || 3)));
+    const renewThreshold = Math.min(2, Math.max(0, Number(App.state.autoMeals.renewThreshold ?? 0)));
+    const plan = App.state.autoMeals.plan || {};
+    const lastAutoDate = String(App.state.autoMeals.lastAutoDate || '');
+    const lastAntiWasteDate = String(App.state.autoMeals.lastAntiWasteDate || '');
+    const simBookedDates = new Set(
+      (App.state.reservations || [])
+        .map(r => String(r.date_reserve || r.date || '').slice(0, 10))
+        .filter(Boolean)
+    );
+
+    for (let off = 0; off <= 13; off++) {
+      const d = App.addDays(dzToday, off);
+      const dayISO = App.formatDateISO(d);
+      if (off === 0 && (lastAutoDate === dayISO || lastAntiWasteDate === dayISO)) continue;
+
+      let futureCovered = 0;
+      simBookedDates.forEach(dt => { if (dt > dayISO) futureCovered++; });
+      if (futureCovered > renewThreshold) continue;
+
+      const targetDayNames = [];
+      const targetIsos = [];
+      let hasWeekend = false;
+      for (let k = 1; k <= batchDays; k++) {
+        const td = App.addDays(d, k);
+        const tIso = App.formatDateISO(td);
+        if (simBookedDates.has(tIso)) continue;
+        const dw = td.getDay();
+        const dayPlan = plan[dw] || {};
+        const hasAnyMeal = App.MEALS.some(m => dayPlan[m.id] && dayPlan[m.id].enabled);
+        if (hasAnyMeal) {
+          targetIsos.push(tIso);
+          targetDayNames.push(global.I18n ? global.I18n.dayName(dw) : App.DAYS_AR[dw]);
+          if (dw === 5 || dw === 6) hasWeekend = true;
+        }
+      }
+
+      if (!targetIsos.length) continue;
+
+      const triggerAtMs = algeriaWallTimeToUtcMs(d, slots.antiWasteMin);
+      if (triggerAtMs <= minFutureMs) {
+        // Today's anti-waste time already passed without booking yet: do NOT mark targetIsos as booked,
+        // so tomorrow's renewal alert IS still scheduled!
+        continue;
+      }
+
+      const daysListStr = targetDayNames.join(global.I18n && !global.I18n.isRtl() ? ', ' : '، ');
+      const batchText = batchDays === 1 ? T('يوم واحد') : (batchDays === 2 ? T('يومين متتاليين') : T('3 أيام متتالية'));
+      antiWasteItems.push({
+        id: 58000 + off,
+        triggerAtMs,
+        kind: 'anti_waste',
+        dayISO,
+        dayOfWeek: d.getDay(),
+        antiWasteTime: slots.antiWasteTime,
+        autoBookTime: slots.autoBookTime,
+        targetDayNames,
+        hasWeekend,
+        title: hasWeekend
+          ? T('تنبيه قبل الحجز التلقائي (بعد 15 دقيقة) • الويكند')
+          : T('تنبيه قبل الحجز التلقائي (بعد 15 دقيقة)'),
+        body: T('سيتم الحجز التلقائي لـ {batch} ({days}) الساعة {time}، تأكد من إلغاء الحجز التلقائي إذا لم تكن ستستفيد من الحجوزات 😁', {
+          batch: batchText,
+          days: daysListStr,
+          time: slots.autoBookTime
+        })
+      });
+
+      // Advance simulation assuming auto-booking runs at slots.autoBookTime on day d
+      targetIsos.forEach(iso => simBookedDates.add(iso));
+    }
+    return antiWasteItems;
+  }
+
+  function getNextAntiWasteInfo() {
+    const items = buildAntiWasteReminderItems(Date.now());
+    if (!items.length) return null;
+    const first = items[0];
+    const dzToday = App.getAlgeriaToday();
+    const todayISO = App.formatDateISO(dzToday);
+    const tomorrowISO = App.formatDateISO(App.addDays(dzToday, 1));
+    const dayLabel = first.dayISO === todayISO
+      ? T('اليوم')
+      : (first.dayISO === tomorrowISO
+        ? T('غداً')
+        : (global.I18n ? global.I18n.dayName(first.dayOfWeek) : App.DAYS_AR[first.dayOfWeek]));
+    return {
+      ...first,
+      dayLabel,
+      isToday: first.dayISO === todayISO,
+      isTomorrow: first.dayISO === tomorrowISO
+    };
+  }
+
 
   async function _scheduleLocalRemindersInternal() {
     const plug = getLocalNotifPlugin();
@@ -441,7 +511,9 @@
     if (!plug && !nativeRem) return 0;
 
     try {
-      if (!App.state.localNotifEnabled) {
+      const wantGeneral = Boolean(App.state.localNotifEnabled);
+      const wantAntiWaste = Boolean(App.state.autoMeals && App.state.autoMeals.enabled);
+      if (!wantGeneral && !wantAntiWaste) {
         await cancelManagedLocalNotifications();
         return 0;
       }
@@ -449,7 +521,9 @@
       if (!ok) return 0;
       await ensureNotifChannel();
 
-      const items = buildScheduledReminderList();
+      const items = wantGeneral
+        ? buildScheduledReminderList()
+        : buildAntiWasteReminderItems(Date.now());
 
       // Primary path on Android: native AlarmManager + ReminderAlarmReceiver (no Capacitor Parcelable crash, survives reboots)
       if (nativeRem) {
@@ -534,7 +608,9 @@
     }
     const classTotal = [0, 1, 2, 3, 4, 5, 6].reduce((acc, d) => acc + App.getAllClassesForDay(d).length, 0);
     const favBusTotal = App.getAllBuses().filter(b => App.state.favBusIds.includes(String(b.id))).length;
-    const examTotal = ((App.state.study && App.state.study.examSchedule) || []).length;
+    const examTotal = typeof App.getAllExams === 'function'
+      ? App.getAllExams().length
+      : ((App.state.study && App.state.study.examSchedule) || []).length;
     App.ui.notifDiag = {
       isNative: Boolean(plug || nativeRem),
       displayPerm,
@@ -779,6 +855,9 @@
     ensureNotifPermission,
     fireInstantLocalNotif,
     fireDelayedTestNotif,
+    buildScheduledReminderList,
+    buildAntiWasteReminderItems,
+    getNextAntiWasteInfo,
     cancelManagedLocalNotifications,
     scheduleLocalReminders,
     collectNotifDiagnostics,

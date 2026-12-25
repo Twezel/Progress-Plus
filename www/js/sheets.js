@@ -3,7 +3,6 @@
 
   const App = global.WebetuApp;
 
-  const SUPPORT_EMAIL = 'bamyn.187@gmail.com';
   const TELEGRAM_CHANNEL_URL = 'https://t.me/Progress_plus12';
   const TELEGRAM_HANDLE = '@Progress_plus12';
   const TELEGRAM_SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -16,7 +15,6 @@
   ];
 
   const SHEET_ICONS = {
-    mail: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
     copy: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
     update: '<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
     logout: '<svg class="svg-ico sm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
@@ -31,11 +29,19 @@
     if (!box) return;
     const permCls = diag.displayPerm === 'granted' ? 'tag-ok' : (diag.displayPerm === 'denied' ? 'tag-danger' : 'tag-warn');
     const permTxt = diag.displayPerm === 'granted' ? T('مسموح') : (diag.displayPerm === 'denied' ? T('مرفوض') : (diag.isNative ? T('غير محدد') : T('متصفح')));
+    const exactRow = (diag.isNative && diag.exactAlarm === 'denied') ? `
+      <div class="settings-divider"></div>
+      <button type="button" class="settings-row settings-row-btn" data-action="open-exact-alarm">
+        <span class="xs bold" style="color:var(--amber)">${App.escapeHtml(T('تفعيل المنبّهات الدقيقة للتنبيهات'))}</span>
+        <span class="tag tag-warn">${App.escapeHtml(T('تفعيل'))}</span>
+      </button>
+    ` : '';
     box.innerHTML = `
       <div class="settings-row">
         <span class="xs muted">${App.escapeHtml(T('إذن الإشعارات'))}</span>
         <span class="tag ${permCls}">${App.escapeHtml(permTxt)}</span>
       </div>
+      ${exactRow}
     `;
   }
 
@@ -48,12 +54,17 @@
       : `<span>${escapeHtml(info.initial)}</span>`;
 
     const accents = [
-      { id: 'emerald', hex: '#10B981' },
-      { id: 'sky', hex: '#0EA5E9' },
-      { id: 'violet', hex: '#6C5CE7' },
-      { id: 'amber', hex: '#F59E0B' },
-      { id: 'rose', hex: '#F43F5E' }
+      { id: 'emerald', hex: '#059669', label: T('أخضر زمردي') },
+      { id: 'teal', hex: '#0D9488', label: T('تركواز') },
+      { id: 'sky', hex: '#0284C7', label: T('أزرق سماوي') },
+      { id: 'indigo', hex: '#4F46E5', label: T('نيلي') },
+      { id: 'violet', hex: '#7C3AED', label: T('بنفسجي') },
+      { id: 'rose', hex: '#E11D48', label: T('وردي قرمزي') },
+      { id: 'amber', hex: '#D97706', label: T('عنبري') },
+      { id: 'slate', hex: '#475569', label: T('رمادي فحمي') }
     ];
+    const activeAccent = state.accent || 'emerald';
+    const activeTheme = state.theme || 'light';
     const remindMin = Number(state.classRemindBeforeMin || 15);
     const notifOn = Boolean(state.localNotifEnabled);
     const curLang = global.I18n ? global.I18n.getLang() : 'ar';
@@ -80,18 +91,25 @@
             </div>
           </div>
           <div class="settings-divider"></div>
-          <div class="settings-row">
-            <span class="sm bold">${escapeHtml(T('الوضع'))}</span>
-            <div class="seg seg-subtle" style="width:142px">
-              <button type="button" class="seg-btn ${state.theme === 'dark' ? 'active' : ''}" data-action="set-theme" data-val="dark">${escapeHtml(T('داكن'))}</button>
-              <button type="button" class="seg-btn ${state.theme === 'light' ? 'active' : ''}" data-action="set-theme" data-val="light">${escapeHtml(T('فاتح'))}</button>
+          <div class="settings-col">
+            <div class="settings-row-tight">
+              <span class="sm bold">${escapeHtml(T('الوضع'))}</span>
+              ${activeTheme === 'system' ? `<span class="xs muted">${escapeHtml(T('يتبع نظام الجهاز'))}</span>` : ''}
+            </div>
+            <div class="seg seg-subtle theme-seg-3">
+              <button type="button" class="seg-btn ${activeTheme === 'system' ? 'active' : ''}" data-action="set-theme" data-val="system">${escapeHtml(T('النظام'))}</button>
+              <button type="button" class="seg-btn ${activeTheme === 'light' ? 'active' : ''}" data-action="set-theme" data-val="light">${escapeHtml(T('فاتح'))}</button>
+              <button type="button" class="seg-btn ${activeTheme === 'dark' ? 'active' : ''}" data-action="set-theme" data-val="dark">${escapeHtml(T('داكن'))}</button>
             </div>
           </div>
           <div class="settings-divider"></div>
-          <div class="settings-row">
-            <span class="sm bold">${escapeHtml(T('اللون الرئيسي'))}</span>
-            <div class="swatches">
-              ${accents.map(a => `<button type="button" class="swatch ${state.accent === a.id ? 'active' : ''}" style="background:${a.hex}" data-action="set-accent" data-val="${a.id}" aria-label="${a.id}"></button>`).join('')}
+          <div class="settings-col">
+            <div class="settings-row-tight">
+              <span class="sm bold">${escapeHtml(T('لون التطبيق'))}</span>
+              <span class="xs muted">${escapeHtml((accents.find(a => a.id === activeAccent) || accents[0]).label)}</span>
+            </div>
+            <div class="swatches swatches-grid">
+              ${accents.map(a => `<button type="button" class="swatch ${activeAccent === a.id ? 'active' : ''}" style="background:${a.hex}" data-action="set-accent" data-val="${a.id}" aria-label="${escapeHtml(a.label)}" aria-pressed="${activeAccent === a.id ? 'true' : 'false'}"></button>`).join('')}
             </div>
           </div>
         </div>
@@ -106,7 +124,7 @@
               <div class="xs muted">${escapeHtml(T('تعمل في الخلفية للنقاط، الامتحانات، الحصص والإطعام'))}</div>
             </div>
             <label class="switch">
-              <input id="localNotifToggle" type="checkbox" ${notifOn ? 'checked' : ''} />
+              <input id="localNotifToggle" type="checkbox" aria-label="${escapeHtml(T('تنبيهات الهاتف'))}" ${notifOn ? 'checked' : ''} />
               <span class="switch-track"></span>
             </label>
           </div>
@@ -142,20 +160,38 @@
             </span>
             <span class="muted dir-chev">${ICONS.chevronLeft}</span>
           </button>
+          <div class="settings-divider"></div>
+          <div class="settings-row settings-row-col">
+            <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px">
+              <div>
+                <div class="sm bold">${escapeHtml(T('النسخ الاحتياطي للإعدادات'))}</div>
+                <div class="xs muted">${escapeHtml(T('تُحفظ إعداداتك وجداولك تلقائياً على الهاتف لتبقى بعد إعادة التثبيت'))}</div>
+              </div>
+              <span class="tag tag-ok">${escapeHtml(T('تلقائي'))}</span>
+            </div>
+            <div class="btn-row" style="width:100%;margin-top:8px">
+              <button type="button" class="btn btn-soft btn-xs" style="flex:1" data-action="export-settings-backup">${escapeHtml(T('حفظ نسخة الآن'))}</button>
+              <button type="button" class="btn btn-accent-soft btn-xs" style="flex:1" data-action="import-settings-backup">${escapeHtml(T('استعادة نسخة'))}</button>
+            </div>
+            <input id="settingsBackupFileInput" type="file" accept=".json,application/json" class="hidden" aria-label="${escapeHtml(T('اختيار ملف النسخة الاحتياطية'))}" />
+          </div>
         </div>
       </div>
 
       <div class="settings-section">
         <div class="settings-sec-title">${escapeHtml(T('الدعم والمعلومات'))}</div>
         <div class="settings-group">
-          <button type="button" class="settings-row settings-row-btn" data-action="open-telegram-popup">
-            <span class="settings-ico-wrap settings-ico-tg">${SHEET_ICONS.telegram}</span>
-            <span class="settings-row-copy">
-              <span class="sm bold">${escapeHtml(T('قناة التطبيق على تلجرام'))}</span>
-              <span class="xs muted ltr">${TELEGRAM_HANDLE}</span>
-            </span>
-            <span class="muted dir-chev">${ICONS.chevronLeft}</span>
-          </button>
+          <div class="settings-action-wrap">
+            <button type="button" class="settings-row settings-row-btn" data-action="contact-support">
+              <span class="settings-ico-wrap settings-ico-tg">${SHEET_ICONS.telegram}</span>
+              <span class="settings-row-copy">
+                <span class="sm bold">${escapeHtml(T('التبليغ عن مشكلة أو اقتراح'))}</span>
+                <span class="xs muted">${escapeHtml(T('عبر قناتنا على تلجرام'))} • <span class="ltr">${TELEGRAM_HANDLE}</span></span>
+              </span>
+              <span class="muted dir-chev">${ICONS.chevronLeft}</span>
+            </button>
+            <button type="button" class="settings-copy-btn" data-action="copy-telegram-link" aria-label="${escapeHtml(T('نسخ رابط قناة تلجرام'))}" title="${escapeHtml(T('نسخ الرابط'))}">${SHEET_ICONS.copy}</button>
+          </div>
           <div class="settings-divider"></div>
           <button type="button" class="settings-row settings-row-btn" data-action="check-app-update">
             <span class="settings-ico-wrap settings-ico-blue">${SHEET_ICONS.update}</span>
@@ -165,18 +201,6 @@
             </span>
             <span class="muted dir-chev">${ICONS.chevronLeft}</span>
           </button>
-          <div class="settings-divider"></div>
-          <div class="settings-action-wrap">
-            <button type="button" class="settings-row settings-row-btn" data-action="contact-support">
-              <span class="settings-ico-wrap settings-ico-accent">${SHEET_ICONS.mail}</span>
-              <span class="settings-row-copy">
-                <span class="sm bold">${escapeHtml(T('التبليغ عن مشكلة أو اقتراح'))}</span>
-                <span class="xs muted ltr">${SUPPORT_EMAIL}</span>
-              </span>
-              <span class="muted dir-chev">${ICONS.chevronLeft}</span>
-            </button>
-            <button type="button" class="settings-copy-btn" data-action="copy-support-email" aria-label="${escapeHtml(T('نسخ البريد الإلكتروني'))}" title="${escapeHtml(T('نسخ البريد'))}">${SHEET_ICONS.copy}</button>
-          </div>
           <div class="settings-divider"></div>
           <button type="button" class="settings-row settings-row-btn" data-action="open-policy">
             <span class="settings-ico-wrap settings-ico-amber">${ICONS.shield}</span>
@@ -278,24 +302,47 @@
     const { escapeHtml, DAYS_AR, openSheet, ui } = App;
     const dayLbl = (i) => (global.I18n ? global.I18n.dayName(i) : DAYS_AR[i]);
     openSheet(`
-      <div class="sheet-title">${escapeHtml(T('إضافة حصة'))}</div>
+      <div class="sheet-title">
+        <span>${escapeHtml(T('إضافة حصة'))}</span>
+        <button type="button" class="btn btn-accent-soft btn-xs" data-action="open-import-schedule" data-kind="classes">${escapeHtml(T('استيراد من صديق'))}</button>
+      </div>
       <form id="addClassForm" class="stack">
-        <div class="field"><label>${escapeHtml(T('اسم المقياس'))}</label><input id="clsTitle" class="input" required /></div>
+        <div class="field"><label for="clsTitle">${escapeHtml(T('اسم المقياس'))}</label><input id="clsTitle" class="input" required /></div>
         <div class="bento-2">
           <div class="field">
-            <label>${escapeHtml(T('اليوم'))}</label>
+            <label for="clsDay">${escapeHtml(T('اليوم'))}</label>
             <select id="clsDay" class="select">${DAYS_AR.map((_, i) => `<option value="${i}" ${i === ui.ttDay ? 'selected' : ''}>${escapeHtml(dayLbl(i))}</option>`).join('')}</select>
           </div>
           <div class="field">
-            <label>${escapeHtml(T('النوع'))}</label>
+            <label for="clsType">${escapeHtml(T('النوع'))}</label>
             <select id="clsType" class="select"><option value="محاضرة">${escapeHtml(T('محاضرة'))}</option><option value="TD">TD</option><option value="TP">TP</option></select>
           </div>
         </div>
         <div class="bento-2">
-          <div class="field"><label>${escapeHtml(T('البداية'))}</label><input id="clsStart" class="input ltr" type="time" value="08:30" required /></div>
-          <div class="field"><label>${escapeHtml(T('القاعة'))}</label><input id="clsRoom" class="input" /></div>
+          <div class="field"><label for="clsStart">${escapeHtml(T('البداية'))}</label><input id="clsStart" class="input ltr" type="time" value="08:30" required /></div>
+          <div class="field"><label for="clsRoom">${escapeHtml(T('القاعة'))}</label><input id="clsRoom" class="input" /></div>
         </div>
         <button type="submit" class="btn btn-primary">${escapeHtml(T('حفظ'))}</button>
+      </form>
+    `);
+  }
+
+  function openAddExamSheet() {
+    const { escapeHtml, openSheet, getAlgeriaToday, formatDateISO, addDays } = App;
+    const defDate = formatDateISO(addDays(getAlgeriaToday(), 7));
+    openSheet(`
+      <div class="sheet-title">
+        <span>${escapeHtml(T('إضافة امتحان'))}</span>
+        <button type="button" class="btn btn-accent-soft btn-xs" data-action="open-import-schedule" data-kind="exams">${escapeHtml(T('استيراد من صديق'))}</button>
+      </div>
+      <form id="addExamForm" class="stack">
+        <div class="field"><label for="exTitle">${escapeHtml(T('اسم المقياس'))}</label><input id="exTitle" class="input" required /></div>
+        <div class="bento-2">
+          <div class="field"><label for="exDate">${escapeHtml(T('التاريخ'))}</label><input id="exDate" class="input ltr" type="date" value="${escapeHtml(defDate)}" required /></div>
+          <div class="field"><label for="exTime">${escapeHtml(T('التوقيت'))}</label><input id="exTime" class="input ltr" type="time" value="08:30" required /></div>
+        </div>
+        <div class="field"><label for="exRoom">${escapeHtml(T('القاعة / المدرج (اختياري)'))}</label><input id="exRoom" class="input" /></div>
+        <button type="submit" class="btn btn-primary">${escapeHtml(T('حفظ الامتحان'))}</button>
       </form>
     `);
   }
@@ -306,11 +353,11 @@
       <div class="sheet-title">${escapeHtml(T('إضافة خط نقل'))}</div>
       <form id="addBusForm" class="stack">
         <div class="bento-2">
-          <div class="field"><label>${escapeHtml(T('الرمز'))}</label><input id="busCode" class="input ltr" required /></div>
-          <div class="field"><label>${escapeHtml(T('اسم الخط'))}</label><input id="busName" class="input" required /></div>
+          <div class="field"><label for="busCode">${escapeHtml(T('الرمز'))}</label><input id="busCode" class="input ltr" required /></div>
+          <div class="field"><label for="busName">${escapeHtml(T('اسم الخط'))}</label><input id="busName" class="input" required /></div>
         </div>
-        <div class="field"><label>${escapeHtml(T('المحطات (مفصولة بفاصلة)'))}</label><input id="busStops" class="input" /></div>
-        <div class="field"><label>${escapeHtml(T('الأوقات (مثال: 07:30, 08:15)'))}</label><input id="busTimes" class="input ltr" required /></div>
+        <div class="field"><label for="busStops">${escapeHtml(T('المحطات (مفصولة بفاصلة)'))}</label><input id="busStops" class="input" /></div>
+        <div class="field"><label for="busTimes">${escapeHtml(T('الأوقات (مثال: 07:30, 08:15)'))}</label><input id="busTimes" class="input ltr" required /></div>
         <button type="submit" class="btn btn-primary">${escapeHtml(T('حفظ'))}</button>
       </form>
     `);
@@ -423,6 +470,7 @@
     openNotifsSheet,
     openAppealSheet,
     openAddClassSheet,
+    openAddExamSheet,
     openAddBusSheet,
     openTelegramPopup,
     closeTelegramPopup,

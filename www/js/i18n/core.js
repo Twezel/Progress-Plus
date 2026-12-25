@@ -141,6 +141,87 @@
     'طرأ تحديث على وضعية اشتراك النقل الجامعي': {
       fr: 'Votre abonnement au transport universitaire a été mis à jour',
       en: 'Your university transport subscription was updated'
-    }
+    },
+    'تم لصق الكود': { fr: 'Code collé', en: 'Code pasted' },
+    'الحافظة فارغة': { fr: 'Le presse-papiers est vide', en: 'Clipboard is empty' },
+    'اضغط مطولاً داخل المربع واختر لصق': { fr: 'Appuyez longuement dans le champ et choisissez Coller', en: 'Long-press the box and choose Paste' },
+    'نسخة احتياطية لإعدادات Progress Plus': { fr: 'Sauvegarde des paramètres Progress Plus', en: 'Progress Plus Settings Backup' },
+    'حفظ أو مشاركة النسخة الاحتياطية': { fr: 'Enregistrer ou partager la sauvegarde', en: 'Save or share backup' },
+    'تم حفظ النسخة الاحتياطية بنجاح': { fr: 'Sauvegarde enregistrée avec succès', en: 'Backup saved successfully' },
+    'تم حفظ النسخة الاحتياطية على الهاتف (Documents/Progress-Plus)': {
+      fr: 'Sauvegarde enregistrée sur le téléphone (Documents/Progress-Plus)',
+      en: 'Backup saved on phone (Documents/Progress-Plus)'
+    },
+    'تم تحميل ملف النسخة الاحتياطية': { fr: 'Fichier de sauvegarde téléchargé', en: 'Backup file downloaded' },
+    'تم حفظ الإعدادات محلياً': { fr: 'Paramètres enregistrés localement', en: 'Settings saved locally' },
+    'تمت استعادة إعداداتك وجداولك بنجاح': { fr: 'Paramètres et emplois du temps restaurés', en: 'Settings and schedules restored successfully' },
+    'ملف النسخة الاحتياطية غير صالح': { fr: 'Fichier de sauvegarde invalide', en: 'Invalid backup file' },
+    'النسخ الاحتياطي للإعدادات': { fr: 'Sauvegarde des paramètres', en: 'Settings Backup' },
+    'تُحفظ إعداداتك وجداولك تلقائياً على الهاتف لتبقى بعد إعادة التثبيت': {
+      fr: 'Vos paramètres et emplois du temps sont sauvegardés automatiquement pour survivre à une réinstallation',
+      en: 'Your settings and schedules are automatically saved on your device across reinstalls'
+    },
+    'تلقائي': { fr: 'Auto', en: 'Auto' },
+    'حفظ نسخة الآن': { fr: 'Sauvegarder', en: 'Back up now' },
+    'استعادة نسخة': { fr: 'Restaurer', en: 'Restore' },
+    'اختيار ملف النسخة الاحتياطية': { fr: 'Choisir le fichier de sauvegarde', en: 'Choose backup file' },
+    'استيراد من صديق': { fr: 'Importer d’un ami', en: 'Import from friend' },
+    'تخصص {n}': { fr: 'Spécialité {n}', en: 'Specialty {n}' },
+    'مشاركة جدول الامتحانات مع الأصدقاء (لاستيراده تلقائياً)': {
+      fr: 'Partager le planning d’examens avec des amis (import auto)',
+      en: 'Share exam schedule with friends (auto-import)'
+    },
+    'مشاركة جدول الحصص مع الأصدقاء (لاستيراده تلقائياً)': {
+      fr: 'Partager l’emploi du temps avec des amis (import auto)',
+      en: 'Share class schedule with friends (auto-import)'
+    },
+    'جدول الامتحانات — Progress Plus (انسخ هذه الرسالة واستوردها في التطبيق):': {
+      fr: 'Planning d’examens — Progress Plus (copiez ce message et importez-le dans l’app) :',
+      en: 'Exam Schedule — Progress Plus (copy this message and import it in the app):'
+    },
+    'جدول الحصص — Progress Plus (انسخ هذه الرسالة واستوردها في التطبيق):': {
+      fr: 'Emploi du temps — Progress Plus (copiez ce message et importez-le dans l’app) :',
+      en: 'Class Schedule — Progress Plus (copy this message and import it in the app):'
+    },
+    'مشاركة الجدول مع الأصدقاء': { fr: 'Partager le planning avec des amis', en: 'Share schedule with friends' },
+    'تم تجهيز الجدول للمشاركة مع أصدقائك': { fr: 'Planning prêt à être partagé', en: 'Schedule ready to share with friends' },
+    'تم نسخ كود الجدول — أرسله لأصدقائك للاستيراد الفوري': {
+      fr: 'Code copié — envoyez-le à vos amis pour l’importer instantanément',
+      en: 'Schedule code copied — send it to your friends for instant import'
+    },
+    'تم إنشاء كود الجدول': { fr: 'Code du planning généré', en: 'Schedule code generated' },
+    'استيراد جدول من صديق': { fr: 'Importer le planning d’un ami', en: 'Import Friend’s Schedule' },
+    'ألصق الرسالة أو الكود الذي أرسله صديقك لاستيراد جدول الامتحانات تلقائياً دون إعادة إدخاله.': {
+      fr: 'Collez le message ou le code envoyé par votre ami pour importer le planning d’examens automatiquement.',
+      en: 'Paste the message or code sent by your friend to import the exam schedule automatically.'
+    },
+    'ألصق الرسالة أو الكود الذي أرسله صديقك لاستيراد جدول الحصص تلقائياً دون إعادة إدخاله.': {
+      fr: 'Collez le message ou le code envoyé par votre ami pour importer l’emploi du temps automatiquement.',
+      en: 'Paste the message or code sent by your friend to import the class schedule automatically.'
+    },
+    'كود الجدول': { fr: 'Code du planning', en: 'Schedule code' },
+    'لصق من الحافظة': { fr: 'Coller', en: 'Paste' },
+    'استيراد الجدول': { fr: 'Importer le planning', en: 'Import schedule' },
+    'الكود غير صالح — تأكد من نسخ رسالة الجدول كاملة من صديقك': {
+      fr: 'Code invalide — vérifiez d’avoir copié tout le message de votre ami',
+      en: 'Invalid code — make sure you copied your friend’s full schedule message'
+    },
+    'تم استيراد {n} امتحان بنجاح': { fr: '{n} examen(s) importé(s) avec succès', en: 'Imported {n} exam(s) successfully' },
+    'تم استيراد {n} حصة بنجاح': { fr: '{n} séance(s) importée(s) avec succès', en: 'Imported {n} class(es) successfully' },
+    'جميع عناصر هذا الجدول موجودة لديك مسبقاً': { fr: 'Tous les éléments de ce planning existent déjà', en: 'All items in this schedule are already added' },
+    'التخصص': { fr: 'Spécialité', en: 'Specialty' },
+    'تم التبديل إلى: {name}': { fr: 'Basculé vers : {name}', en: 'Switched to: {name}' },
+    'تخصص جامعي': { fr: 'Spécialité universitaire', en: 'University specialty' },
+    'التخصص النشط': { fr: 'Spécialité active', en: 'Active specialty' },
+    'التخصص الأول': { fr: '1re spécialité', en: '1st specialty' },
+    'التخصص الثاني (نشط)': { fr: '2e spécialité (active)', en: '2nd specialty (active)' },
+    'التخصص الثاني (حالي)': { fr: '2e spécialité (actuelle)', en: '2nd specialty (current)' },
+    'التبديل إليه': { fr: 'Basculer', en: 'Switch' },
+    'التخصصات والمسارات السابقة ({n})': { fr: 'Parcours et spécialités précédents ({n})', en: 'Previous specialties & tracks ({n})' },
+    'تخصص سابق': { fr: 'Précédent', en: 'Previous' },
+    'التخصصات والمسار الجامعي': { fr: 'Spécialités et parcours universitaire', en: 'Specialties & Academic Track' },
+    '{n} تخصصات حالية': { fr: '{n} spécialités actuelles', en: '{n} current specialties' },
+    'تغيير نسبة الامتحان والمراقبة': { fr: 'Modifier le ratio Examen / CC', en: 'Change Exam / CC ratio' },
+    'نظام احتساب النقاط (امتحان / مراقبة CC)': { fr: 'Barème de calcul (Examen / CC)', en: 'Grading weight (Exam / CC)' }
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -94,9 +94,64 @@
     'حجز الوجبات التلقائي': { fr: 'Auto-réservation repas', en: 'Auto meal booking' },
     'تم حجز {n} وجبة بنجاح': { fr: '{n} repas réservé(s) avec succès', en: '{n} meal(s) booked successfully' },
     'تم حجز {n} وجبة': { fr: '{n} repas réservé(s)', en: '{n} meal(s) booked' },
+    'تم حجز {n} وجبة • تعذّر: {meals}': { fr: '{n} repas réservé(s) • Échec : {meals}', en: '{n} meal(s) booked • Failed: {meals}' },
+    'الوجبات المختارة محجوزة مسبقاً': { fr: 'Les repas sélectionnés sont déjà réservés', en: 'Selected meals are already booked' },
+    'الأيام': { fr: 'Jours', en: 'Days' },
+    'الوجبات': { fr: 'Repas', en: 'Meals' },
+    'إعدادات متقدمة': { fr: 'Options avancées', en: 'Advanced options' },
+    'تفعيل الحجز التلقائي': { fr: 'Activer la réservation automatique', en: 'Enable automatic meal booking' },
+    'تنبيه: الفطور والعشاء متاحان فقط لطلبة الإقامة الجامعية': {
+      fr: 'Note : le petit-déjeuner et le dîner sont réservés aux étudiants résidents (RU)',
+      en: 'Note: breakfast and dinner are available for residence (RU) students only'
+    },
+    'سيُحجز الفطور والعشاء تلقائياً في مطعم الإقامة: {name}': {
+      fr: 'Petit-déjeuner & dîner seront réservés au resto RU : {name}',
+      en: 'Breakfast & dinner will auto-use your residence restaurant: {name}'
+    },
+    'تنبيه منع التبذير القادم: {day} {time}': {
+      fr: 'Prochain rappel anti-gaspillage : {day} à {time}',
+      en: 'Next anti-waste alert: {day} at {time}'
+    },
+    'تنبيه منع التبذير قبل 15 د ({time})': {
+      fr: 'Rappel anti-gaspillage 15 min avant ({time})',
+      en: 'Anti-waste alert 15m before ({time})'
+    },
+    'موعد الحجز التلقائي:': { fr: 'Heure de réservation auto :', en: 'Auto-booking time:' },
+    'تجربة التنبيه': { fr: 'Tester', en: 'Test alert' },
+    'تجربة تنبيه منع التبذير — Progress Plus': {
+      fr: 'Test rappel anti-gaspillage — Progress Plus',
+      en: 'Anti-Waste Alert Test — Progress Plus'
+    },
+    'ممتاز! التنبيهات تعمل بنجاح — سيصلك التذكير تلقائياً الساعة {warn} قبل الحجز ({book})': {
+      fr: 'Parfait ! Les alertes fonctionnent — rappel automatique à {warn} avant la réservation ({book})',
+      en: 'Great! Alerts work — automatic reminder at {warn} before booking ({book})'
+    },
+    'سيصلك تنبيه منع التبذير التجريبي خلال {s} ثوانٍ (حتى لو أغلقت الشاشة)': {
+      fr: 'Le rappel test arrivera dans {s} s (même écran verrouillé)',
+      en: 'Test anti-waste alert will arrive in {s}s (even with screen locked)'
+    },
+    'تم إرسال تنبيه منع التبذير التجريبي': {
+      fr: 'Rappel anti-gaspillage test envoyé',
+      en: 'Test anti-waste alert sent'
+    },
+    'تعذّر إرسال التنبيه التجريبي — تأكد من إذن الإشعارات': {
+      fr: 'Échec du test — vérifiez l’autorisation des notifications',
+      en: 'Test failed — check notification permission'
+    },
+    'إذن الإشعارات مرفوض — فعّله من إعدادات الهاتف ليصلك تنبيه منع التبذير': {
+      fr: 'Notifications bloquées — activez-les dans les paramètres pour le rappel anti-gaspillage',
+      en: 'Notifications denied — enable them in phone settings for anti-waste alerts'
+    },
+    'يرجى السماح بالإشعارات من إعدادات الهاتف ليصلك تنبيه منع التبذير': {
+      fr: 'Autorisez les notifications dans les paramètres pour recevoir le rappel anti-gaspillage',
+      en: 'Please allow notifications in phone settings to receive anti-waste alerts'
+    },
     'تعذّر حجز الوجبات': { fr: 'Impossible de réserver les repas', en: 'Could not book meals' },
 
     // Transport view
+    'إزالة من المحفوظة': { fr: 'Retirer des favoris', en: 'Remove from favorites' },
+    'حفظ في المفضلة': { fr: 'Ajouter aux favoris', en: 'Save to favorites' },
+    'حذف الخط': { fr: 'Supprimer la ligne', en: 'Delete bus line' },
     'جاري جلب خطوط ولاية {w}...': { fr: 'Chargement des lignes ({w})...', en: 'Loading bus lines for {w}...' },
     'اقتراح خطوط ولايتي تلقائياً (ولاية {w})': { fr: 'Suggérer les lignes de ma wilaya ({w})', en: 'Auto-suggest lines for my wilaya ({w})' },
     'جاري البحث وجلب أوقات الانطلاق الرسمية...': { fr: 'Recherche et chargement des horaires officiels...', en: 'Searching and fetching official departure times...' },
